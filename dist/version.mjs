@@ -3335,6 +3335,38 @@ const mapInput = /*#__PURE__*/ dual(2, (self, f) => make$34((b1, b2) => self(f(b
 * @since 4.0.0
 */
 const isGreaterThan$2 = (O) => dual(2, (self, that) => O(self, that) === 1);
+/**
+* Checks whether one value is greater than or equal to another according to the given order.
+*
+* **When to use**
+*
+* Use when you need a boolean greater-than-or-equal predicate using an
+* `Order`.
+*
+* **Details**
+*
+* Returns `true` if the order returns `1` or `0`, and returns `false` only if
+* the order returns `-1`.
+*
+* **Example** (Checking greater-than-or-equal comparisons)
+*
+* ```ts import.meta.vitest
+* import { Order } from "effect"
+*
+* const isGreaterThanOrEqualToNumber = Order.isGreaterThanOrEqualTo(Order.Number)
+*
+* isGreaterThanOrEqualToNumber(2, 1) // => true
+* isGreaterThanOrEqualToNumber(1, 1) // => true
+* isGreaterThanOrEqualToNumber(1, 2) // => false
+* ```
+*
+* @see {@link isGreaterThan} for strict greater than
+* @see {@link isLessThanOrEqualTo} for less than or equal
+* @stability stable
+* @category predicates
+* @since 4.0.0
+*/
+const isGreaterThanOrEqualTo$1 = (O) => dual(2, (self, that) => O(self, that) !== -1);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Option.js
 /**
 * Creates an `Option` representing the absence of a value.
@@ -7231,6 +7263,8 @@ const map$5 = /*#__PURE__*/ dual(2, (self, f) => new ContImpl(self, mapCont, f))
 /** @internal */
 const mapEager$1 = /*#__PURE__*/ dual(2, (self, f) => effectIsExit(self) ? exitMap(self, f) : map$5(self, f));
 /** @internal */
+const mapErrorEager$1 = /*#__PURE__*/ dual(2, (self, f) => effectIsExit(self) ? exitMapError(self, f) : mapError$3(self, f));
+/** @internal */
 const catchEager$1 = /*#__PURE__*/ dual(2, (self, f) => {
 	if (effectIsExit(self)) {
 		if (self._tag === "Success") return self;
@@ -7254,6 +7288,11 @@ const exitHasInterrupts = (self) => self._tag === "Failure" && hasInterrupts(sel
 const exitVoid = /*#__PURE__*/ exitSucceed(void 0);
 /** @internal */
 const exitMap = /*#__PURE__*/ dual(2, (self, f) => self._tag === "Success" ? exitSucceed(f(self.value)) : self);
+/** @internal */
+const exitMapError = /*#__PURE__*/ dual(2, (self, f) => {
+	if (self._tag === "Success") return self;
+	return exitFailCause(causeMap(self.cause, f));
+});
 /** @internal */
 const exitZipRight = /*#__PURE__*/ dual(2, (self, that) => exitIsSuccess(self) ? that : self);
 /** @internal */
@@ -13757,6 +13796,53 @@ const effectify = (fn, onError, onSyncError) => (...args) => callback$1((resume)
 */
 const mapEager = mapEager$1;
 /**
+* Applies `mapError` eagerly when an effect is already resolved.
+*
+* **When to use**
+*
+* Use when an already-resolved failed effect should apply an error
+* transformation immediately while pending effects still use regular error
+* mapping.
+*
+* **Details**
+*
+* Success effects pass through unchanged because there is no error to
+* transform. Failure effects apply the mapping function immediately, and
+* pending effects fall back to regular `mapError` behavior.
+*
+* Maps every typed error in the cause, preserving defects, interrupts and
+* reason order. Unlike typed recovery, mapping does not convert errors to defects.
+*
+* **Example** (Mapping errors eagerly when possible)
+*
+* ```ts import.meta.vitest
+* import { Effect } from "effect"
+* const output: Array<unknown> = []
+*
+* // For resolved failure effects, the error mapping is applied immediately
+* const failed = Effect.fail("original error")
+* const mapped = Effect.mapErrorEager(failed, (err: string) => `mapped: ${err}`) // Applied eagerly
+*
+* // For pending effects, behaves like regular mapError
+* const pending = Effect.delay(Effect.fail("error"), 0)
+* const mappedPending = Effect.mapErrorEager(
+*   pending,
+*   (err: string) => `mapped: ${err}`
+* ) // Uses regular mapError
+*
+* void output.push(await Effect.runPromise(Effect.all([
+*   Effect.flip(mapped),
+*   Effect.flip(mappedPending)
+* ])))
+* output // => [['mapped: original error', 'mapped: error']]
+* ```
+*
+* @stability stable
+* @category error handling
+* @since 4.0.0
+*/
+const mapErrorEager = mapErrorEager$1;
+/**
 * Applies `flatMap` eagerly when an effect is already resolved.
 *
 * **When to use**
@@ -20247,6 +20333,24 @@ const InvalidValue = class extends IssueNodeImpl {
 	}
 };
 /**
+* Constructs a schema issue for a forbidden parsing operation.
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+const Forbidden = class extends IssueNodeImpl {
+	_tag = "Forbidden";
+	/**
+	* The metadata for the issue.
+	*/
+	annotations;
+	constructor(annotations, input, options) {
+		super(input, options);
+		this.annotations = annotations;
+	}
+};
+/**
 * Constructs a schema issue for a value that matches no union member.
 *
 * @stability stable
@@ -20580,6 +20684,114 @@ for (let i = 0; i < 64; i++) codes[/*#__PURE__*/ alphabet.charCodeAt(i)] = i;
 codes[/*#__PURE__*/ "=".charCodeAt(0)] = 0;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaGetter.js
 const makeGetter = (fields) => Object.assign(Object.create(Prototype$1), fields);
+/**
+* Creates a getter that always fails with the given issue.
+*
+* **When to use**
+*
+* Use when you need a schema getter that unconditionally rejects input.
+* - Building custom validation getters that produce specific error types.
+*
+* **Details**
+*
+* - Always fails with the `Issue` returned by `f`.
+* - The failure function receives the original `Option<E>` input and the
+*   effective `ParseOptions` for error context.
+*
+* **Example** (Defining an always-failing getter)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter, SchemaIssue } from "effect"
+*
+* const rejectAll = SchemaGetter.fail<string, string>(
+*   () => new SchemaIssue.InvalidValue({ message: "not allowed" })
+* )
+* const issue = await Effect.runPromise(
+*   Effect.flip(SchemaGetter.run(rejectAll, Option.some("x"), {}))
+* )
+* issue._tag // => "InvalidValue"
+* ```
+*
+* @see {@link forbidden} for a convenience helper for `Forbidden` issues
+* @see {@link checkEffect} to fail conditionally based on input value
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+function fail(f) {
+	return transformOptionalEffect((oe, options) => fail$3(f(oe, options)));
+}
+/**
+* Creates a getter that always fails with a `Forbidden` issue.
+*
+* **When to use**
+*
+* Use when you need a schema getter to disallow a field or direction
+* (encode/decode) entirely.
+* - You want a clear "forbidden" error message in schema validation output.
+*
+* **Details**
+*
+* - Always fails with `SchemaIssue.Forbidden`.
+* - The message function receives the `Option<E>` input for context.
+*
+* **Example** (Forbidding a decode direction)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const noEncode = SchemaGetter.forbidden<string, number>(
+*   () => "encoding is not supported"
+* )
+* const issue = await Effect.runPromise(
+*   Effect.flip(SchemaGetter.run(noEncode, Option.some(1), {}))
+* )
+* issue._tag // => "Forbidden"
+* ```
+*
+* @see {@link fail} to fail with a custom issue type
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+function forbidden(message) {
+	return fail((oe, options) => {
+		const annotations = { message: message(oe) };
+		return isSome(oe) ? new Forbidden(annotations, oe.value, options) : new Forbidden(annotations);
+	});
+}
+/**
+* Getter that always fails with a `Forbidden` issue indicating that encoding is unsupported.
+*
+* **When to use**
+*
+* Use as the encode side of a decode-only Schema transformation.
+*
+* **Details**
+*
+* Its `Getter<never, unknown>` type is assignable to every encoding getter because it accepts any input and never
+* produces an output value.
+*
+* **Example** (Rejecting encoding)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const issue = await Effect.runPromise(
+*   Effect.flip(SchemaGetter.run(SchemaGetter.forbiddenEncoding, Option.some("value"), {}))
+* )
+* issue._tag // => "Forbidden"
+* ```
+*
+* @see {@link forbidden} for a forbidden getter with a custom message
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+const forbiddenEncoding = /*#__PURE__*/ forbidden(() => "Encoding is not supported");
 const passthrough_$1 = /*#__PURE__*/ makeGetter({ _tag: "Passthrough" });
 function passthrough$1() {
 	return passthrough_$1;
@@ -20668,6 +20880,19 @@ function transform$1(f) {
 function transformEffect$1(f) {
 	return makeGetter({
 		_tag: "TransformEffect",
+		transform: f
+	});
+}
+/**
+* Creates a getter that effectfully transforms the full `Option`.
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+function transformOptionalEffect(f) {
+	return makeGetter({
+		_tag: "TransformOptionalEffect",
 		transform: f
 	});
 }
@@ -21136,6 +21361,53 @@ const makeTransformation = (options) => {
 	if (isTransformation(options)) return options;
 	return new Transformation(options.decode, options.encode);
 };
+/**
+* Creates a `Transformation` from effectful decode and encode functions.
+*
+* **When to use**
+*
+* Use when you need a schema transformation that may fail or require Effect
+* services.
+*
+* **Details**
+*
+* - Each function receives the input value and `ParseOptions`.
+* - Must return an `Effect` that succeeds with the output or fails with `Issue`.
+* - Skips `None` inputs (missing keys) — functions are only called on present values.
+*
+* **Example** (Parsing a date string that can fail)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, Schema, SchemaIssue, SchemaTransformation } from "effect"
+*
+* const DateFromString = Schema.String.pipe(
+*   Schema.decodeTo(
+*     Schema.Date,
+*     SchemaTransformation.transformEffect({
+*       decode: (s, options) => {
+*         const d = new Date(s)
+*         return isNaN(d.getTime())
+*           ? Effect.fail(new SchemaIssue.InvalidValue({ message: "Invalid date" }, s, options))
+*           : Effect.succeed(d)
+*       },
+*       encode: (d) => Effect.succeed(d.toISOString())
+*     })
+*   )
+* )
+* Schema.decodeSync(DateFromString)("2024-01-01").toISOString() // => "2024-01-01T00:00:00.000Z"
+* ```
+*
+* @see {@link transform} — for infallible, pure transformations
+* @see {@link transformOptional} — for transformations that handle missing keys
+* @see {@link makeTransformation} — for transformations from existing Getters
+*
+* @stability stable
+* @category transforming
+* @since 3.10.0
+*/
+function transformEffect(options) {
+	return new Transformation(transformEffect$1(options.decode), transformEffect$1(options.encode));
+}
 const passthrough_ = /*#__PURE__*/ new Transformation(/*#__PURE__*/ passthrough$1(), /*#__PURE__*/ passthrough$1());
 function passthrough() {
 	return passthrough_;
@@ -21399,6 +21671,25 @@ const Declaration = class extends ASTNodeImpl {
 		return "<Declaration>";
 	}
 };
+/**
+* Constructs a {@link Null}.
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+const Null$1 = class extends ASTNodeImpl {
+	_tag = "Null";
+	/** @internal */
+	getParser() {
+		return fromConst(this, null);
+	}
+	/** @internal */
+	getExpected() {
+		return "null";
+	}
+};
+const null_ = /*#__PURE__*/ new Null$1();
 /**
 * Constructs a {@link Unknown}.
 *
@@ -22983,6 +23274,14 @@ function reverseBody(body, edge) {
 	if (reprojected.has(body) && !reversed.has(out)) reversed.set(out, body);
 	reprojected.add(out);
 	return out;
+}
+function fromConst(ast, value) {
+	const succeed$8 = value === 0 ? sameExit : succeed(value);
+	return (input, options) => {
+		if (input === missing) return missingExit;
+		if (input === value) return succeed$8;
+		return fail$3(new InvalidType(ast, input, options));
+	};
 }
 const refinements = /*#__PURE__*/ new WeakMap();
 function fromRefinement(ast, refinement) {
@@ -25876,6 +26175,103 @@ const bump = /*#__PURE__*/ dual(isSemVerArgs, (self, releaseType, identifier) =>
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Schema.js
 const TypeId$4 = TypeId$6;
 /**
+* Creates a schema for a **parametric** type (a generic container such as
+* `Array<A>`, `Option<A>`, etc.) by accepting a list of type-parameter schemas
+* and a decoder factory.
+*
+* **When to use**
+*
+* Use when you are defining a schema for a generic container whose validation
+* depends on one or more type-parameter schemas.
+*
+* **Details**
+*
+* The outer call `declareConstructor<T, E, Iso>()` fixes the decoded type `T`,
+* the encoded type `E`, and the optional iso type. The inner call receives:
+* - `typeParameters` — the concrete schemas for each type variable
+* - `run` — a factory that, given resolved codecs for each type parameter,
+*   returns a parsing function `(u, ast, options) => Effect<T, Issue>`
+* - `annotations` — optional metadata
+*
+* @see {@link declare} for creating schemas for non-parametric types.
+*
+* **Example** (Schema for a parametric `Box<A>` type)
+*
+* ```ts import.meta.vitest
+* import { Effect, Schema, SchemaIssue, SchemaParser } from "effect"
+*
+* interface Box<A> {
+*   readonly value: A
+* }
+*
+* const isBox = (u: unknown): u is Box<unknown> =>
+*   typeof u === "object" && u !== null && "value" in u
+*
+* const Box = <A extends Schema.Constraint>(item: A) =>
+*   Schema.declareConstructor<Box<A["Type"]>, Box<A["Encoded"]>>()(
+*     [item],
+*     ([itemCodec]) =>
+*       (u, ast, options) => {
+*         if (!isBox(u)) {
+*           return Effect.fail(new SchemaIssue.InvalidType(ast, u, options))
+*         }
+*         return Effect.map(
+*           SchemaParser.decodeUnknownEffect(itemCodec)(u.value, options),
+*           (value) => ({ value })
+*         )
+*       }
+*   )
+*
+* const schema = Box(Schema.Number)
+* Effect.runSync(Schema.decodeUnknownEffect(schema)({ value: 1 })) // => { value: 1 }
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+function declareConstructor() {
+	return (typeParameters, run, annotations) => {
+		return make$6(new Declaration(typeParameters.map(getAST), (typeParameters) => run(typeParameters.map((ast) => make$6(ast))), annotations));
+	};
+}
+/**
+* Creates a schema for a **non-parametric** opaque type using a type-guard
+* function. The schema accepts any unknown value and succeeds when `is` returns
+* `true`, failing with an `InvalidType` issue otherwise.
+*
+* **When to use**
+*
+* Use when you are defining a schema for an opaque type with no type parameters
+* and validation can be expressed as a type guard.
+*
+* **Example** (Defining a schema for a custom `UserId` branded type)
+*
+* ```ts import.meta.vitest
+* import { Schema } from "effect"
+*
+* type UserId = string & { readonly _tag: "UserId" }
+*
+* const isUserId = (u: unknown): u is UserId =>
+*   typeof u === "string" && u.startsWith("user_")
+*
+* const UserId = Schema.declare<UserId>(isUserId, {
+*   title: "UserId",
+*   description: "A user identifier starting with 'user_'"
+* })
+* Schema.decodeUnknownSync(UserId)("user_123") // => "user_123"
+* ```
+*
+* @see {@link declareConstructor} for creating schemas for parametric types.
+*
+* @stability stable
+* @category constructors
+* @since 3.10.0
+*/
+function declare(is, annotations) {
+	return declareConstructor()([], () => (input, ast, options) => is(input) ? succeed$1(input) : fail$3(new InvalidType(ast, input, options)), annotations);
+}
+/**
 * Adds key-level annotations to a schema field. This is the pipeable
 * (curried) counterpart of the `.annotateKey` method.
 *
@@ -26106,6 +26502,15 @@ function Literal(literal) {
 */
 const Unknown = /*#__PURE__*/ make$6(unknown);
 /**
+* Schema for the `null` literal. Validates that the input is strictly `null`.
+*
+* @see {@link NullOr} for a union with another schema.
+* @stability stable
+* @category schemas
+* @since 3.10.0
+*/
+const Null = /*#__PURE__*/ make$6(null_);
+/**
 * Schema for `string` values. Validates that the input is `typeof` `"string"`.
 *
 * @stability stable
@@ -26113,6 +26518,22 @@ const Unknown = /*#__PURE__*/ make$6(unknown);
 * @since 4.0.0
 */
 const String$2 = /*#__PURE__*/ make$6(string);
+/**
+* Schema for `number` values, including `NaN`, `Infinity`, and `-Infinity`.
+*
+* **Details**
+*
+* Default JSON serializer:
+*
+* - Finite numbers are serialized as numbers.
+* - Non-finite values are serialized as strings (`"NaN"`, `"Infinity"`, `"-Infinity"`).
+*
+* @see {@link Finite} for a schema that excludes non-finite values.
+* @stability stable
+* @category schemas
+* @since 4.0.0
+*/
+const Number$1 = /*#__PURE__*/ make$6(number);
 function makeStruct(ast, fields) {
 	return make$6(ast, {
 		fields,
@@ -26215,6 +26636,11 @@ function Record(key, value) {
 		value
 	});
 }
+/**
+* @category constructors
+* @since 4.0.0
+*/
+const ArraySchema = /*#__PURE__*/ lambda((schema) => make$6(new Arrays(false, [], [schema.ast]), { value: schema }));
 function makeUnion(ast, members) {
 	return make$6(ast, {
 		members,
@@ -26296,6 +26722,14 @@ function Literals(literals) {
 		}
 	});
 }
+/**
+* Creates a union schema of `S | null`.
+*
+* @stability stable
+* @category constructors
+* @since 3.10.0
+*/
+const NullOr = /*#__PURE__*/ lambda((self) => Union([self, Null]));
 function decodeTo(to, transformation) {
 	return (from) => {
 		return make$6(decodeTo$1(from.ast, to.ast, transformation ? makeTransformation(transformation) : passthrough()), {
@@ -26303,6 +26737,17 @@ function decodeTo(to, transformation) {
 			to
 		});
 	};
+}
+/**
+* Constructs a decode-only `SchemaAST.Link`.
+*
+* @internal
+*/
+function linkDecoding() {
+	return (to, decode) => link$1()(to, {
+		decode,
+		encode: forbiddenEncoding
+	});
 }
 /**
 * Attaches a constructor default value to a schema field.
@@ -26415,6 +26860,19 @@ function TaggedStruct(value, fields) {
 	});
 }
 /**
+* Constructs an `SchemaAST.Link` that describes how a value of type `T` encodes to and decodes from a `To` schema.
+* Used when building low-level AST transformations that bridge two schema types.
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+function link$1() {
+	return (encodeTo, transformation) => {
+		return new Link(encodeTo.ast, makeTransformation(transformation));
+	};
+}
+/**
 * Creates a custom validation filter from a predicate function.
 *
 * **Details**
@@ -26501,6 +26959,111 @@ function isPattern(regExp, annotations) {
 		...annotations
 	});
 }
+/**
+* Creates a greater-than-or-equal-to (`>=`) check for any ordered type from an
+* `Order.Order` instance.
+*
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function makeIsGreaterThanOrEqualTo(options) {
+	const gte = isGreaterThanOrEqualTo$1(options.order);
+	const formatter = options.formatter ?? format$2;
+	return (minimum, annotations) => {
+		return makeFilter((input) => gte(input, minimum), {
+			expected: `a value greater than or equal to ${formatter(minimum)}`,
+			arbitraryConstraint: {
+				order: options.order,
+				minimum
+			},
+			...options.annotate?.(minimum),
+			...annotations
+		});
+	};
+}
+function encodeNumberPayload(number) {
+	if (!globalThis.Number.isFinite(number)) throw new globalThis.RangeError(`Expected a finite number, got ${format$2(number)}`);
+	return number;
+}
+/**
+* Validates that a number is greater than or equal to the specified value
+* (inclusive).
+*
+* **Details**
+*
+* JSON Schema:
+*
+* This check corresponds to the `minimum` constraint in JSON Schema.
+*
+* Arbitrary:
+*
+* During arbitrary generation, this applies a `minimum` constraint
+* to ensure generated numbers are greater than or equal to the specified value.
+*
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+const isGreaterThanOrEqualTo = /*#__PURE__*/ makeIsGreaterThanOrEqualTo({
+	order: Number$4,
+	annotate: (minimum) => ({
+		representation: {
+			id: "effect/schema/isGreaterThanOrEqualTo",
+			payload: { minimum: encodeNumberPayload(minimum) }
+		},
+		toJsonSchema: () => ({ minimum })
+	})
+});
+/**
+* Validates that a number is a safe integer (within the safe integer range
+* that can be exactly represented in JavaScript).
+*
+* **Details**
+*
+* JSON Schema:
+*
+* This check corresponds to `type: "integer"` with `minimum: Number.MIN_SAFE_INTEGER`
+* and `maximum: Number.MAX_SAFE_INTEGER` in JSON Schema.
+*
+* Arbitrary:
+*
+* During arbitrary generation, this applies an integer constraint.
+*
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function isInt(annotations) {
+	return makeFilter((n) => globalThis.Number.isSafeInteger(n), {
+		expected: "an integer",
+		representation: {
+			id: "effect/schema/isInt",
+			payload: null
+		},
+		toJsonSchema: () => ({
+			type: "integer",
+			minimum: globalThis.Number.MIN_SAFE_INTEGER,
+			maximum: globalThis.Number.MAX_SAFE_INTEGER
+		}),
+		arbitraryConstraint: { number: "integer" },
+		...annotations
+	});
+}
+/**
+* Schema for non-negative safe integers, including zero.
+*
+* **When to use**
+*
+* Use when you need a count, index, or size that cannot be negative.
+*
+* @see {@link Int} for safe integers that may be negative
+*
+* @stability stable
+* @category schemas
+* @since 4.0.0
+*/
+const Natural = /*#__PURE__*/ (/* @__PURE__ */ Number$1.check(/*#__PURE__*/ isInt())).check(/*#__PURE__*/ isGreaterThanOrEqualTo(0));
 function makeIsMinLength(minLength, minCodePoints, annotations) {
 	return makeFilter((input) => input.length >= minLength, {
 		expected: `a value with a length of at least ${minLength}`,
@@ -26554,6 +27117,44 @@ globalThis.URL;
 globalThis.File;
 globalThis.URLSearchParams;
 globalThis.Uint8Array;
+const semVerStringTransformation = (parse, format) => transformEffect({
+	decode: (input, options) => mapErrorEager(fromResult(parse(input)), (error) => new InvalidValue({ message: error.message }, input, options)),
+	encode: (value) => succeed$1(format(value))
+});
+const SemVerCoreArbitrary = /*#__PURE__*/ Struct({
+	major: Natural,
+	minor: Natural,
+	patch: Natural,
+	prerelease: /*#__PURE__*/ ArraySchema(/*#__PURE__*/ Union([Natural, /*#__PURE__*/ String$2.check(/*#__PURE__*/ isPattern(/^[0-9]*[A-Za-z-][0-9A-Za-z-]*$/))]))
+});
+const semVerFromString = /*#__PURE__*/ semVerStringTransformation(parse$1, format);
+const SemVerString = /*#__PURE__*/ String$2.annotate({ expected: "a string that will be decoded as a SemVer" });
+/**
+* Schema for `SemVer` values.
+*
+* **Details**
+*
+* The JSON and StringTree codecs encode a version as its canonical string,
+* including build metadata.
+*
+* @see {@link SemVerFromString} for parsing version strings
+* @stability unstable
+* @category schemas
+* @since 4.0.6
+*/
+const SemVer = /*#__PURE__*/ declare(isSemVer, {
+	representation: {
+		id: "effect/schema/SemVer",
+		payload: null
+	},
+	expected: "SemVer",
+	toCodecArbitrary: () => linkDecoding()(Struct({
+		...SemVerCoreArbitrary.fields,
+		build: ArraySchema(String$2.check(isPattern(/^[0-9A-Za-z-]+$/)))
+	}), transform$1(make$7)),
+	toCodecJson: () => link$1()(SemVerString, semVerFromString),
+	toFormatter: () => format
+});
 const immerable = /*#__PURE__*/ globalThis.Symbol.for("immer-draftable");
 const payloadToken = {};
 function makeClass(Inherited, identifier, struct$1, annotations, proto) {
@@ -30366,12 +30967,6 @@ function baseVersion(promoted, initialVersion) {
 function applyBump(base, bump$1) {
 	return bump(base, bump$1 === "major" && base.major === 0 ? "minor" : bump$1);
 }
-const DEFAULT_CONFIGURATION = {
-	origins: [],
-	bumpRules: DEFAULT_BUMP_RULES,
-	tagPrefix: "v",
-	initialVersion: null
-};
 var ConfigurationError = class extends TaggedError()("ConfigurationError", { message: String$2 }) {};
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
 const OriginSettings = Struct({ branch: NonEmptyString.annotate({ message: branchMessage }).pipe(annotateKey({ messageMissingKey: branchMessage })) }).annotate({
@@ -30387,8 +30982,16 @@ const RuleBump = Literals([
 	"none"
 ]).annotate({ message: "must be one of `major`, `minor`, `patch` or `none`" });
 const versionMessage = "must be a version such as `1.4.0` (quoted if YAML reads it as a number, like \"1.4\")";
-const PlainVersion = String$2.annotate({ message: versionMessage }).check(makeFilter((value) => parsePlainVersion(value) !== null, { message: versionMessage }));
-const decodeSettings = decodeUnknownResult(Struct({
+/** A plain MAJOR.MINOR.PATCH, decoded to a `SemVer`. */
+const PlainVersion = String$2.annotate({ message: versionMessage }).pipe(decodeTo(SemVer, transformEffect({
+	decode: (text, options) => {
+		const version = parsePlainVersion(text);
+		return version === null ? fail$3(new InvalidValue({ message: versionMessage }, text, options)) : succeed$1(version);
+	},
+	encode: (version) => succeed$1(format(version))
+})));
+/** The file's shape. Unknown settings are refused, to catch typos. */
+const Settings = Struct({
 	origins: optionalKey(Record(String$2, OriginSettings)),
 	"bump-rules": optionalKey(Record(CommitType, RuleBump).annotate({ messageUnexpectedKey: commitTypeMessage })),
 	"tag-prefix": optionalKey(String$2.annotate({ message: "must be a string, such as `v` or `\"\"`" })),
@@ -30398,7 +31001,61 @@ const decodeSettings = decodeUnknownResult(Struct({
 }).annotate({
 	message: "must be a mapping of settings",
 	messageUnexpectedKey: "isn't a setting Narazu knows"
-}));
+});
+/** The parts of `.github/narazu.yaml` Narazu reads so far, with defaults for what the file leaves out. */
+const Configuration = Struct({
+	origins: ArraySchema(Struct({
+		name: String$2,
+		/** A branch name, or a glob pattern such as `hotfix/*`. */
+		branch: String$2
+	})),
+	/** The default rules, with the file's rules on top. */
+	bumpRules: Record(String$2, RuleBump),
+	tagPrefix: String$2,
+	initialVersion: NullOr(SemVer)
+});
+const DEFAULT_CONFIGURATION = {
+	origins: [],
+	bumpRules: DEFAULT_BUMP_RULES,
+	tagPrefix: "v",
+	initialVersion: null
+};
+/** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
+const neverWritten = () => forbidden(() => "Narazu reads its configuration file, but never writes it");
+/** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
+const YamlDocument = String$2.pipe(decodeTo(Unknown, makeTransformation({
+	decode: transformEffect$1((text, options) => {
+		const document = parse(text);
+		return isSuccess$1(document) ? succeed$1(document.success) : fail$3(new InvalidValue({ message: `isn't valid YAML: ${document.failure.message}` }, text, options));
+	}),
+	encode: neverWritten()
+})));
+/**
+* YAML reads an empty file, and a setting left empty (`origins:` with
+* nothing under it), as null. Both mean "not set", so this drops them before
+* `Settings` checks the shape. (`Schema.NullOr` would do it per setting, but
+* its errors read "Expected string | null", in place of the messages above.)
+*/
+const withoutEmptySettings = makeTransformation({
+	decode: transform$1((document) => {
+		if (document === null || document === void 0) return {};
+		if (!isObject(document) || Array.isArray(document)) return document;
+		return Object.fromEntries(Object.entries(document).filter(([, value]) => value !== null));
+	}),
+	encode: neverWritten()
+});
+const decodeConfiguration = decodeUnknownResult(YamlDocument.pipe(decodeTo(Unknown, withoutEmptySettings), decodeTo(Settings), decodeTo(Configuration, makeTransformation({
+	decode: transform$1((settings) => ({
+		origins: Object.entries(settings.origins ?? {}).map(([name, origin]) => ({
+			name,
+			branch: origin.branch
+		})),
+		bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
+		tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
+		initialVersion: settings["initial-version"] ?? null
+	})),
+	encode: neverWritten()
+}))));
 const formatIssue = makeFormatterStandardSchemaV1();
 /** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
 function describeIssue(issue) {
@@ -30409,27 +31066,10 @@ function describeIssue(issue) {
 }
 /** Parses and checks the configuration file. `source` names it in error messages. */
 function parseConfiguration(text, source) {
-	const fail = (problem) => fail$8(new ConfigurationError({ message: `${source}: ${problem}` }));
-	const yaml = parse(text);
-	if (isFailure$1(yaml)) return fail(`isn't valid YAML: ${yaml.failure.message}`);
-	if (yaml.success === null || yaml.success === void 0) return succeed$5(DEFAULT_CONFIGURATION);
-	const raw = isObject(yaml.success) && !Array.isArray(yaml.success) ? Object.fromEntries(Object.entries(yaml.success).filter(([, value]) => value !== null)) : yaml.success;
-	const settings = decodeSettings(raw, {
+	return mapError$4(decodeConfiguration(text, {
 		onExcessProperty: "error",
 		errors: "all"
-	});
-	if (isFailure$1(settings)) return fail(describeIssue(settings.failure.issue));
-	const decoded = settings.success;
-	const initialVersion = decoded["initial-version"];
-	return succeed$5({
-		origins: Object.entries(decoded.origins ?? {}).map(([name, origin]) => ({
-			name,
-			branch: origin.branch
-		})),
-		bumpRules: withDefaultBumpRules(decoded["bump-rules"] ?? {}),
-		tagPrefix: decoded["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
-		initialVersion: initialVersion === void 0 ? null : parsePlainVersion(initialVersion)
-	});
+	}), (error) => new ConfigurationError({ message: `${source}: ${describeIssue(error.issue)}` }));
 }
 /**
 * Reads and parses the configuration file at `path`, relative to `workspace`.

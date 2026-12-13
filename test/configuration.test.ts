@@ -55,6 +55,13 @@ initial-version: 1.4.0
     expect(parsed("origins:\nbump-rules:")).toEqual(DEFAULT_CONFIGURATION);
   });
 
+  it("treats an empty setting next to a set one as absent", () => {
+    expect(parsed("origins:\ntag-prefix: release-")).toEqual({
+      ...DEFAULT_CONFIGURATION,
+      tagPrefix: "release-",
+    });
+  });
+
   it("allows an empty tag prefix", () => {
     expect(parsed('tag-prefix: ""').tagPrefix).toBe("");
   });

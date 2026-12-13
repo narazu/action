@@ -1,31 +1,20 @@
-import { Effect, FileSystem, Path, Predicate, Result, Schema, SchemaIssue, SemVer } from "effect";
+import {
+  Effect,
+  FileSystem,
+  Path,
+  Predicate,
+  Result,
+  Schema,
+  SchemaGetter,
+  SchemaIssue,
+  SchemaTransformation,
+  SemVer,
+} from "effect";
 import { Yaml } from "effect/encoding";
-import { type BumpRules, DEFAULT_BUMP_RULES, withDefaultBumpRules } from "./core/bump.ts";
+import { DEFAULT_BUMP_RULES, withDefaultBumpRules } from "./core/bump.ts";
 import { parsePlainVersion } from "./core/version.ts";
 
 export const DEFAULT_CONFIGURATION_PATH = ".github/narazu.yaml";
-
-export interface Origin {
-  readonly name: string;
-  /** A branch name, or a glob pattern such as `hotfix/*`. */
-  readonly branch: string;
-}
-
-/** The parts of `.github/narazu.yaml` Narazu reads so far. */
-export interface Configuration {
-  readonly origins: readonly Origin[];
-  /** The default rules, with the file's rules on top. */
-  readonly bumpRules: BumpRules;
-  readonly tagPrefix: string;
-  readonly initialVersion: SemVer.SemVer | null;
-}
-
-export const DEFAULT_CONFIGURATION: Configuration = {
-  origins: [],
-  bumpRules: DEFAULT_BUMP_RULES,
-  tagPrefix: "v",
-  initialVersion: null,
-};
 
 export class ConfigurationError extends Schema.TaggedError<ConfigurationError>()(
   "ConfigurationError",
@@ -53,10 +42,20 @@ const RuleBump = Schema.Literals(["major", "minor", "patch", "none"]).annotate({
 
 const versionMessage =
   'must be a version such as `1.4.0` (quoted if YAML reads it as a number, like "1.4")';
-const PlainVersion = Schema.String.annotate({ message: versionMessage }).check(
-  Schema.makeFilter((value: string) => parsePlainVersion(value) !== null, {
-    message: versionMessage,
-  }),
+/** A plain MAJOR.MINOR.PATCH, decoded to a `SemVer`. */
+const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
+  Schema.decodeTo(
+    Schema.SemVer,
+    SchemaTransformation.transformEffect({
+      decode: (text, options) => {
+        const version = parsePlainVersion(text);
+        return version === null
+          ? Effect.fail(new SchemaIssue.InvalidValue({ message: versionMessage }, text, options))
+          : Effect.succeed(version);
+      },
+      encode: (version) => Effect.succeed(SemVer.format(version)),
+    }),
+  ),
 );
 
 /** The file's shape. Unknown settings are refused, to catch typos. */
@@ -78,7 +77,95 @@ const Settings = Schema.Struct({
   messageUnexpectedKey: "isn't a setting Narazu knows",
 });
 
-const decodeSettings = Schema.decodeUnknownResult(Settings);
+export const Origin = Schema.Struct({
+  name: Schema.String,
+  /** A branch name, or a glob pattern such as `hotfix/*`. */
+  branch: Schema.String,
+});
+export type Origin = typeof Origin.Type;
+
+/** The parts of `.github/narazu.yaml` Narazu reads so far, with defaults for what the file leaves out. */
+export const Configuration = Schema.Struct({
+  origins: Schema.Array(Origin),
+  /** The default rules, with the file's rules on top. */
+  bumpRules: Schema.Record(Schema.String, RuleBump),
+  tagPrefix: Schema.String,
+  initialVersion: Schema.NullOr(Schema.SemVer),
+});
+export type Configuration = typeof Configuration.Type;
+
+export const DEFAULT_CONFIGURATION: Configuration = {
+  origins: [],
+  bumpRules: DEFAULT_BUMP_RULES,
+  tagPrefix: "v",
+  initialVersion: null,
+};
+
+/** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
+const neverWritten = <Encoded, Decoded>() =>
+  SchemaGetter.forbidden<Encoded, Decoded>(
+    () => "Narazu reads its configuration file, but never writes it",
+  );
+
+/** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
+const YamlDocument = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.Unknown,
+    SchemaTransformation.makeTransformation({
+      decode: SchemaGetter.transformEffect((text: string, options) => {
+        const document = Yaml.parse(text);
+        return Result.isSuccess(document)
+          ? Effect.succeed(document.success)
+          : Effect.fail(
+              new SchemaIssue.InvalidValue(
+                { message: `isn't valid YAML: ${document.failure.message}` },
+                text,
+                options,
+              ),
+            );
+      }),
+      encode: neverWritten(),
+    }),
+  ),
+);
+
+/**
+ * YAML reads an empty file, and a setting left empty (`origins:` with
+ * nothing under it), as null. Both mean "not set", so this drops them before
+ * `Settings` checks the shape. (`Schema.NullOr` would do it per setting, but
+ * its errors read "Expected string | null", in place of the messages above.)
+ */
+const withoutEmptySettings = SchemaTransformation.makeTransformation({
+  decode: SchemaGetter.transform((document: unknown): unknown => {
+    if (document === null || document === undefined) return {};
+    if (!Predicate.isObject(document) || Array.isArray(document)) return document;
+    return Object.fromEntries(Object.entries(document).filter(([, value]) => value !== null));
+  }),
+  encode: neverWritten(),
+});
+
+/** The configuration file's text, decoded into a {@link Configuration}. */
+const ConfigurationFromYaml = YamlDocument.pipe(
+  Schema.decodeTo(Schema.Unknown, withoutEmptySettings),
+  Schema.decodeTo(Settings),
+  Schema.decodeTo(
+    Configuration,
+    SchemaTransformation.makeTransformation({
+      decode: SchemaGetter.transform((settings: typeof Settings.Type): Configuration => ({
+        origins: Object.entries(settings.origins ?? {}).map(([name, origin]) => ({
+          name,
+          branch: origin.branch,
+        })),
+        bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
+        tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
+        initialVersion: settings["initial-version"] ?? null,
+      })),
+      encode: neverWritten(),
+    }),
+  ),
+);
+
+const decodeConfiguration = Schema.decodeUnknownResult(ConfigurationFromYaml);
 const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
@@ -96,34 +183,10 @@ export function parseConfiguration(
   text: string,
   source: string,
 ): Result.Result<Configuration, ConfigurationError> {
-  const fail = (problem: string) =>
-    Result.fail(new ConfigurationError({ message: `${source}: ${problem}` }));
-
-  const yaml = Yaml.parse(text);
-  if (Result.isFailure(yaml)) return fail(`isn't valid YAML: ${yaml.failure.message}`);
-  if (yaml.success === null || yaml.success === undefined)
-    return Result.succeed(DEFAULT_CONFIGURATION);
-
-  // An empty setting (`origins:` with nothing under it) reads as null: treat it as absent.
-  const raw =
-    Predicate.isObject(yaml.success) && !Array.isArray(yaml.success)
-      ? Object.fromEntries(Object.entries(yaml.success).filter(([, value]) => value !== null))
-      : yaml.success;
-
-  const settings = decodeSettings(raw, { onExcessProperty: "error", errors: "all" });
-  if (Result.isFailure(settings)) return fail(describeIssue(settings.failure.issue));
-
-  const decoded = settings.success;
-  const initialVersion = decoded["initial-version"];
-  return Result.succeed({
-    origins: Object.entries(decoded.origins ?? {}).map(([name, origin]) => ({
-      name,
-      branch: origin.branch,
-    })),
-    bumpRules: withDefaultBumpRules(decoded["bump-rules"] ?? {}),
-    tagPrefix: decoded["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
-    initialVersion: initialVersion === undefined ? null : parsePlainVersion(initialVersion),
-  });
+  return Result.mapError(
+    decodeConfiguration(text, { onExcessProperty: "error", errors: "all" }),
+    (error) => new ConfigurationError({ message: `${source}: ${describeIssue(error.issue)}` }),
+  );
 }
 
 /**
