@@ -5,12 +5,12 @@ How Narazu is tested, from the fastest tests to the most realistic. The terms us
 > [!NOTE]
 > This is the plan: the actions aren't written yet. Narazu is written in TypeScript, as JavaScript actions.
 
-| Layer | What it tests | Against | When it runs |
-|---|---|---|---|
-| [Unit](#unit-tests) | The core's rules | Nothing external | Every pull request |
-| [Integration](#integration-tests) | The core, actions and Git together | Fake backends, real Git | Every pull request |
-| [Contract](#contract-tests) | Each backend against the `Backend` interface | The fake, and real Linear and GitHub | Pushes to `main`, and on demand |
-| [End to end](#end-to-end-tests) | Narazu in a real repository's workflows | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand |
+| Layer                             | What it tests                                | Against                                  | When it runs                               |
+| --------------------------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
+| [Unit](#unit-tests)               | The core's rules                             | Nothing external                         | Every pull request                         |
+| [Integration](#integration-tests) | The core, actions and Git together           | Fake backends, real Git                  | Every pull request                         |
+| [Contract](#contract-tests)       | Each backend against the `Backend` interface | The fake, and real Linear and GitHub     | Pushes to `main`, and on demand            |
+| [End to end](#end-to-end-tests)   | Narazu in a real repository's workflows      | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand |
 
 ## How the code is split
 

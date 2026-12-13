@@ -55,15 +55,30 @@ export function releaseBump(commits: readonly Commit[], rules: BumpRules): Relea
       const target = inRelease(commit.reverts);
       if (target !== undefined) {
         cancelledBy.set(target.sha, commit.sha);
-        return { sha: commit.sha, bump: "none", reason: `reverts ${short(target.sha)} in this release` };
+        return {
+          sha: commit.sha,
+          bump: "none",
+          reason: `reverts ${short(target.sha)} in this release`,
+        };
       }
-      return { sha: commit.sha, bump: "patch", reason: `reverts ${short(commit.reverts)}, already promoted` };
+      return {
+        sha: commit.sha,
+        bump: "patch",
+        reason: `reverts ${short(commit.reverts)}, already promoted`,
+      };
     }
     if (commit.breaking) {
       return { sha: commit.sha, bump: "major", reason: "breaking change" };
     }
-    const bump = (commit.type !== null && Object.hasOwn(rules, commit.type) ? rules[commit.type] : undefined) ?? "none";
-    return { sha: commit.sha, bump, reason: commit.type === null ? "no type" : `type ${commit.type}` };
+    const bump =
+      (commit.type !== null && Object.hasOwn(rules, commit.type)
+        ? rules[commit.type]
+        : undefined) ?? "none";
+    return {
+      sha: commit.sha,
+      bump,
+      reason: commit.type === null ? "no type" : `type ${commit.type}`,
+    };
   });
 
   const largest = contributions.reduce<RuleBump>((acc, c) => largerBump(acc, c.bump), "none");

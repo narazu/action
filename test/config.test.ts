@@ -44,15 +44,39 @@ initial-version: 1.4.0
     ["invalid YAML", "origins: [", /isn't valid YAML/],
     ["a list at the top", "- main", /must be a mapping/],
     ["an unknown setting", "tag_prefix: v", /`tag_prefix` isn't a setting Narazu knows/],
-    ["an origin with no branch", "origins:\n  main: {}", /`origins.main.branch` must be a branch name/],
+    [
+      "an origin with no branch",
+      "origins:\n  main: {}",
+      /`origins.main.branch` must be a branch name/,
+    ],
     ["an origin given as a string", "origins:\n  main: main", /`origins.main` must be a mapping/],
-    ["an unknown origin setting", "origins:\n  main:\n    branch: main\n    pattern: x", /`origins.main.pattern` isn't an origin setting/],
+    [
+      "an unknown origin setting",
+      "origins:\n  main:\n    branch: main\n    pattern: x",
+      /`origins.main.pattern` isn't an origin setting/,
+    ],
     ["an unknown bump", "bump-rules:\n  deps: tiny", /`bump-rules.deps` must be one of/],
-    ["a type that isn't one", "bump-rules:\n  'BREAKING CHANGE': major", /isn't a Conventional Commits type/],
+    [
+      "a type that isn't one",
+      "bump-rules:\n  'BREAKING CHANGE': major",
+      /isn't a Conventional Commits type/,
+    ],
     ["a non-string tag prefix", "tag-prefix: 1", /`tag-prefix` must be a string/],
-    ["an initial version YAML reads as a number", "initial-version: 1.4", /`initial-version` must be a version/],
-    ["an initial version with a prefix", "initial-version: v1.4.0", /`initial-version` must be a version/],
-    ["an initial version with a suffix", "initial-version: 1.4.0-beta.1", /`initial-version` must be a version/],
+    [
+      "an initial version YAML reads as a number",
+      "initial-version: 1.4",
+      /`initial-version` must be a version/,
+    ],
+    [
+      "an initial version with a prefix",
+      "initial-version: v1.4.0",
+      /`initial-version` must be a version/,
+    ],
+    [
+      "an initial version with a suffix",
+      "initial-version: 1.4.0-beta.1",
+      /`initial-version` must be a version/,
+    ],
   ])("refuses %s", (_, text, message) => {
     expect(() => parse(text)).toThrow(ConfigError);
     expect(() => parse(text)).toThrow(message);

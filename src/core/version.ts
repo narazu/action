@@ -16,7 +16,12 @@ export function promotedVersion(tag: string, prefix: string): string | null {
 /** Whether a string is exactly MAJOR.MINOR.PATCH, with no suffixes. */
 export function isPlainVersion(value: string): boolean {
   const parsed = semver.parse(value);
-  return parsed !== null && parsed.version === value && parsed.prerelease.length === 0 && parsed.build.length === 0;
+  return (
+    parsed !== null &&
+    parsed.version === value &&
+    parsed.prerelease.length === 0 &&
+    parsed.build.length === 0
+  );
 }
 
 export function tagFor(version: string, prefix: string): string {

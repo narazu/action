@@ -41,7 +41,9 @@ describe("branchOf", () => {
   });
 
   it("reads a pull request's head branch", () => {
-    expect(branchOf(env({ GITHUB_REF: "refs/pull/3/merge", GITHUB_HEAD_REF: "feature/x" }))).toBe("feature/x");
+    expect(branchOf(env({ GITHUB_REF: "refs/pull/3/merge", GITHUB_HEAD_REF: "feature/x" }))).toBe(
+      "feature/x",
+    );
   });
 
   it("is null for a tag", () => {

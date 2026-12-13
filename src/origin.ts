@@ -7,7 +7,9 @@ export class OriginError extends Error {
 
 /** The origin whose branch or pattern matches the branch, or null if none does. */
 export function matchOrigin(origins: readonly Origin[], branch: string): Origin | null {
-  const matches = origins.filter((origin) => picomatch.isMatch(branch, origin.branch, { dot: true }));
+  const matches = origins.filter((origin) =>
+    picomatch.isMatch(branch, origin.branch, { dot: true }),
+  );
   if (matches.length > 1) {
     throw new OriginError(
       `The branch \`${branch}\` matches more than one origin (${matches.map((o) => `\`${o.name}\``).join(", ")}). A branch belongs to one origin at most.`,
@@ -20,7 +22,10 @@ export function matchOrigin(origins: readonly Origin[], branch: string): Origin 
 export function originByName(origins: readonly Origin[], name: string): Origin {
   const origin = origins.find((o) => o.name === name);
   if (origin === undefined) {
-    const known = origins.length === 0 ? "No origins are configured." : `The origins are ${origins.map((o) => `\`${o.name}\``).join(", ")}.`;
+    const known =
+      origins.length === 0
+        ? "No origins are configured."
+        : `The origins are ${origins.map((o) => `\`${o.name}\``).join(", ")}.`;
     throw new OriginError(`There's no origin called \`${name}\`. ${known}`);
   }
   return origin;

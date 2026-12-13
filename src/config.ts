@@ -53,28 +53,43 @@ export function parseConfig(text: string, source: string): Config {
   };
 
   for (const key of Object.keys(settings)) {
-    if (!KNOWN_KEYS.includes(key)) fail(key, `isn't a setting Narazu knows. The settings are ${KNOWN_KEYS.map((k) => `\`${k}\``).join(", ")}.`);
+    if (!KNOWN_KEYS.includes(key))
+      fail(
+        key,
+        `isn't a setting Narazu knows. The settings are ${KNOWN_KEYS.map((k) => `\`${k}\``).join(", ")}.`,
+      );
   }
 
   const origins: Origin[] = [];
   if (settings.origins !== undefined && settings.origins !== null) {
-    if (!isRecord(settings.origins)) fail("origins", "must map each origin's name to its settings.");
+    if (!isRecord(settings.origins))
+      fail("origins", "must map each origin's name to its settings.");
     for (const [name, value] of Object.entries(settings.origins as Record<string, unknown>)) {
       if (!isRecord(value)) fail(`origins.${name}`, "must be a mapping with a `branch`.");
       const { branch, ...rest } = value as Record<string, unknown>;
-      for (const key of Object.keys(rest)) fail(`origins.${name}.${key}`, "isn't an origin setting. An origin has a `branch`.");
-      if (typeof branch !== "string" || branch === "") fail(`origins.${name}.branch`, "must be a branch name or pattern, such as `main` or `hotfix/*`.");
+      for (const key of Object.keys(rest))
+        fail(`origins.${name}.${key}`, "isn't an origin setting. An origin has a `branch`.");
+      if (typeof branch !== "string" || branch === "")
+        fail(
+          `origins.${name}.branch`,
+          "must be a branch name or pattern, such as `main` or `hotfix/*`.",
+        );
       origins.push({ name, branch: branch as string });
     }
   }
 
   const bumpRules: Record<string, RuleBump> = { ...DEFAULT_BUMP_RULES };
   if (settings["bump-rules"] !== undefined && settings["bump-rules"] !== null) {
-    if (!isRecord(settings["bump-rules"])) fail("bump-rules", "must map commit types to bumps, such as `deps: patch`.");
+    if (!isRecord(settings["bump-rules"]))
+      fail("bump-rules", "must map commit types to bumps, such as `deps: patch`.");
     for (const [type, bump] of Object.entries(settings["bump-rules"] as Record<string, unknown>)) {
-      if (!/^[A-Za-z][\w-]*$/.test(type)) fail(`bump-rules.${type}`, "isn't a Conventional Commits type.");
+      if (!/^[A-Za-z][\w-]*$/.test(type))
+        fail(`bump-rules.${type}`, "isn't a Conventional Commits type.");
       if (typeof bump !== "string" || !RULE_BUMPS.includes(bump as RuleBump)) {
-        fail(`bump-rules.${type}`, `must be one of ${RULE_BUMPS.map((b) => `\`${b}\``).join(", ")}.`);
+        fail(
+          `bump-rules.${type}`,
+          `must be one of ${RULE_BUMPS.map((b) => `\`${b}\``).join(", ")}.`,
+        );
       }
       bumpRules[type.toLowerCase()] = bump as RuleBump;
     }
@@ -82,14 +97,17 @@ export function parseConfig(text: string, source: string): Config {
 
   let tagPrefix = DEFAULT_CONFIG.tagPrefix;
   if (settings["tag-prefix"] !== undefined) {
-    if (typeof settings["tag-prefix"] !== "string") fail("tag-prefix", 'must be a string, such as `v` or `""`.');
+    if (typeof settings["tag-prefix"] !== "string")
+      fail("tag-prefix", 'must be a string, such as `v` or `""`.');
     tagPrefix = settings["tag-prefix"] as string;
   }
 
   let initialVersion: string | null = null;
   if (settings["initial-version"] !== undefined && settings["initial-version"] !== null) {
     const node = doc.get("initial-version", true);
-    const value = isScalar(node) ? node.source ?? String(node.value) : settings["initial-version"];
+    const value = isScalar(node)
+      ? (node.source ?? String(node.value))
+      : settings["initial-version"];
     if (typeof value !== "string" || !isPlainVersion(value)) {
       fail("initial-version", "must be a version such as `1.4.0`, with no prefix or suffix.");
     }

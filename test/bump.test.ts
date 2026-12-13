@@ -7,9 +7,11 @@ import type { Commit } from "../src/core/commits.ts";
 const sha = () => randomBytes(20).toString("hex");
 const commit = (message: string): Commit => ({ sha: sha(), message });
 // As `git revert` writes it: the reverted subject, quoted, then the SHA.
-const revertOf = (target: Commit): Commit => commit(`Revert "${target.message.split("\n")[0]}"\n\nThis reverts commit ${target.sha}.`);
+const revertOf = (target: Commit): Commit =>
+  commit(`Revert "${target.message.split("\n")[0]}"\n\nThis reverts commit ${target.sha}.`);
 /** Newest first, as `git log` lists them: pass commits oldest first, as they were made. */
-const bumpOf = (oldestFirst: Commit[], rules: BumpRules = DEFAULT_BUMP_RULES) => releaseBump([...oldestFirst].reverse(), rules).bump;
+const bumpOf = (oldestFirst: Commit[], rules: BumpRules = DEFAULT_BUMP_RULES) =>
+  releaseBump([...oldestFirst].reverse(), rules).bump;
 
 describe("releaseBump", () => {
   it.each<[string, string[], string]>([
@@ -27,11 +29,15 @@ describe("releaseBump", () => {
 
   describe("bump rules", () => {
     it("bumps a configured type", () => {
-      expect(bumpOf([commit("deps: bump yaml")], { ...DEFAULT_BUMP_RULES, deps: "minor" })).toBe("minor");
+      expect(bumpOf([commit("deps: bump yaml")], { ...DEFAULT_BUMP_RULES, deps: "minor" })).toBe(
+        "minor",
+      );
     });
 
     it("lets a rule turn a default off", () => {
-      expect(bumpOf([commit("feat: a"), commit("fix: b")], { ...DEFAULT_BUMP_RULES, feat: "none" })).toBe("patch");
+      expect(
+        bumpOf([commit("feat: a"), commit("fix: b")], { ...DEFAULT_BUMP_RULES, feat: "none" }),
+      ).toBe("patch");
     });
 
     it("keeps breaking changes major whatever the rules say", () => {
@@ -83,12 +89,22 @@ describe("releaseBump", () => {
   });
 
   describe("properties", () => {
-    const message = fc.constantFrom("fix: a", "feat: b", "chore: c", "feat!: d", "Update e", "deps: f");
+    const message = fc.constantFrom(
+      "fix: a",
+      "feat: b",
+      "chore: c",
+      "feat!: d",
+      "Update e",
+      "deps: f",
+    );
     const messages = fc.array(message, { maxLength: 12 });
 
     it("is the same whatever order the commits are in", () => {
       const withShuffle = messages.chain((ms) =>
-        fc.tuple(fc.constant(ms), fc.shuffledSubarray(ms, { minLength: ms.length, maxLength: ms.length })),
+        fc.tuple(
+          fc.constant(ms),
+          fc.shuffledSubarray(ms, { minLength: ms.length, maxLength: ms.length }),
+        ),
       );
       fc.assert(
         fc.property(withShuffle, ([ms, shuffled]) => {

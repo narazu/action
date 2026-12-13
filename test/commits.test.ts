@@ -38,12 +38,13 @@ describe("parseCommit", () => {
     expect(parse(message).breaking).toBe(true);
   });
 
-  it.each([["feat: add"], ["fix: mention BREAKING CHANGE: in the subject"], ["fix: x\n\nbreaking change: lowercase isn't the footer"]])(
-    "finds no breaking change in %j",
-    (message) => {
-      expect(parse(message).breaking).toBe(false);
-    },
-  );
+  it.each([
+    ["feat: add"],
+    ["fix: mention BREAKING CHANGE: in the subject"],
+    ["fix: x\n\nbreaking change: lowercase isn't the footer"],
+  ])("finds no breaking change in %j", (message) => {
+    expect(parse(message).breaking).toBe(false);
+  });
 
   it("reads the reverted SHA from the line `git revert` writes", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";

@@ -13,7 +13,9 @@ await build({
   target: "node24",
   format: "esm",
   // Some dependencies still call require(); give the ESM bundle one.
-  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
   legalComments: "linked",
   logLevel: "info",
 });

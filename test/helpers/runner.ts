@@ -8,7 +8,10 @@ export class FakeRunner implements Runner {
   readonly #inputs: Record<string, string>;
   readonly #env: Record<string, string>;
 
-  constructor({ inputs = {}, env = {} }: { inputs?: Record<string, string>; env?: Record<string, string> } = {}) {
+  constructor({
+    inputs = {},
+    env = {},
+  }: { inputs?: Record<string, string>; env?: Record<string, string> } = {}) {
     this.#inputs = inputs;
     this.#env = env;
   }

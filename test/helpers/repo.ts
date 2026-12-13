@@ -76,7 +76,9 @@ export class TestRepo {
   /** A shallow clone of this repository, as `actions/checkout` makes by default. */
   shallowClone(): TestRepo {
     const clone = new TestRepo(mkdtempSync(join(tmpdir(), "narazu-clone-")));
-    execFileSync("git", ["clone", "--quiet", "--depth=1", `file://${this.dir}`, clone.dir], { env: ENV });
+    execFileSync("git", ["clone", "--quiet", "--depth=1", `file://${this.dir}`, clone.dir], {
+      env: ENV,
+    });
     return clone;
   }
 

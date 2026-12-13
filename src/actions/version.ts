@@ -1,6 +1,12 @@
 import { type Config, DEFAULT_CONFIG, DEFAULT_CONFIG_PATH, parseConfig } from "../config.ts";
 import { type Bump, releaseBump } from "../core/bump.ts";
-import { applyBump, baseVersion, highestVersion, promotedVersion, tagFor } from "../core/version.ts";
+import {
+  applyBump,
+  baseVersion,
+  highestVersion,
+  promotedVersion,
+  tagFor,
+} from "../core/version.ts";
 import type { Git } from "../git.ts";
 import { branchOf, matchOrigin, originByName } from "../origin.ts";
 import type { Runner } from "../runner.ts";
@@ -52,7 +58,14 @@ export async function runVersion({ runner, git, readFile }: VersionDeps): Promis
 
   const onHead = highestVersion(promotedTags(await git.tagsPointingAt(head)).map((t) => t.version));
   if (onHead !== null) {
-    return report(runner, { version: onHead, tag: tagFor(onHead, config.tagPrefix), bump: "none", baseVersion: null, origin, promoted: true });
+    return report(runner, {
+      version: onHead,
+      tag: tagFor(onHead, config.tagPrefix),
+      bump: "none",
+      baseVersion: null,
+      origin,
+      promoted: true,
+    });
   }
 
   const all = promotedTags(await git.tags());
@@ -69,16 +82,26 @@ export async function runVersion({ runner, git, readFile }: VersionDeps): Promis
   const version = applyBump(base, bump);
 
   runner.info(`${commits.length} commit(s) since ${nearest?.tag ?? "the start of history"}:`);
-  for (const c of contributions) runner.info(`  ${c.sha.slice(0, 7)} ${c.bump.padEnd(5)} (${c.reason})`);
+  for (const c of contributions)
+    runner.info(`  ${c.sha.slice(0, 7)} ${c.bump.padEnd(5)} (${c.reason})`);
 
-  return report(runner, { version, tag: tagFor(version, config.tagPrefix), bump, baseVersion: base, origin, promoted: false });
+  return report(runner, {
+    version,
+    tag: tagFor(version, config.tagPrefix),
+    bump,
+    baseVersion: base,
+    origin,
+    promoted: false,
+  });
 }
 
 async function loadConfig(runner: Runner, readFile: VersionDeps["readFile"]): Promise<Config> {
   const path = runner.input("config") || DEFAULT_CONFIG_PATH;
   const text = await readFile(path);
   if (text === null) {
-    runner.notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
+    runner.notice(
+      `There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
+    );
     return DEFAULT_CONFIG;
   }
   return parseConfig(text, path);

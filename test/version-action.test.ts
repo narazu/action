@@ -25,9 +25,14 @@ afterEach(() => {
   repo.remove();
 });
 
-async function version(options: { inputs?: Record<string, string>; env?: Record<string, string>; in?: TestRepo } = {}) {
+async function version(
+  options: { inputs?: Record<string, string>; env?: Record<string, string>; in?: TestRepo } = {},
+) {
   const target = options.in ?? repo;
-  const runner = new FakeRunner({ inputs: options.inputs ?? {}, env: options.env ?? { GITHUB_REF: "refs/heads/main" } });
+  const runner = new FakeRunner({
+    inputs: options.inputs ?? {},
+    env: options.env ?? { GITHUB_REF: "refs/heads/main" },
+  });
   const result = await runVersion({
     runner,
     git: new CliGit(target.dir),
@@ -40,7 +45,12 @@ describe("narazu/action/version", () => {
   it("projects the first release from 0.0.0", async () => {
     repo.commit("chore: set up");
     repo.commit("fix: first fix");
-    expect((await version()).result).toMatchObject({ version: "0.0.1", bump: "patch", baseVersion: "0.0.0", promoted: false });
+    expect((await version()).result).toMatchObject({
+      version: "0.0.1",
+      bump: "patch",
+      baseVersion: "0.0.0",
+      promoted: false,
+    });
 
     repo.commit("feat: first feature");
     expect((await version()).result.version).toBe("0.1.0");
@@ -72,7 +82,13 @@ describe("narazu/action/version", () => {
   it("reports a promoted commit as promoted", async () => {
     repo.commit("feat: a");
     repo.tag("v1.2.0");
-    expect((await version()).result).toMatchObject({ version: "1.2.0", tag: "v1.2.0", bump: "none", baseVersion: null, promoted: true });
+    expect((await version()).result).toMatchObject({
+      version: "1.2.0",
+      tag: "v1.2.0",
+      bump: "none",
+      baseVersion: null,
+      promoted: true,
+    });
   });
 
   it("applies the bump to the highest version promoted from any origin", async () => {
@@ -87,7 +103,11 @@ describe("narazu/action/version", () => {
     // main only has fixes since 1.2.0: 1.2.1 is taken, so it projects 1.2.2.
     repo.switch("main");
     repo.commit("fix: c");
-    expect((await version()).result).toMatchObject({ version: "1.2.2", baseVersion: "1.2.1", bump: "patch" });
+    expect((await version()).result).toMatchObject({
+      version: "1.2.2",
+      baseVersion: "1.2.1",
+      bump: "patch",
+    });
   });
 
   it("ignores tags in other formats and with suffixes", async () => {
@@ -142,7 +162,9 @@ describe("narazu/action/version", () => {
     });
 
     it("refuses an input naming no origin", async () => {
-      await expect(version({ inputs: { origin: "release" } })).rejects.toThrow(/There's no origin called `release`/);
+      await expect(version({ inputs: { origin: "release" } })).rejects.toThrow(
+        /There's no origin called `release`/,
+      );
     });
 
     it("still projects a version for a branch that matches no origin", async () => {
