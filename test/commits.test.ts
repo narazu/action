@@ -8,7 +8,7 @@ describe("parseCommit", () => {
     ["fix: handle empty input", "fix"],
     ["feat(api): add a route", "feat"],
     ["Feat: capitalized", "feat"],
-    ["deps(npm): bump yaml", "deps"],
+    ["build(npm): bump yaml", "build"],
     ["chore-release: tidy", "chore-release"],
   ])("reads the type of %j", (message, type) => {
     expect(parse(message).type).toBe(type);

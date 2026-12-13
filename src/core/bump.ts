@@ -8,6 +8,13 @@ export type BumpRules = Readonly<Record<string, RuleBump>>;
 
 export const DEFAULT_BUMP_RULES: BumpRules = { fix: "patch", feat: "minor" };
 
+/** The default bump rules, with the configured ones on top. */
+export function withDefaultBumpRules(configured: BumpRules): BumpRules {
+  const rules: Record<string, RuleBump> = { ...DEFAULT_BUMP_RULES };
+  for (const [type, bump] of Object.entries(configured)) rules[type.toLowerCase()] = bump;
+  return rules;
+}
+
 /** What one commit contributed to its release's bump. */
 export interface Contribution {
   readonly sha: string;
@@ -23,66 +30,124 @@ export interface ReleaseBump {
   readonly contributions: readonly Contribution[];
 }
 
+/**
+ * A release's bump, part way through its commits.
+ *
+ * {@link addCommit} changes it in place and returns it: a fold over a long
+ * history would otherwise copy it once per commit. Make a new one with
+ * {@link startBump} for each release.
+ */
+export interface BumpInProgress {
+  readonly rules: BumpRules;
+  readonly contributions: Contribution[];
+  /**
+   * Reverts seen whose target hasn't been seen yet, by the SHA (possibly
+   * abbreviated) they revert. If the target turns up, it's in the release.
+   */
+  readonly unmatchedReverts: Map<string, { readonly sha: string; readonly index: number }>;
+}
+
 const ORDER: Record<RuleBump, number> = { none: 0, patch: 1, minor: 2, major: 3 };
 
-export function largerBump<T extends RuleBump>(a: T, b: T): T {
-  return ORDER[a] >= ORDER[b] ? a : b;
+export function largerBump<T extends RuleBump>(first: T, second: T): T {
+  return ORDER[first] >= ORDER[second] ? first : second;
+}
+
+export function startBump(rules: BumpRules): BumpInProgress {
+  return { rules, contributions: [], unmatchedReverts: new Map() };
 }
 
 /**
- * Works out a release's bump from its commits: the ones since the nearest
- * promoted tag, newest first, as `git log` lists them.
+ * Adds the next commit to a release's bump. Commits must come newest first,
+ * as `git log` lists them, so a revert is always seen before its target.
  *
  * - A breaking change is a major, whatever the rules say.
  * - A revert of a commit in the same release cancels that commit's bump.
  *   Reverting the revert brings it back.
  * - A revert of a commit outside the release (already promoted) is a patch.
+ *   That's only known at the end, so {@link finishBump} decides it.
  * - Other commits bump what the rules say for their type.
- * - A release with no bumping commits is a patch.
  */
-export function releaseBump(commits: readonly Commit[], rules: BumpRules): ReleaseBump {
-  const parsed = commits.map(parseCommit);
-  const inRelease = (sha: string) => parsed.find((c) => c.sha.startsWith(sha));
+export function addCommit(progress: BumpInProgress, commit: Commit): BumpInProgress {
+  const parsed = parseCommit({ ...commit, sha: flatCopy(commit.sha) });
+  const add = (bump: RuleBump, reason: string) =>
+    progress.contributions.push({ sha: parsed.sha, bump, reason });
 
-  // Newest first, so a commit's reverts are all seen before it is.
-  const cancelledBy = new Map<string, string>();
-  const contributions = parsed.map((commit): Contribution => {
-    const canceller = cancelledBy.get(commit.sha);
-    if (canceller !== undefined) {
-      return { sha: commit.sha, bump: "none", reason: `reverted by ${short(canceller)}` };
-    }
-    if (commit.reverts !== null) {
-      const target = inRelease(commit.reverts);
-      if (target !== undefined) {
-        cancelledBy.set(target.sha, commit.sha);
-        return {
-          sha: commit.sha,
-          bump: "none",
-          reason: `reverts ${short(target.sha)} in this release`,
-        };
-      }
-      return {
-        sha: commit.sha,
-        bump: "patch",
-        reason: `reverts ${short(commit.reverts)}, already promoted`,
-      };
-    }
-    if (commit.breaking) {
-      return { sha: commit.sha, bump: "major", reason: "breaking change" };
-    }
-    const bump =
-      (commit.type !== null && Object.hasOwn(rules, commit.type)
-        ? rules[commit.type]
-        : undefined) ?? "none";
-    return {
-      sha: commit.sha,
-      bump,
-      reason: commit.type === null ? "no type" : `type ${commit.type}`,
+  const revert = takeRevertOf(progress, parsed.sha);
+  if (revert !== undefined) {
+    // This commit is in the release, so its revert cancels it, and contributes nothing itself.
+    progress.contributions[revert.index] = {
+      sha: revert.sha,
+      bump: "none",
+      reason: `reverts ${short(parsed.sha)} in this release`,
     };
-  });
+    add("none", `reverted by ${short(revert.sha)}`);
+  } else if (parsed.reverts !== null) {
+    progress.unmatchedReverts.set(flatCopy(parsed.reverts), {
+      sha: parsed.sha,
+      index: progress.contributions.length,
+    });
+    add("none", `reverts ${short(parsed.reverts)}`);
+  } else if (parsed.breaking) {
+    add("major", "breaking change");
+  } else if (parsed.type === null) {
+    add("none", "no type");
+  } else {
+    const bump = Object.hasOwn(progress.rules, parsed.type)
+      ? progress.rules[parsed.type]
+      : undefined;
+    add(bump ?? "none", `type ${parsed.type}`);
+  }
+  return progress;
+}
 
-  const largest = contributions.reduce<RuleBump>((acc, c) => largerBump(acc, c.bump), "none");
+/**
+ * The release's bump, once every commit is added. Reverts whose target never
+ * turned up revert a promoted commit, so they're patches. A release with no
+ * bumping commits is a patch.
+ */
+export function finishBump(progress: BumpInProgress): ReleaseBump {
+  const contributions = [...progress.contributions];
+  for (const [target, revert] of progress.unmatchedReverts) {
+    contributions[revert.index] = {
+      sha: revert.sha,
+      bump: "patch",
+      reason: `reverts ${short(target)}, already promoted`,
+    };
+  }
+  const largest = contributions.reduce<RuleBump>(
+    (bump, contribution) => largerBump(bump, contribution.bump),
+    "none",
+  );
   return { bump: largest === "none" ? "patch" : largest, contributions };
+}
+
+/** A release's bump from all its commits at once, newest first. */
+export function releaseBump(commits: Iterable<Commit>, rules: BumpRules): ReleaseBump {
+  let progress = startBump(rules);
+  for (const commit of commits) progress = addCommit(progress, commit);
+  return finishBump(progress);
+}
+
+/** Finds and removes the unmatched revert of the commit with this SHA, if there is one. */
+function takeRevertOf(progress: BumpInProgress, sha: string) {
+  for (const [target, revert] of progress.unmatchedReverts) {
+    if (sha.startsWith(target)) {
+      progress.unmatchedReverts.delete(target);
+      return revert;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A copy of a string that doesn't share memory with the one it was cut from.
+ * JavaScript engines may keep a substring as a view of the whole original
+ * string, so keeping a SHA cut out of `git log`'s output would keep that
+ * output in memory too, however long the history.
+ */
+function flatCopy(text: string): string {
+  return [...text].join("");
 }
 
 function short(sha: string): string {

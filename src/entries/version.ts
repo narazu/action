@@ -1,25 +1,25 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import * as core from "@actions/core";
-import { runVersion } from "../actions/version.ts";
-import { CliGit } from "../git.ts";
-import { ActionsRunner } from "../runner.ts";
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import { Cause, Effect, Layer, Predicate } from "effect";
+import { version } from "../actions/version.ts";
+import { Git } from "../git.ts";
+import { Runner } from "../runner.ts";
 
-const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+const live = Layer.mergeAll(Git.layer, Runner.layer).pipe(Layer.provideMerge(NodeServices.layer));
 
-try {
-  await runVersion({
-    runner: new ActionsRunner(),
-    git: new CliGit(workspace),
-    readFile: async (path) => {
-      try {
-        return await readFile(resolve(workspace, path), "utf8");
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-        throw error;
-      }
-    },
-  });
-} catch (error) {
-  core.setFailed(error instanceof Error ? error.message : String(error));
-}
+version().pipe(
+  // Report the failure the way GitHub shows it: the expected errors' own
+  // message, or the whole cause for anything unexpected.
+  Effect.tapCause((cause) =>
+    Effect.gen(function* () {
+      const runner = yield* Runner;
+      const failure = Cause.findErrorOption(cause);
+      yield* runner.error(
+        failure._tag === "Some" && Predicate.hasProperty(failure.value, "message")
+          ? String(failure.value.message)
+          : Cause.pretty(cause),
+      );
+    }),
+  ),
+  Effect.provide(live),
+  NodeRuntime.runMain({ disableErrorReporting: true }),
+);

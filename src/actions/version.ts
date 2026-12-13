@@ -1,5 +1,11 @@
-import { type Config, DEFAULT_CONFIG, DEFAULT_CONFIG_PATH, parseConfig } from "../config.ts";
-import { type Bump, releaseBump } from "../core/bump.ts";
+import { Effect, Schema, SemVer, Stream } from "effect";
+import {
+  type Configuration,
+  DEFAULT_CONFIGURATION,
+  DEFAULT_CONFIGURATION_PATH,
+  loadConfiguration,
+} from "../configuration.ts";
+import { addCommit, type Bump, finishBump, startBump } from "../core/bump.ts";
 import {
   applyBump,
   baseVersion,
@@ -7,16 +13,9 @@ import {
   promotedVersion,
   tagFor,
 } from "../core/version.ts";
-import type { Git } from "../git.ts";
+import { Git } from "../git.ts";
 import { branchOf, matchOrigin, originByName } from "../origin.ts";
-import type { Runner } from "../runner.ts";
-
-export interface VersionDeps {
-  readonly runner: Runner;
-  readonly git: Git;
-  /** Reads a file from the repository, or returns null if it doesn't exist. */
-  readonly readFile: (path: string) => Promise<string | null>;
-}
+import { input, Runner, workflowRun } from "../runner.ts";
 
 export interface VersionResult {
   /** The projected version, or the promoted version if the commit is already promoted. */
@@ -31,36 +30,53 @@ export interface VersionResult {
   readonly promoted: boolean;
 }
 
-export class VersionError extends Error {
-  override name = "VersionError";
-}
+export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
+  "ShallowCloneError",
+  {
+    message: Schema.String,
+  },
+) {}
 
 /**
  * `narazu/action/version`: prints the projected version of the checked-out
  * commit. It writes nothing.
  */
-export async function runVersion({ runner, git, readFile }: VersionDeps): Promise<VersionResult> {
-  const config = await loadConfig(runner, readFile);
-  const origin = resolveOrigin(runner, config);
+export const version = Effect.fn("version")(function* () {
+  const runner = yield* Runner;
+  const git = yield* Git;
+  const run = yield* workflowRun;
 
-  if (await git.isShallow()) {
-    throw new VersionError(
-      "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).",
+  const configurationPath = (yield* input("config")) || DEFAULT_CONFIGURATION_PATH;
+  const configuration = yield* loadConfiguration(run.workspace, configurationPath);
+  if (configuration === null) {
+    yield* runner.notice(
+      `There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
     );
   }
+  const settings = configuration ?? DEFAULT_CONFIGURATION;
+  const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
 
-  const head = await git.head();
-  const promotedTags = (tags: string[]) =>
+  if (yield* git.isShallow) {
+    return yield* new ShallowCloneError({
+      message:
+        "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).",
+    });
+  }
+
+  const head = yield* git.head;
+  const promotedTags = (tags: readonly string[]) =>
     tags.flatMap((tag) => {
-      const version = promotedVersion(tag, config.tagPrefix);
-      return version === null ? [] : [{ tag, version }];
+      const promoted = promotedVersion(tag, settings.tagPrefix);
+      return promoted === null ? [] : [{ tag, version: promoted }];
     });
 
-  const onHead = highestVersion(promotedTags(await git.tagsPointingAt(head)).map((t) => t.version));
+  const onHead = highestVersion(
+    promotedTags(yield* git.tagsPointingAt(head)).map((tag) => tag.version),
+  );
   if (onHead !== null) {
-    return report(runner, {
-      version: onHead,
-      tag: tagFor(onHead, config.tagPrefix),
+    return yield* report({
+      version: SemVer.format(onHead),
+      tag: tagFor(onHead, settings.tagPrefix),
       bump: "none",
       baseVersion: null,
       origin,
@@ -68,73 +84,78 @@ export async function runVersion({ runner, git, readFile }: VersionDeps): Promis
     });
   }
 
-  const all = promotedTags(await git.tags());
-  const ancestors = promotedTags(await git.tagsMergedInto(head));
-  const nearestVersion = highestVersion(ancestors.map((t) => t.version));
-  const nearest = ancestors.find((t) => t.version === nearestVersion) ?? null;
+  const allPromoted = promotedTags(yield* git.tags);
+  const ancestors = promotedTags(yield* git.tagsMergedInto(head));
+  const nearestVersion = highestVersion(ancestors.map((tag) => tag.version));
+  const nearest = ancestors.find((tag) => tag.version === nearestVersion) ?? null;
 
-  const commits = await git.commits(nearest?.tag ?? null, head);
-  const { bump, contributions } = releaseBump(commits, config.bumpRules);
-  const base = baseVersion(
-    all.map((t) => t.version),
-    config.initialVersion,
+  const progress = yield* Stream.runFold(
+    git.commits(nearest?.tag ?? null, head),
+    () => startBump(settings.bumpRules),
+    addCommit,
   );
-  const version = applyBump(base, bump);
+  const { bump, contributions } = finishBump(progress);
+  const base = baseVersion(
+    allPromoted.map((tag) => tag.version),
+    settings.initialVersion,
+  );
+  const projected = applyBump(base, bump);
 
-  runner.info(`${commits.length} commit(s) since ${nearest?.tag ?? "the start of history"}:`);
-  for (const c of contributions)
-    runner.info(`  ${c.sha.slice(0, 7)} ${c.bump.padEnd(5)} (${c.reason})`);
+  yield* runner.info(
+    `${contributions.length} commit(s) since ${nearest?.tag ?? "the start of history"}:`,
+  );
+  for (const contribution of contributions) {
+    yield* runner.info(
+      `  ${contribution.sha.slice(0, 7)} ${contribution.bump.padEnd(5)} (${contribution.reason})`,
+    );
+  }
 
-  return report(runner, {
-    version,
-    tag: tagFor(version, config.tagPrefix),
+  return yield* report({
+    version: SemVer.format(projected),
+    tag: tagFor(projected, settings.tagPrefix),
     bump,
-    baseVersion: base,
+    baseVersion: SemVer.format(base),
     origin,
     promoted: false,
   });
-}
-
-async function loadConfig(runner: Runner, readFile: VersionDeps["readFile"]): Promise<Config> {
-  const path = runner.input("config") || DEFAULT_CONFIG_PATH;
-  const text = await readFile(path);
-  if (text === null) {
-    runner.notice(
-      `There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
-    );
-    return DEFAULT_CONFIG;
-  }
-  return parseConfig(text, path);
-}
+});
 
 /** The origin, from the `origin` input or the branch. The version doesn't depend on it. */
-function resolveOrigin(runner: Runner, config: Config): string | null {
-  const named = runner.input("origin");
-  if (named) return originByName(config.origins, named).name;
+const resolveOrigin = Effect.fnUntraced(function* (
+  configuration: Configuration,
+  reference: string,
+  pullRequestHead: string,
+) {
+  const runner = yield* Runner;
+  const named = yield* input("origin");
+  if (named !== "")
+    return (yield* Effect.fromResult(originByName(configuration.origins, named))).name;
 
-  const branch = branchOf((name) => runner.env(name));
-  const origin = branch === null ? null : matchOrigin(config.origins, branch);
+  const branch = branchOf(reference, pullRequestHead);
+  const origin =
+    branch === null ? null : yield* Effect.fromResult(matchOrigin(configuration.origins, branch));
   if (origin === null) {
-    runner.notice(
+    yield* runner.notice(
       branch === null
         ? "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it."
         : `The branch \`${branch}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`,
     );
   }
   return origin?.name ?? null;
-}
+});
 
-function report(runner: Runner, result: VersionResult): VersionResult {
-  runner.output("version", result.version);
-  runner.output("tag", result.tag);
-  runner.output("bump", result.bump);
-  runner.output("base-version", result.baseVersion ?? "");
-  runner.output("origin", result.origin ?? "");
-  runner.output("promoted", String(result.promoted));
-  runner.info(
+const report = Effect.fnUntraced(function* (result: VersionResult) {
+  const runner = yield* Runner;
+  yield* runner.output("version", result.version);
+  yield* runner.output("tag", result.tag);
+  yield* runner.output("bump", result.bump);
+  yield* runner.output("base-version", result.baseVersion ?? "");
+  yield* runner.output("origin", result.origin ?? "");
+  yield* runner.output("promoted", String(result.promoted));
+  yield* runner.info(
     result.promoted
       ? `This commit is already promoted, as ${result.version}.`
       : `Projected version: ${result.version} (${result.bump} on ${result.baseVersion}).`,
   );
   return result;
-}
+});

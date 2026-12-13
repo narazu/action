@@ -1,7 +1,16 @@
 import { randomBytes } from "node:crypto";
-import fc from "fast-check";
+import { it as effectIt } from "@effect/vitest";
+import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { type BumpRules, DEFAULT_BUMP_RULES, releaseBump } from "../src/core/bump.ts";
+import {
+  addCommit,
+  type BumpRules,
+  DEFAULT_BUMP_RULES,
+  finishBump,
+  releaseBump,
+  startBump,
+  withDefaultBumpRules,
+} from "../src/core/bump.ts";
 import type { Commit } from "../src/core/commits.ts";
 
 const sha = () => randomBytes(20).toString("hex");
@@ -29,7 +38,7 @@ describe("releaseBump", () => {
 
   describe("bump rules", () => {
     it("bumps a configured type", () => {
-      expect(bumpOf([commit("deps: bump yaml")], { ...DEFAULT_BUMP_RULES, deps: "minor" })).toBe(
+      expect(bumpOf([commit("build: bump yaml")], { ...DEFAULT_BUMP_RULES, build: "minor" })).toBe(
         "minor",
       );
     });
@@ -46,6 +55,14 @@ describe("releaseBump", () => {
 
     it("ignores rules named after Object's own properties", () => {
       expect(bumpOf([commit("constructor: a"), commit("toString: b")])).toBe("patch");
+    });
+
+    it("puts configured rules over the defaults, ignoring case", () => {
+      expect(withDefaultBumpRules({ Build: "patch", feat: "none" })).toEqual({
+        fix: "patch",
+        feat: "none",
+        build: "patch",
+      });
     });
   });
 
@@ -81,46 +98,60 @@ describe("releaseBump", () => {
       const feat = commit("feat: a");
       const revert = revertOf(feat);
       const { contributions } = releaseBump([revert, feat], DEFAULT_BUMP_RULES);
-      expect(contributions.map((c) => [c.bump, c.reason])).toEqual([
-        ["none", `reverts ${feat.sha.slice(0, 7)} in this release`],
-        ["none", `reverted by ${revert.sha.slice(0, 7)}`],
+      expect(contributions.map((contribution) => [contribution.bump, contribution.reason])).toEqual(
+        [
+          ["none", `reverts ${feat.sha.slice(0, 7)} in this release`],
+          ["none", `reverted by ${revert.sha.slice(0, 7)}`],
+        ],
+      );
+    });
+  });
+
+  describe("one commit at a time", () => {
+    it("decides a revert of a promoted commit only at the end", () => {
+      const promoted = commit("feat: a");
+      const revert = revertOf(promoted);
+      const progress = addCommit(startBump(DEFAULT_BUMP_RULES), revert);
+      expect(progress.contributions[0]?.bump).toBe("none");
+      expect(finishBump(progress).contributions).toEqual([
+        {
+          sha: revert.sha,
+          bump: "patch",
+          reason: `reverts ${promoted.sha.slice(0, 7)}, already promoted`,
+        },
       ]);
     });
   });
 
   describe("properties", () => {
-    const message = fc.constantFrom(
+    const Message = Schema.Literals([
       "fix: a",
       "feat: b",
       "chore: c",
       "feat!: d",
       "Update e",
-      "deps: f",
+      "build: f",
+    ]);
+    // Each message with a random key: sorting by the keys shuffles the messages.
+    const Messages = Schema.Array(Schema.Struct({ message: Message, key: Schema.Int })).check(
+      Schema.isMaxLength(12),
     );
-    const messages = fc.array(message, { maxLength: 12 });
 
-    it("is the same whatever order the commits are in", () => {
-      const withShuffle = messages.chain((ms) =>
-        fc.tuple(
-          fc.constant(ms),
-          fc.shuffledSubarray(ms, { minLength: ms.length, maxLength: ms.length }),
-        ),
-      );
-      fc.assert(
-        fc.property(withShuffle, ([ms, shuffled]) => {
-          expect(bumpOf(shuffled.map(commit))).toBe(bumpOf(ms.map(commit)));
-        }),
+    effectIt.prop("is the same whatever order the commits are in", [Messages], ([messages]) => {
+      const shuffled = [...messages].sort((first, second) => first.key - second.key);
+      expect(bumpOf(shuffled.map((entry) => commit(entry.message)))).toBe(
+        bumpOf(messages.map((entry) => commit(entry.message))),
       );
     });
 
-    it("is unchanged by adding a commit and then its revert", () => {
-      fc.assert(
-        fc.property(messages, message, (ms, extra) => {
-          const commits = ms.map(commit);
-          const added = commit(extra);
-          expect(bumpOf([...commits, added, revertOf(added)])).toBe(bumpOf(commits));
-        }),
-      );
-    });
+    effectIt.prop(
+      "is unchanged by adding a commit and then its revert",
+      [Messages, Message],
+      ([messages, extra]) => {
+        const commits = messages.map((entry) => commit(entry.message));
+        const added = commit(extra);
+        expect(bumpOf([...commits, added, revertOf(added)])).toBe(bumpOf(commits));
+      },
+    );
   });
 });

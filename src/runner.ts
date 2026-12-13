@@ -1,34 +1,119 @@
-import * as core from "@actions/core";
+import { randomUUID } from "node:crypto";
+import { Config, Console, Context, Effect, FileSystem, Layer, Option, Ref, Schema } from "effect";
 
-/** What an action needs from the GitHub Actions runner. Tests use a fake. */
-export interface Runner {
-  /** An input's value, trimmed, or "" if it isn't set. */
-  input(name: string): string;
-  /** An environment variable, such as `GITHUB_REF`. */
-  env(name: string): string | undefined;
-  output(name: string, value: string): void;
-  info(message: string): void;
-  notice(message: string): void;
+/**
+ * An action's input, as the runner passes it: the `INPUT_<NAME>`
+ * environment variable, trimmed, or "" if it isn't set.
+ */
+export const input = (name: string) =>
+  Config.String(`INPUT_${name.replaceAll(" ", "_").toUpperCase()}`).pipe(
+    Config.withDefault(""),
+    Config.map((value) => value.trim()),
+  );
+
+/** What the runner says about the workflow run. */
+export const workflowRun = Config.all({
+  /** Where the repository is checked out. */
+  workspace: Config.String("GITHUB_WORKSPACE").pipe(Config.withDefault(".")),
+  /** The ref the run is on, such as `refs/heads/main`. */
+  reference: Config.String("GITHUB_REF").pipe(Config.withDefault("")),
+  /** A pull request's head branch, or "" outside pull requests. */
+  pullRequestHead: Config.String("GITHUB_HEAD_REF").pipe(Config.withDefault("")),
+});
+
+export class RunnerError extends Schema.TaggedError<RunnerError>()("RunnerError", {
+  message: Schema.String,
+}) {}
+
+/** Escapes a message for a workflow command such as `::notice::`. */
+export function escapeCommandMessage(message: string): string {
+  return message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
 }
 
-export class ActionsRunner implements Runner {
-  input(name: string): string {
-    return core.getInput(name);
-  }
+export interface RecordedRun {
+  readonly outputs: Readonly<Record<string, string>>;
+  readonly logs: readonly string[];
+  readonly notices: readonly string[];
+  readonly errors: readonly string[];
+}
 
-  env(name: string): string | undefined {
-    return process.env[name];
-  }
+/** What `Runner.layerTest` recorded. */
+export class RunnerRecord extends Context.Service<RunnerRecord, Ref.Ref<RecordedRun>>()(
+  "narazu/RunnerRecord",
+) {
+  static readonly layer = Layer.effect(
+    RunnerRecord,
+    Ref.make<RecordedRun>({ outputs: {}, logs: [], notices: [], errors: [] }),
+  );
+}
 
-  output(name: string, value: string): void {
-    core.setOutput(name, value);
+/** What an action tells the GitHub Actions runner. */
+export class Runner extends Context.Service<
+  Runner,
+  {
+    output(name: string, value: string): Effect.Effect<void, RunnerError>;
+    /** A line in the step's log. */
+    info(message: string): Effect.Effect<void>;
+    /** A notice, shown in the log and the run's summary. */
+    notice(message: string): Effect.Effect<void>;
+    /** An error, shown in the log and the run's summary. It doesn't fail the step by itself. */
+    error(message: string): Effect.Effect<void>;
   }
+>()("narazu/Runner") {
+  /** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
+  static readonly layer = Layer.effect(
+    Runner,
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outputFile = yield* Config.String("GITHUB_OUTPUT").pipe(Config.option);
 
-  info(message: string): void {
-    core.info(message);
-  }
+      const output = Effect.fn("Runner.output")(function* (name: string, value: string) {
+        if (Option.isNone(outputFile)) {
+          return yield* new RunnerError({
+            message:
+              "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?",
+          });
+        }
+        // The multiline form, so a value can hold any character.
+        const delimiter = `ghadelimiter_${randomUUID()}`;
+        yield* fileSystem
+          .writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, {
+            flag: "a",
+          })
+          .pipe(
+            Effect.mapError(
+              (cause) =>
+                new RunnerError({ message: `Couldn't set the output ${name}: ${String(cause)}` }),
+            ),
+          );
+      });
 
-  notice(message: string): void {
-    core.notice(message);
-  }
+      return Runner.of({
+        output,
+        info: (message) => Console.log(message),
+        notice: (message) => Console.log(`::notice::${escapeCommandMessage(message)}`),
+        error: (message) => Console.log(`::error::${escapeCommandMessage(message)}`),
+      });
+    }),
+  );
+
+  /** Records everything, for tests to inspect with {@link RunnerRecord}. */
+  static readonly layerTest = Layer.effect(
+    Runner,
+    Effect.gen(function* () {
+      const record = yield* RunnerRecord;
+      const append = (key: "logs" | "notices" | "errors", message: string) =>
+        Ref.update(record, (current) => ({ ...current, [key]: [...current[key], message] }));
+      return Runner.of({
+        output: (name, value) =>
+          Ref.update(record, (current) => ({
+            ...current,
+            outputs: { ...current.outputs, [name]: value },
+          })),
+        info: (message) => append("logs", message),
+        notice: (message) => append("notices", message),
+        error: (message) => append("errors", message),
+      });
+    }),
+  ).pipe(Layer.provideMerge(RunnerRecord.layer));
 }

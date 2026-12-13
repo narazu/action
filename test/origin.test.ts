@@ -1,3 +1,4 @@
+import { Result } from "effect";
 import { describe, expect, it } from "vitest";
 import { branchOf, matchOrigin, OriginError, originByName } from "../src/origin.ts";
 
@@ -11,42 +12,49 @@ describe("matchOrigin", () => {
     ["main", "main"],
     ["hotfix/login", "hotfix"],
     ["hotfix/a/b", null],
+    ["hotfix/.hidden", "hotfix"],
     ["mainline", null],
     ["feature/x", null],
   ])("matches %j to %j", (branch, expected) => {
-    expect(matchOrigin(origins, branch)?.name ?? null).toBe(expected);
+    expect(Result.getOrThrow(matchOrigin(origins, branch))?.name ?? null).toBe(expected);
   });
 
   it("refuses a branch that matches two origins", () => {
     const overlapping = [...origins, { name: "all-hotfixes", branch: "hotfix/**" }];
-    expect(() => matchOrigin(overlapping, "hotfix/login")).toThrow(OriginError);
+    const result = matchOrigin(overlapping, "hotfix/login");
+    expect(Result.isFailure(result) && result.failure).toBeInstanceOf(OriginError);
+    expect(Result.isFailure(result) && result.failure.message).toMatch(/`hotfix`, `all-hotfixes`/);
   });
 });
 
 describe("originByName", () => {
   it("finds an origin", () => {
-    expect(originByName(origins, "hotfix")).toEqual(origins[1]);
+    expect(Result.getOrThrow(originByName(origins, "hotfix"))).toEqual(origins[1]);
   });
 
   it("names the configured origins when there's no such origin", () => {
-    expect(() => originByName(origins, "release")).toThrow(/The origins are `main`, `hotfix`/);
+    const result = originByName(origins, "release");
+    expect(Result.isFailure(result) && result.failure.message).toMatch(
+      /The origins are `main`, `hotfix`/,
+    );
+  });
+
+  it("says when no origins are configured", () => {
+    const result = originByName([], "release");
+    expect(Result.isFailure(result) && result.failure.message).toMatch(/No origins are configured/);
   });
 });
 
 describe("branchOf", () => {
-  const env = (vars: Record<string, string>) => (name: string) => vars[name];
-
   it("reads a pushed branch", () => {
-    expect(branchOf(env({ GITHUB_REF: "refs/heads/hotfix/login" }))).toBe("hotfix/login");
+    expect(branchOf("refs/heads/hotfix/login", "")).toBe("hotfix/login");
   });
 
   it("reads a pull request's head branch", () => {
-    expect(branchOf(env({ GITHUB_REF: "refs/pull/3/merge", GITHUB_HEAD_REF: "feature/x" }))).toBe(
-      "feature/x",
-    );
+    expect(branchOf("refs/pull/3/merge", "feature/x")).toBe("feature/x");
   });
 
   it("is null for a tag", () => {
-    expect(branchOf(env({ GITHUB_REF: "refs/tags/v1.0.0", GITHUB_HEAD_REF: "" }))).toBeNull();
+    expect(branchOf("refs/tags/v1.0.0", "")).toBeNull();
   });
 });

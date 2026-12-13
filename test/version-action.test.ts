@@ -1,13 +1,14 @@
 // Integration tests: `narazu/action/version` against real Git repositories.
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runVersion } from "../src/actions/version.ts";
-import { CliGit } from "../src/git.ts";
-import { TestRepo } from "./helpers/repo.ts";
-import { FakeRunner } from "./helpers/runner.ts";
+import { NodeServices } from "@effect/platform-node";
+import { describe, expect, it } from "@effect/vitest";
+import { ConfigProvider, Effect, Layer, Ref } from "effect";
+import { afterEach, beforeEach } from "vitest";
+import { version as versionAction } from "../src/actions/version.ts";
+import { Git } from "../src/git.ts";
+import { Runner, RunnerRecord } from "../src/runner.ts";
+import { TestRepository } from "./helpers/repository.ts";
 
-const CONFIG = `
+const CONFIGURATION = `
 origins:
   main:
     branch: main
@@ -15,202 +16,312 @@ origins:
     branch: "hotfix/*"
 `;
 
-let repo: TestRepo;
+let repository: TestRepository;
 
 beforeEach(() => {
-  repo = TestRepo.create();
+  repository = TestRepository.create();
 });
 
 afterEach(() => {
-  repo.remove();
+  repository.remove();
 });
 
-async function version(
-  options: { inputs?: Record<string, string>; env?: Record<string, string>; in?: TestRepo } = {},
-) {
-  const target = options.in ?? repo;
-  const runner = new FakeRunner({
-    inputs: options.inputs ?? {},
-    env: options.env ?? { GITHUB_REF: "refs/heads/main" },
-  });
-  const result = await runVersion({
-    runner,
-    git: new CliGit(target.dir),
-    readFile: async (path) => readFile(join(target.dir, path), "utf8").catch(() => null),
-  });
-  return { result, runner };
-}
+/**
+ * Runs the action in a repository, with the environment the runner would set
+ * (`INPUT_<NAME>` for each input), and returns its result and what it reported.
+ */
+const version = (
+  options: {
+    inputs?: Record<string, string>;
+    environment?: Record<string, string>;
+    in?: TestRepository;
+  } = {},
+) => {
+  const target = options.in ?? repository;
+  const environment = {
+    GITHUB_WORKSPACE: target.directory,
+    ...(options.environment ?? { GITHUB_REF: "refs/heads/main" }),
+    ...Object.fromEntries(
+      Object.entries(options.inputs ?? {}).map(([name, value]) => [
+        `INPUT_${name.toUpperCase()}`,
+        value,
+      ]),
+    ),
+  };
+  return Effect.gen(function* () {
+    const result = yield* versionAction();
+    const reported = yield* Ref.get(yield* RunnerRecord);
+    return { result, reported };
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(Git.layer, Runner.layerTest).pipe(
+        Layer.provideMerge(NodeServices.layer),
+        Layer.provideMerge(ConfigProvider.layer(ConfigProvider.fromEnv({ env: environment }))),
+      ),
+    ),
+  );
+};
+
+/** The error the action fails with. */
+const failure = (options: Parameters<typeof version>[0] = {}) => Effect.flip(version(options));
 
 describe("narazu/action/version", () => {
-  it("projects the first release from 0.0.0", async () => {
-    repo.commit("chore: set up");
-    repo.commit("fix: first fix");
-    expect((await version()).result).toMatchObject({
-      version: "0.0.1",
-      bump: "patch",
-      baseVersion: "0.0.0",
-      promoted: false,
-    });
+  it.effect("projects the first release from 0.0.0", () =>
+    Effect.gen(function* () {
+      repository.commit("chore: set up");
+      repository.commit("fix: first fix");
+      expect((yield* version()).result).toMatchObject({
+        version: "0.0.1",
+        bump: "patch",
+        baseVersion: "0.0.0",
+        promoted: false,
+      });
 
-    repo.commit("feat: first feature");
-    expect((await version()).result.version).toBe("0.1.0");
-  });
+      repository.commit("feat: first feature");
+      expect((yield* version()).result.version).toBe("0.1.0");
+    }),
+  );
 
-  it("lowers the projection when a commit is reverted", async () => {
-    repo.commit("fix: a");
-    const feat = repo.commit("feat: b");
-    expect((await version()).result.version).toBe("0.1.0");
+  it.effect("lowers the projection when a commit is reverted", () =>
+    Effect.gen(function* () {
+      repository.commit("fix: a");
+      const feat = repository.commit("feat: b");
+      expect((yield* version()).result.version).toBe("0.1.0");
 
-    repo.revert(feat);
-    expect((await version()).result.version).toBe("0.0.1");
-  });
+      repository.revert(feat);
+      expect((yield* version()).result.version).toBe("0.0.1");
+    }),
+  );
 
-  it("counts only the commits since the nearest promoted tag", async () => {
-    repo.commit("feat: a");
-    repo.tag("v1.2.0");
-    repo.commit("fix: b");
-    expect((await version()).result).toMatchObject({ version: "1.2.1", baseVersion: "1.2.0" });
-  });
+  it.effect("counts only the commits since the nearest promoted tag", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.2.0");
+      repository.commit("fix: b");
+      expect((yield* version()).result).toMatchObject({ version: "1.2.1", baseVersion: "1.2.0" });
+    }),
+  );
 
-  it("makes a revert of a promoted commit a patch", async () => {
-    const feat = repo.commit("feat: a");
-    repo.tag("v1.2.0");
-    repo.revert(feat);
-    expect((await version()).result.version).toBe("1.2.1");
-  });
+  it.effect("makes a revert of a promoted commit a patch", () =>
+    Effect.gen(function* () {
+      const feat = repository.commit("feat: a");
+      repository.tag("v1.2.0");
+      repository.revert(feat);
+      expect((yield* version()).result.version).toBe("1.2.1");
+    }),
+  );
 
-  it("reports a promoted commit as promoted", async () => {
-    repo.commit("feat: a");
-    repo.tag("v1.2.0");
-    expect((await version()).result).toMatchObject({
-      version: "1.2.0",
-      tag: "v1.2.0",
-      bump: "none",
-      baseVersion: null,
-      promoted: true,
-    });
-  });
+  it.effect("reports a promoted commit as promoted", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.2.0");
+      expect((yield* version()).result).toMatchObject({
+        version: "1.2.0",
+        tag: "v1.2.0",
+        bump: "none",
+        baseVersion: null,
+        promoted: true,
+      });
+    }),
+  );
 
-  it("applies the bump to the highest version promoted from any origin", async () => {
-    repo.commit("feat: a");
-    repo.tag("v1.2.0");
+  it.effect("applies the bump to the highest version promoted from any origin", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.2.0");
 
-    // A hotfix from 1.2.0 is promoted as 1.2.1, and isn't merged back.
-    repo.branch("hotfix/login");
-    repo.commit("fix: login");
-    repo.tag("v1.2.1");
+      // A hotfix from 1.2.0 is promoted as 1.2.1, and isn't merged back.
+      repository.branch("hotfix/login");
+      repository.commit("fix: login");
+      repository.tag("v1.2.1");
 
-    // main only has fixes since 1.2.0: 1.2.1 is taken, so it projects 1.2.2.
-    repo.switch("main");
-    repo.commit("fix: c");
-    expect((await version()).result).toMatchObject({
-      version: "1.2.2",
-      baseVersion: "1.2.1",
-      bump: "patch",
-    });
-  });
+      // main only has fixes since 1.2.0: 1.2.1 is taken, so it projects 1.2.2.
+      repository.switch("main");
+      repository.commit("fix: c");
+      expect((yield* version()).result).toMatchObject({
+        version: "1.2.2",
+        baseVersion: "1.2.1",
+        bump: "patch",
+      });
+    }),
+  );
 
-  it("ignores tags in other formats and with suffixes", async () => {
-    repo.commit("feat: a");
-    repo.tag("v1.2.0");
-    repo.commit("fix: b");
-    repo.tag("v9.0.0-beta.1");
-    repo.tag("latest");
-    repo.tag("release-5.0.0");
-    expect((await version()).result.version).toBe("1.2.1");
-  });
+  it.effect("ignores tags in other formats and with suffixes", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.2.0");
+      repository.commit("fix: b");
+      repository.tag("v9.0.0-beta.1");
+      repository.tag("latest");
+      repository.tag("release-5.0.0");
+      expect((yield* version()).result.version).toBe("1.2.1");
+    }),
+  );
 
-  it("uses the configured tag prefix", async () => {
-    repo.write(".github/narazu.yaml", 'tag-prefix: "release-"\n');
-    repo.git("add", ".");
-    repo.commit("feat: a");
-    repo.tag("v3.0.0");
-    repo.tag("release-1.2.0");
-    repo.commit("fix: b");
-    expect((await version()).result).toMatchObject({ version: "1.2.1", tag: "release-1.2.1" });
-  });
+  it.effect("uses the configured tag prefix", () =>
+    Effect.gen(function* () {
+      repository.write(".github/narazu.yaml", 'tag-prefix: "release-"\n');
+      repository.git("add", ".");
+      repository.commit("feat: a");
+      repository.tag("v3.0.0");
+      repository.tag("release-1.2.0");
+      repository.commit("fix: b");
+      expect((yield* version()).result).toMatchObject({ version: "1.2.1", tag: "release-1.2.1" });
+    }),
+  );
 
-  it("starts from the initial version, for repositories adopting Narazu", async () => {
-    repo.write(".github/narazu.yaml", "initial-version: 2.3.0\n");
-    repo.git("add", ".");
-    repo.commit("fix: a");
-    expect((await version()).result).toMatchObject({ version: "2.3.1", baseVersion: "2.3.0" });
-  });
+  it.effect("starts from the initial version, for repositories adopting Narazu", () =>
+    Effect.gen(function* () {
+      repository.write(".github/narazu.yaml", "initial-version: 2.3.0\n");
+      repository.git("add", ".");
+      repository.commit("fix: a");
+      expect((yield* version()).result).toMatchObject({ version: "2.3.1", baseVersion: "2.3.0" });
+    }),
+  );
 
-  it("uses the configured bump rules", async () => {
-    repo.write(".github/narazu.yaml", "bump-rules:\n  deps: minor\n");
-    repo.git("add", ".");
-    repo.commit("deps: bump yaml");
-    expect((await version()).result.version).toBe("0.1.0");
-  });
+  it.effect("uses the configured bump rules", () =>
+    Effect.gen(function* () {
+      repository.write(".github/narazu.yaml", "bump-rules:\n  build: minor\n");
+      repository.git("add", ".");
+      repository.commit("build: bump yaml");
+      expect((yield* version()).result.version).toBe("0.1.0");
+    }),
+  );
+
+  it.effect(
+    "streams a long history",
+    () =>
+      Effect.gen(function* () {
+        repository.commit("chore: set up");
+        repository.tag("v1.0.0");
+        // Enough to cross many chunks of `git log` output, with a revert near each end.
+        const messages = Array.from({ length: 5000 }, (_, index) =>
+          index % 2 === 0 ? `chore: change ${index}\n\nWith a body.` : `fix: change ${index}`,
+        );
+        repository.importCommits(messages);
+        const feat = repository.commit("feat: late feature");
+        repository.revert(feat);
+        expect((yield* version()).result).toMatchObject({ version: "1.0.1", bump: "patch" });
+      }),
+    60_000,
+  );
 
   describe("origins", () => {
     beforeEach(() => {
-      repo.write(".github/narazu.yaml", CONFIG);
-      repo.git("add", ".");
-      repo.commit("chore: configure Narazu");
+      repository.write(".github/narazu.yaml", CONFIGURATION);
+      repository.git("add", ".");
+      repository.commit("chore: configure Narazu");
     });
 
-    it("finds the origin from the branch", async () => {
-      const { result, runner } = await version({ env: { GITHUB_REF: "refs/heads/hotfix/login" } });
-      expect(result.origin).toBe("hotfix");
-      expect(runner.outputs.get("origin")).toBe("hotfix");
-    });
+    it.effect("finds the origin from the branch", () =>
+      Effect.gen(function* () {
+        const { result, reported } = yield* version({
+          environment: { GITHUB_REF: "refs/heads/hotfix/login" },
+        });
+        expect(result.origin).toBe("hotfix");
+        expect(reported.outputs["origin"]).toBe("hotfix");
+      }),
+    );
 
-    it("takes the origin from the input", async () => {
-      expect((await version({ inputs: { origin: "hotfix" } })).result.origin).toBe("hotfix");
-    });
+    it.effect("finds the origin from a pull request's head branch", () =>
+      Effect.gen(function* () {
+        const { result } = yield* version({
+          environment: { GITHUB_REF: "refs/pull/3/merge", GITHUB_HEAD_REF: "hotfix/login" },
+        });
+        expect(result.origin).toBe("hotfix");
+      }),
+    );
 
-    it("refuses an input naming no origin", async () => {
-      await expect(version({ inputs: { origin: "release" } })).rejects.toThrow(
-        /There's no origin called `release`/,
+    it.effect("takes the origin from the input", () =>
+      Effect.gen(function* () {
+        expect((yield* version({ inputs: { origin: " hotfix " } })).result.origin).toBe("hotfix");
+      }),
+    );
+
+    it.effect("refuses an input naming no origin", () =>
+      Effect.gen(function* () {
+        const error = yield* failure({ inputs: { origin: "release" } });
+        expect(error._tag).toBe("OriginError");
+        expect(error.message).toMatch(/There's no origin called `release`/);
+      }),
+    );
+
+    it.effect("still projects a version for a branch that matches no origin", () =>
+      Effect.gen(function* () {
+        const { result, reported } = yield* version({
+          environment: { GITHUB_REF: "refs/heads/feature/x" },
+        });
+        expect(result).toMatchObject({ origin: null, version: "0.0.1" });
+        expect(reported.notices.join()).toMatch(/matches no origin/);
+      }),
+    );
+  });
+
+  it.effect("works without a configuration file, and says so", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      const { result, reported } = yield* version();
+      expect(result.version).toBe("0.1.0");
+      expect(reported.notices.join()).toMatch(/There's no \.github\/narazu\.yaml/);
+    }),
+  );
+
+  it.effect("reads the configuration file from the `config` input", () =>
+    Effect.gen(function* () {
+      repository.write("narazu.yaml", 'tag-prefix: ""\n');
+      repository.git("add", ".");
+      repository.commit("feat: a");
+      expect((yield* version({ inputs: { config: "narazu.yaml" } })).result.tag).toBe("0.1.0");
+    }),
+  );
+
+  it.effect("fails on an invalid configuration file", () =>
+    Effect.gen(function* () {
+      repository.write(".github/narazu.yaml", "tag_prefix: v\n");
+      repository.git("add", ".");
+      repository.commit("feat: a");
+      const error = yield* failure();
+      expect(error._tag).toBe("ConfigurationError");
+      expect(error.message).toMatch(/`tag_prefix` isn't a setting Narazu knows/);
+    }),
+  );
+
+  it.effect("refuses a shallow clone, and says how to fix it", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.commit("fix: b");
+      const clone = repository.shallowClone();
+      const error = yield* failure({ in: clone }).pipe(
+        Effect.ensuring(Effect.sync(() => clone.remove())),
       );
-    });
+      expect(error._tag).toBe("ShallowCloneError");
+      expect(error.message).toMatch(/fetch-depth: 0/);
+    }),
+  );
 
-    it("still projects a version for a branch that matches no origin", async () => {
-      const { result, runner } = await version({ env: { GITHUB_REF: "refs/heads/feature/x" } });
-      expect(result).toMatchObject({ origin: null, version: "0.0.1" });
-      expect(runner.notices.join()).toMatch(/matches no origin/);
-    });
-  });
+  it.effect("fails with a GitError outside a repository", () =>
+    Effect.gen(function* () {
+      const error = yield* failure({
+        environment: { GITHUB_WORKSPACE: `${repository.directory}/missing` },
+      });
+      expect(error._tag).toBe("GitError");
+    }),
+  );
 
-  it("works without a configuration file, and says so", async () => {
-    repo.commit("feat: a");
-    const { result, runner } = await version();
-    expect(result.version).toBe("0.1.0");
-    expect(runner.notices.join()).toMatch(/There's no \.github\/narazu\.yaml/);
-  });
-
-  it("reads the configuration file from the `config` input", async () => {
-    repo.write("narazu.yaml", 'tag-prefix: ""\n');
-    repo.git("add", ".");
-    repo.commit("feat: a");
-    expect((await version({ inputs: { config: "narazu.yaml" } })).result.tag).toBe("0.1.0");
-  });
-
-  it("refuses a shallow clone, and says how to fix it", async () => {
-    repo.commit("feat: a");
-    repo.commit("fix: b");
-    const clone = repo.shallowClone();
-    try {
-      await expect(version({ in: clone })).rejects.toThrow(/fetch-depth: 0/);
-    } finally {
-      clone.remove();
-    }
-  });
-
-  it("sets every output", async () => {
-    repo.commit("feat: a");
-    repo.tag("v1.0.0");
-    repo.commit("fix: b");
-    const { runner } = await version();
-    expect(Object.fromEntries(runner.outputs)).toEqual({
-      version: "1.0.1",
-      tag: "v1.0.1",
-      bump: "patch",
-      "base-version": "1.0.0",
-      origin: "",
-      promoted: "false",
-    });
-  });
+  it.effect("sets every output", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.0.0");
+      repository.commit("fix: b");
+      const { reported } = yield* version();
+      expect(reported.outputs).toEqual({
+        version: "1.0.1",
+        tag: "v1.0.1",
+        bump: "patch",
+        "base-version": "1.0.0",
+        origin: "",
+        promoted: "false",
+      });
+    }),
+  );
 });
