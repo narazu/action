@@ -1,5 +1,15 @@
-import { randomUUID } from "node:crypto";
-import { Config, Console, Context, Effect, FileSystem, Layer, Option, Ref, Schema } from "effect";
+import {
+  Config,
+  Console,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Random,
+  Ref,
+  Schema,
+} from "effect";
 
 /**
  * An action's input, as the runner passes it: the `INPUT_<NAME>`
@@ -47,6 +57,18 @@ export class RunnerRecord extends Context.Service<RunnerRecord, Ref.Ref<Recorded
   );
 }
 
+/**
+ * A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
+ * digits, like the runner's own. It comes from Effect's `Random`, so tests
+ * can fix it with `Random.withSeed`. That isn't cryptographically random,
+ * which is fine: the delimiter only has to differ from the value, and
+ * `output` refuses a value that contains it.
+ */
+export const outputDelimiter = Effect.map(
+  Effect.all(Array.from({ length: 4 }, () => Random.nextIntBetween(0, 0xffff_ffff))),
+  (parts) => `ghadelimiter_${parts.map((part) => part.toString(16).padStart(8, "0")).join("")}`,
+);
+
 /** What an action tells the GitHub Actions runner. */
 export class Runner extends Context.Service<
   Runner,
@@ -74,8 +96,13 @@ export class Runner extends Context.Service<
               "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?",
           });
         }
-        // The multiline form, so a value can hold any character.
-        const delimiter = `ghadelimiter_${randomUUID()}`;
+        // The multiline form, so a value can hold any character but the delimiter.
+        const delimiter = yield* outputDelimiter;
+        if (value.includes(delimiter)) {
+          return yield* new RunnerError({
+            message: `The value of the output ${name} contains its delimiter, so it can't be set.`,
+          });
+        }
         yield* fileSystem
           .writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, {
             flag: "a",

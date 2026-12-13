@@ -2,7 +2,6 @@ import * as OS from "node:os";
 import * as NodeChildProcess from "node:child_process";
 import { PassThrough, finished } from "node:stream";
 import * as Crypto from "node:crypto";
-import { randomUUID } from "node:crypto";
 import * as NFS from "node:fs";
 import * as Path from "node:path";
 import * as NodeUrl from "node:url";
@@ -10505,6 +10504,16 @@ const formatIsoOffset = (self) => {
 /** @internal */
 const formatIsoZoned = (self) => self.zone._tag === "Offset" ? formatIsoOffset(self) : `${formatIsoOffset(self)}[${self.zone.id}]`;
 globalThis.String;
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/random.js
+/** @internal */
+const Random$1 = /*#__PURE__*/ Reference("effect/Random", { defaultValue: () => ({
+	nextIntUnsafe() {
+		return Math.floor(Math.random() * (Number.MAX_SAFE_INTEGER - Number.MIN_SAFE_INTEGER + 1)) + Number.MIN_SAFE_INTEGER;
+	},
+	nextDoubleUnsafe() {
+		return Math.random();
+	}
+}) });
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Pull.js
 /**
 * Models one low-level pull step for stream-like consumers.
@@ -29671,6 +29680,84 @@ const runMain = /* @__PURE__ */ makeRunMain(({ fiber, teardown }) => {
 	process.on("SIGINT", onSigint);
 	process.on("SIGTERM", onSigint);
 });
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Random.js
+/**
+* Represents a service for generating pseudo-random numbers.
+*
+* **When to use**
+*
+* Use to access or provide the random-number generator service used by Effect
+* programs.
+*
+* **Gotchas**
+*
+* The default implementation is based on `Math.random` and is not
+* cryptographically secure. Replace the service with a cryptographically secure
+* implementation before using these generators for security-sensitive values.
+*
+* **Example** (Accessing the random service)
+*
+* ```ts import.meta.vitest
+* import { Effect, Random } from "effect"
+*
+* const program = Effect.gen(function*() {
+*   const float = yield* Random.next
+*   const integer = yield* Random.nextInt
+*   const inRange = yield* Random.nextIntBetween(1, 100)
+*   return [float, integer, inRange] as const
+* })
+*
+* await Effect.runPromise(program.pipe(Random.withSeed("example"))) // => [0.1633802591287037, 3434461687501127, 1]
+* ```
+*
+* @stability stable
+* @category services
+* @since 2.0.0
+*/
+const Random = Random$1;
+const randomWith = (f) => withFiber((fiber) => succeed$1(f(fiber.getRef(Random))));
+/**
+* Generates a random integer between `min` and `max`.
+*
+* **When to use**
+*
+* Use to generate a pseudo-random integer within a rounded numeric range.
+*
+* **Details**
+*
+* The lower bound is rounded up with `Math.ceil` and the upper bound is
+* rounded down with `Math.floor`. By default the range is inclusive; set
+* `options.halfOpen: true` to exclude the upper bound.
+*
+* **Example** (Generating a bounded random integer)
+*
+* ```ts import.meta.vitest
+* import { Effect, Random } from "effect"
+*
+* const program = Effect.gen(function*() {
+*   const diceRoll1 = yield* Random.nextIntBetween(1, 6)
+*   const diceRoll2 = yield* Random.nextIntBetween(1, 6, {
+*     halfOpen: true
+*   })
+*   const diceRoll3 = yield* Random.nextIntBetween(0, 10)
+*   return [diceRoll1, diceRoll2, diceRoll3]
+* })
+*
+* await Effect.runPromise(program.pipe(Random.withSeed("example"))) // => [1, 4, 0]
+* ```
+*
+* @stability stable
+* @category generators
+* @since 2.0.0
+*/
+const nextIntBetween = (min, max, options) => {
+	const extra = options?.halfOpen === true ? 0 : 1;
+	return randomWith((r) => {
+		const minInt = Math.ceil(min);
+		const maxInt = Math.floor(max);
+		return Math.floor(r.nextDoubleUnsafe() * (maxInt - minInt + extra)) + minInt;
+	});
+};
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Console.js
 /**
 * Context reference for the current console service in the Effect system, allowing access to the active console implementation from within the Effect context.
@@ -31329,6 +31416,14 @@ var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
 		errors: []
 	}));
 };
+/**
+* A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
+* digits, like the runner's own. It comes from Effect's `Random`, so tests
+* can fix it with `Random.withSeed`. That isn't cryptographically random,
+* which is fine: the delimiter only has to differ from the value, and
+* `output` refuses a value that contains it.
+*/
+const outputDelimiter = map$3(all$1(Array.from({ length: 4 }, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${parts.map((part) => part.toString(16).padStart(8, "0")).join("")}`);
 /** What an action tells the GitHub Actions runner. */
 var Runner = class Runner extends Service()("narazu/Runner") {
 	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
@@ -31337,7 +31432,8 @@ var Runner = class Runner extends Service()("narazu/Runner") {
 		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
 		const output = fn("Runner.output")(function* (name, value) {
 			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
-			const delimiter = `ghadelimiter_${randomUUID()}`;
+			const delimiter = yield* outputDelimiter;
+			if (value.includes(delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
 			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${String(cause)}` })));
 		});
 		return Runner.of({
