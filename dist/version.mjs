@@ -3895,7 +3895,7 @@ const Service = function() {
 const ServiceProto = /*#__PURE__*/ Object.assign({ [ServiceTypeId]: ServiceTypeId }, /*#__PURE__*/ Prototype({
 	label: "Service",
 	evaluate(fiber) {
-		return exitSucceed(get$2(fiber.context, this));
+		return exitSucceed(get$3(fiber.context, this));
 	}
 }), {
 	toJSON() {
@@ -3911,10 +3911,10 @@ const ServiceProto = /*#__PURE__*/ Object.assign({ [ServiceTypeId]: ServiceTypeI
 		return make$33(this, self);
 	},
 	use(f) {
-		return withFiber$1((fiber) => f(get$2(fiber.context, this)));
+		return withFiber$1((fiber) => f(get$3(fiber.context, this)));
 	},
 	useSync(f) {
-		return withFiber$1((fiber) => exitSucceed(f(get$2(fiber.context, this))));
+		return withFiber$1((fiber) => exitSucceed(f(get$3(fiber.context, this))));
 	}
 });
 const ReferenceTypeId = "~effect/Context/Reference";
@@ -4337,7 +4337,7 @@ const getUnsafe = /*#__PURE__*/ dual(2, (self, service) => {
 * @category getters
 * @since 2.0.0
 */
-const get$2 = getUnsafe;
+const get$3 = getUnsafe;
 const defaultValueCacheKey = "~effect/Context/defaultValue";
 const getDefaultValue = (ref) => {
 	if (defaultValueCacheKey in ref) return ref[defaultValueCacheKey];
@@ -5609,6 +5609,44 @@ function isCanonicalArrayIndex(key) {
 	const index = Number(key);
 	return String(index) === key && Number.isInteger(index) && index >= 0 && index < 2 ** 32 - 1;
 }
+/** @internal */
+function isOutOfBounds(i, as) {
+	return !Number.isFinite(i) || i < 0 || i >= as.length;
+}
+/**
+* Reads an element at the given index safely, returning `Option.some` or
+* `Option.none` if the index is out of bounds.
+*
+* **When to use**
+*
+* Use when you need to read an array element by index and handle an
+* out-of-bounds index as `Option.none`.
+*
+* **Details**
+*
+* The index is floored to an integer. This never throws.
+*
+* **Example** (Accessing indexes safely)
+*
+* ```ts import.meta.vitest
+* import { Array, Option } from "effect"
+*
+* Array.get([1, 2, 3], 1) // => Option.some(2)
+* Array.get([1, 2, 3], 10) // => Option.none()
+* ```
+*
+* @see {@link getUnsafe} for indexed access that throws when the index is out of bounds
+* @see {@link head} for reading the first element as an `Option`
+* @see {@link last} for reading the last element as an `Option`
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const get$2 = /*#__PURE__*/ dual(2, (self, index) => {
+	const i = Math.floor(index);
+	return isOutOfBounds(i, self) ? none$1() : some(self[i]);
+});
 /**
 * Sorts an array by the given `Order`, returning a new array.
 *
@@ -8299,11 +8337,11 @@ const noopSpan = (options) => Object.assign(Object.create(NoopSpanProto), option
 /** @internal */
 const filterDisablePropagation = (span) => {
 	if (!span) return none$1();
-	return get$2(span.annotations, DisablePropagation) ? span._tag === "Span" ? filterDisablePropagation(getOrUndefined$1(span.parent)) : none$1() : some(span);
+	return get$3(span.annotations, DisablePropagation) ? span._tag === "Span" ? filterDisablePropagation(getOrUndefined$1(span.parent)) : none$1() : some(span);
 };
 /** @internal */
 const makeSpanUnsafe = (fiber, name, options) => {
-	const disablePropagation = !fiber.cache.tracerEnabled || options?.annotations && get$2(options.annotations, DisablePropagation);
+	const disablePropagation = !fiber.cache.tracerEnabled || options?.annotations && get$3(options.annotations, DisablePropagation);
 	const parent = options?.parent !== void 0 ? some(options.parent) : options?.root ? none$1() : filterDisablePropagation(fiber.cache.span);
 	let span;
 	if (disablePropagation) span = noopSpan({
@@ -18910,7 +18948,7 @@ var RcRefImpl = class {
 /** @internal */
 const make$21 = (options) => withFiber((fiber) => {
 	const context = fiber.context;
-	const scope = get$2(context, Scope);
+	const scope = get$3(context, Scope);
 	const ref = new RcRefImpl(options.acquire, context, scope, options.idleTimeToLive !== void 0 ? fromInputUnsafe$1(options.idleTimeToLive) : void 0);
 	return as(addFinalizerExit(scope, () => {
 		const state = ref.state;
@@ -31547,7 +31585,7 @@ const quoted = (origins) => origins.map((origin) => `\`${origin.name}\``).join("
 function matchOrigin(origins, branch) {
 	const matches = origins.filter((origin) => match(make(origin.branch, { dot: true }), branch));
 	if (matches.length > 1) return fail$8(new OriginError({ message: `The branch \`${branch}\` matches more than one origin (${quoted(matches)}). A branch belongs to one origin at most.` }));
-	return succeed$5(fromNullishOr(matches[0]));
+	return succeed$5(get$2(matches, 0));
 }
 /** The origin with the given name, as an `origin` input names it. */
 function originByName(origins, name) {

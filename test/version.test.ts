@@ -10,30 +10,29 @@ import {
 } from "../src/core/version.ts";
 
 const version = (text: string) => SemVer.parseUnsafe(text);
-/** The version as text, or null when there's none, so table cases stay short. */
-const formatted = (value: Option.Option<SemVer.SemVer>) =>
-  Option.getOrNull(Option.map(value, SemVer.format));
+/** The version as text, if there is one, so cases compare plain strings. */
+const formatted = (value: Option.Option<SemVer.SemVer>) => Option.map(value, SemVer.format);
 
 describe("promotedVersion", () => {
-  it.each<[string, string, string | null]>([
-    ["v1.2.3", "v", "1.2.3"],
-    ["1.2.3", "", "1.2.3"],
-    ["release-1.2.3", "release-", "1.2.3"],
-    ["v1.2.3-beta.1", "v", null],
-    ["v1.2.3+5", "v", null],
-    ["v1.2", "v", null],
-    ["v01.2.3", "v", null],
-    ["1.2.3", "v", null],
-    ["vv1.2.3", "v", null],
-    ["latest", "v", null],
-  ])("reads %j with prefix %j as %j", (tag, prefix, expected) => {
-    expect(formatted(promotedVersion(tag, prefix))).toBe(expected);
+  it.each<[string, string, Option.Option<string>]>([
+    ["v1.2.3", "v", Option.some("1.2.3")],
+    ["1.2.3", "", Option.some("1.2.3")],
+    ["release-1.2.3", "release-", Option.some("1.2.3")],
+    ["v1.2.3-beta.1", "v", Option.none()],
+    ["v1.2.3+5", "v", Option.none()],
+    ["v1.2", "v", Option.none()],
+    ["v01.2.3", "v", Option.none()],
+    ["1.2.3", "v", Option.none()],
+    ["vv1.2.3", "v", Option.none()],
+    ["latest", "v", Option.none()],
+  ])("reads %j with prefix %j", (tag, prefix, expected) => {
+    expect(formatted(promotedVersion(tag, prefix))).toEqual(expected);
   });
 });
 
 describe("parsePlainVersion", () => {
   it.each(["1.2.3", "0.0.0", "10.20.30"])("reads %j", (text) => {
-    expect(formatted(parsePlainVersion(text))).toBe(text);
+    expect(formatted(parsePlainVersion(text))).toEqual(Option.some(text));
   });
 
   it.each(["v1.2.3", "1.2", "1.2.3-beta.1", "1.2.3+5", "01.2.3", " 1.2.3", ""])(
@@ -52,10 +51,12 @@ describe("tagFor", () => {
 
 describe("highestVersion", () => {
   it("orders by SemVer precedence, not as text", () => {
-    expect(formatted(highestVersion(["1.9.0", "1.10.0", "1.2.0"].map(version)))).toBe("1.10.0");
+    expect(formatted(highestVersion(["1.9.0", "1.10.0", "1.2.0"].map(version)))).toEqual(
+      Option.some("1.10.0"),
+    );
   });
 
-  it("is null when there are none", () => {
+  it("is none when there are none", () => {
     expect(Option.isNone(highestVersion([]))).toBe(true);
   });
 });

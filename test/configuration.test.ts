@@ -134,7 +134,7 @@ describe("loadConfiguration", () => {
       (workspace) => Effect.sync(() => rmSync(workspace, { recursive: true, force: true })),
     );
 
-  it.effect("is null when there's no file", () =>
+  it.effect("is none when there's no file", () =>
     withWorkspace((workspace) =>
       Effect.gen(function* () {
         assert.isTrue(Option.isNone(yield* loadConfiguration(workspace, ".github/narazu.yaml")));

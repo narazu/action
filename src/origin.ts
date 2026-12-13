@@ -1,4 +1,4 @@
-import { Glob, Option, Result, Schema } from "effect";
+import { Array, Glob, Option, Result, Schema } from "effect";
 import type { Origin } from "./configuration.ts";
 
 export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
@@ -26,7 +26,7 @@ export function matchOrigin(
       }),
     );
   }
-  return Result.succeed(Option.fromNullishOr(matches[0]));
+  return Result.succeed(Array.get(matches, 0));
 }
 
 /** The origin with the given name, as an `origin` input names it. */

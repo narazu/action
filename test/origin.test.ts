@@ -8,16 +8,16 @@ const origins = [
 ];
 
 describe("matchOrigin", () => {
-  it.each<[string, string | null]>([
-    ["main", "main"],
-    ["hotfix/login", "hotfix"],
-    ["hotfix/a/b", null],
-    ["hotfix/.hidden", "hotfix"],
-    ["mainline", null],
-    ["feature/x", null],
-  ])("matches %j to %j", (branch, expected) => {
+  it.each<[string, Option.Option<string>]>([
+    ["main", Option.some("main")],
+    ["hotfix/login", Option.some("hotfix")],
+    ["hotfix/a/b", Option.none()],
+    ["hotfix/.hidden", Option.some("hotfix")],
+    ["mainline", Option.none()],
+    ["feature/x", Option.none()],
+  ])("matches %j", (branch, expected) => {
     const origin = Result.getOrThrow(matchOrigin(origins, branch));
-    expect(Option.getOrNull(Option.map(origin, (match) => match.name))).toBe(expected);
+    expect(Option.map(origin, (match) => match.name)).toEqual(expected);
   });
 
   it("refuses a branch that matches two origins", () => {
@@ -55,7 +55,7 @@ describe("branchOf", () => {
     expect(branchOf("refs/pull/3/merge", "feature/x")).toEqual(Option.some("feature/x"));
   });
 
-  it("is null for a tag", () => {
+  it("is none for a tag", () => {
     expect(branchOf("refs/tags/v1.0.0", "")).toEqual(Option.none());
   });
 });
