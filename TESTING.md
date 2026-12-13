@@ -1,0 +1,94 @@
+# Testing Narazu
+
+How Narazu is tested, from the fastest tests to the most realistic. The terms used here (release, origin, ledger, publisher, promote, ...) are defined in the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md).
+
+> [!NOTE]
+> This is the plan: the actions aren't written yet. Narazu is written in TypeScript, as JavaScript actions.
+
+| Layer | What it tests | Against | When it runs |
+|---|---|---|---|
+| [Unit](#unit-tests) | The core's rules | Nothing external | Every pull request |
+| [Integration](#integration-tests) | The core, actions and Git together | Fake backends, real Git | Every pull request |
+| [Contract](#contract-tests) | Each backend against the `Backend` interface | The fake, and real Linear and GitHub | Pushes to `main`, and on demand |
+| [End to end](#end-to-end-tests) | Narazu in a real repository's workflows | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand |
+
+## How the code is split
+
+Tests are cheap because the code keeps a **pure core** apart from everything external:
+
+- **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `promote`. It takes data and returns decisions.
+- **Interfaces** stand between the core and the outside:
+  - `Backend`, with the capabilities `ledger` (read and write unpromoted releases) and `publisher` (publish a snapshot).
+  - `Git`: commits in a range, ancestry, reading and pushing tags.
+  - `Runner`: action inputs, the `GITHUB_*` context and outputs.
+  - A clock and run IDs, so tests control time and identity.
+
+A rule from the glossary belongs in the core, where a unit test can reach it.
+
+## Unit tests
+
+Fast and deterministic, with nothing external.
+
+- **Versions**, table-driven, one case per rule:
+  - `fix` is a patch, `feat` beats `fix`, and `!` is a major, or a minor while the major version is 0.
+  - A release of only `chore` commits is a patch.
+  - The first release starts from `0.0.0`, or from `initial-version`.
+  - A revert of a commit in the same release cancels its bump. A revert of a promoted commit is a patch.
+- **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
+- **Stages:** a deployment to a roadblocked release resolves the roadblock. `promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
+- **Configuration:** parsing and validating `.github/narazu.yaml`. Exactly one ledger, and that backend has to declare the capability.
+
+## Integration tests
+
+The core, the actions and Git together, with fake backends.
+
+- **The fake backend** is in memory, can take both roles, and can be inspected: what's in the ledger, what each publisher received.
+- **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
+- **Faults on demand for `promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
+- **The actions' entrypoints** run directly, with simulated inputs and `GITHUB_*` variables, and no runner.
+
+## Contract tests
+
+A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Backend` interface, runs against the fake and against each real backend.** If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
+
+- **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the Linear backend is tested only against the fake, and pull requests say so.
+- **GitHub Releases:** a sandbox repository in the `narazu` organization.
+- Tests name what they create uniquely, and archive it afterwards.
+
+These need secrets, which pull requests from forks don't get. They run on pushes to `main`, and when a maintainer runs them on a pull request.
+
+## End-to-end tests
+
+Narazu in a real repository, the way a user runs it.
+
+### The example repository
+
+`narazu/example` is a minimal app whose workflows use Narazu:
+
+- A push to `main` runs `version`, a stand-in deployment step, and `deploy` to `staging`.
+- `hotfix/*` branches are a second origin.
+- `workflow_dispatch` workflows run `roadblock` and `promote`.
+- A workflow triggered by tags shows the difference between `GITHUB_TOKEN`, which doesn't start it, and a GitHub App token, which does.
+
+It also serves as the documentation's working example.
+
+### The driver
+
+A test driver in this repository's CI runs scenarios against `narazu/example` through the GitHub API. It pushes commits, runs workflows, waits for them, and checks the results in Linear and GitHub. The example's workflows use Narazu **at the commit under test**.
+
+1. A first `fix` projects 0.0.1. A `feat` makes it 0.1.0. Reverting the `feat` takes it back to 0.0.1.
+2. A roadblock raised in Linear makes `promote` refuse. A deployment resolves it, and `promote` then creates the tag, the Linear release and the GitHub release.
+3. A roadblock is dismissed without a deployment.
+4. A hotfix origin promotes 1.2.1 while `main` projects 1.2.1. The next deployment from `main` projects 1.2.2.
+5. A force-push rewrites history past a promoted tag, and Narazu fails.
+6. A release marked promoted directly in Linear is reported as an inconsistency, and Narazu doesn't act on it.
+
+### Running them
+
+- **When:** before every Narazu release, and when a maintainer runs them. They're slow and depend on two outside services, so they aren't a check on every pull request.
+- **One at a time:** a `concurrency` group serializes runs, since they share one sandbox.
+- **Reset before, not after:** each run starts by deleting the example's tags and releases, resetting its branches and archiving its Linear releases. A failed run doesn't clean up after itself.
+
+## Dogfooding
+
+Once Narazu works end to end, Narazu releases itself: this repository gets its own `narazu.yaml`, with Linear as the ledger and GitHub Releases as a publisher. The end-to-end tests still run first, so a release of Narazu is tested before it releases itself.
