@@ -1,0 +1,30 @@
+name: Narazu version
+description: Prints the projected version of the checked-out commit, worked out from its Conventional Commits. Writes nothing.
+author: Narazu contributors
+
+inputs:
+  origin:
+    description: The origin to report. Found from the branch when not set. The version doesn't depend on it.
+    required: false
+  config:
+    description: The path of Narazu's configuration file, from the repository's root.
+    required: false
+    default: .github/narazu.yaml
+
+outputs:
+  version:
+    description: The projected version, such as 1.3.0. The promoted version if the commit is already promoted.
+  tag:
+    description: The version's Git tag, with the tag prefix, such as v1.3.0.
+  bump:
+    description: The bump the release's commits make (major, minor or patch), or none if the commit is already promoted.
+  base-version:
+    description: The version the bump applies to. Empty if the commit is already promoted.
+  origin:
+    description: The commit's origin. Empty if its branch matches none.
+  promoted:
+    description: true if the commit already has a promoted version's tag, false otherwise.
+
+runs:
+  using: node24
+  main: ../dist/version.mjs

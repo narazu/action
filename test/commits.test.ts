@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { parseCommit } from "../src/core/commits.ts";
+
+const parse = (message: string) => parseCommit({ sha: "a".repeat(40), message });
+
+describe("parseCommit", () => {
+  it.each([
+    ["fix: handle empty input", "fix"],
+    ["feat(api): add a route", "feat"],
+    ["Feat: capitalized", "feat"],
+    ["deps(npm): bump yaml", "deps"],
+    ["chore-release: tidy", "chore-release"],
+  ])("reads the type of %j", (message, type) => {
+    expect(parse(message).type).toBe(type);
+  });
+
+  it.each([
+    ["Add a route"],
+    ["feat:no space"],
+    ["feat: "],
+    ["Merge pull request #12 from narazu/branch"],
+    ["(scope): no type"],
+  ])("finds no type in %j", (message) => {
+    expect(parse(message).type).toBeNull();
+  });
+
+  it("reads only the subject for the type", () => {
+    expect(parse("Add a route\n\nfeat: this is in the body").type).toBeNull();
+  });
+
+  it.each([
+    ["feat!: drop Node 22"],
+    ["feat(api)!: drop a route"],
+    ["fix: rename\n\nBREAKING CHANGE: the option is now called `x`"],
+    ["fix: rename\n\nBREAKING-CHANGE: the option is now called `x`"],
+    ["Rename\n\nBREAKING CHANGE: even without a type"],
+  ])("finds a breaking change in %j", (message) => {
+    expect(parse(message).breaking).toBe(true);
+  });
+
+  it.each([["feat: add"], ["fix: mention BREAKING CHANGE: in the subject"], ["fix: x\n\nbreaking change: lowercase isn't the footer"]])(
+    "finds no breaking change in %j",
+    (message) => {
+      expect(parse(message).breaking).toBe(false);
+    },
+  );
+
+  it("reads the reverted SHA from the line `git revert` writes", () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    const message = `Revert "feat: add a route"\n\nThis reverts commit ${sha}.`;
+    expect(parse(message).reverts).toBe(sha);
+  });
+
+  it("takes the last such line when the message quotes others", () => {
+    const quoted = "1".repeat(40);
+    const reverted = "2".repeat(40);
+    const message = `Revert "feat: squashed"\n\n* Revert x\n\nThis reverts commit ${quoted}.\n\nThis reverts commit ${reverted}.`;
+    expect(parse(message).reverts).toBe(reverted);
+  });
+
+  it("doesn't take a `revert` type for a revert", () => {
+    expect(parse("revert: feat: add a route").reverts).toBeNull();
+  });
+});
