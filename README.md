@@ -41,7 +41,8 @@ Narazu is written in TypeScript, and needs Node.js 24 and pnpm.
 
 ```sh
 pnpm install
-pnpm check   # typecheck and test
+pnpm check   # typecheck, lint, check formatting and test
+pnpm format  # format everything with Oxfmt
 pnpm build   # bundle the actions into dist/
 ```
 
