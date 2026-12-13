@@ -5,6 +5,7 @@
   "description": "Staged software releases from GitHub Actions.",
   "license": "MIT",
   "type": "module",
+  "packageManager": "pnpm@10.33.4",
   "engines": {
     "node": ">=24"
   },
@@ -13,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm test"
+    "check": "pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

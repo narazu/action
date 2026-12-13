@@ -37,12 +37,12 @@ The [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md) de
 
 ## Development
 
-Narazu is written in TypeScript, and needs Node.js 24.
+Narazu is written in TypeScript, and needs Node.js 24 and pnpm.
 
 ```sh
-npm install
-npm run check   # typecheck and test
-npm run build   # bundle the actions into dist/
+pnpm install
+pnpm check   # typecheck and test
+pnpm build   # bundle the actions into dist/
 ```
 
 - `src/core/` holds the rules from the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md), with nothing about GitHub or Linear in it.
