@@ -17,13 +17,13 @@ How Narazu is tested, from the fastest tests to the most realistic. The terms us
 Tests are cheap because the code keeps a **pure core** apart from everything external:
 
 - **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `promote`. It takes data and returns decisions.
-- **Interfaces** stand between the core and the outside:
+- **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
   - `Backend`, with the capabilities `ledger` (read and write unpromoted releases) and `publisher` (publish a snapshot).
-  - `Git`: commits in a range, ancestry, reading and pushing tags.
-  - `Runner`: action inputs, the `GITHUB_*` context and outputs.
-  - A clock and run IDs, so tests control time and identity.
+  - `Git`: commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
+  - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
+  - Effect's own clock and random numbers, so tests control time and identity.
 
-A rule from the glossary belongs in the core, where a unit test can reach it.
+A rule from the glossary belongs in the core, where a unit test can reach it. The core's tests are plain Vitest. Tests of anything that runs as an Effect use [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), including its property tests, which generate inputs from schemas.
 
 ## Unit tests
 
@@ -45,7 +45,8 @@ The core, the actions and Git together, with fake backends.
 - **The fake backend** is in memory, can take both roles, and can be inspected: what's in the ledger, what each publisher received.
 - **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
 - **Faults on demand for `promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
-- **The actions' entrypoints** run directly, with simulated inputs and `GITHUB_*` variables, and no runner.
+- **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables.
+- **Long histories:** `git log` is read as a stream, and a test with thousands of commits checks the result.
 
 ## Contract tests
 
