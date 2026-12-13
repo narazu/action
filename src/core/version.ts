@@ -1,33 +1,34 @@
-import { Result, SemVer } from "effect";
+import { Option, Result, SemVer } from "effect";
 import type { Bump } from "./bump.ts";
 
-/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix, or returns null. */
-export function parsePlainVersion(value: string): SemVer.SemVer | null {
-  const parsed = SemVer.parse(value);
-  if (Result.isFailure(parsed)) return null;
-  const version = parsed.success;
-  return SemVer.isPrerelease(version) || SemVer.hasBuild(version) ? null : version;
+/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
+export function parsePlainVersion(value: string): Option.Option<SemVer.SemVer> {
+  return Result.getSuccess(SemVer.parse(value)).pipe(
+    Option.filter((version) => !SemVer.isPrerelease(version) && !SemVer.hasBuild(version)),
+  );
 }
 
 /**
  * Reads a tag as a promoted version: the prefix, then a plain
  * MAJOR.MINOR.PATCH. Tags with prerelease or build suffixes are valid
- * SemVer, but aren't promoted versions, so this returns null for them, as
- * it does for tags in any other format.
+ * SemVer, but aren't promoted versions, so they're none, as tags in any
+ * other format are.
  */
-export function promotedVersion(tag: string, prefix: string): SemVer.SemVer | null {
-  return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : null;
+export function promotedVersion(tag: string, prefix: string): Option.Option<SemVer.SemVer> {
+  return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : Option.none();
 }
 
 export function tagFor(version: SemVer.SemVer, prefix: string): string {
   return `${prefix}${SemVer.format(version)}`;
 }
 
-/** The highest of the given versions, by SemVer precedence, or null if there are none. */
-export function highestVersion(versions: Iterable<SemVer.SemVer>): SemVer.SemVer | null {
-  let highest: SemVer.SemVer | null = null;
+/** The highest of the given versions, by SemVer precedence, if there are any. */
+export function highestVersion(versions: Iterable<SemVer.SemVer>): Option.Option<SemVer.SemVer> {
+  let highest = Option.none<SemVer.SemVer>();
   for (const version of versions) {
-    if (highest === null || SemVer.isGreaterThan(version, highest)) highest = version;
+    if (Option.isNone(highest) || SemVer.isGreaterThan(version, highest.value)) {
+      highest = Option.some(version);
+    }
   }
   return highest;
 }
@@ -40,9 +41,11 @@ const ZERO = SemVer.make({ major: 0, minor: 0, patch: 0 });
  */
 export function baseVersion(
   promoted: Iterable<SemVer.SemVer>,
-  initialVersion: SemVer.SemVer | null,
+  initialVersion: Option.Option<SemVer.SemVer>,
 ): SemVer.SemVer {
-  return highestVersion([...promoted, initialVersion ?? ZERO]) ?? ZERO;
+  return highestVersion([...promoted, Option.getOrElse(initialVersion, () => ZERO)]).pipe(
+    Option.getOrElse(() => ZERO),
+  );
 }
 
 /** Applies a bump to the base version. While the major version is 0, a major bump is a minor. */

@@ -1,4 +1,4 @@
-import { Context, Effect, Fiber, Layer, Schema, Stream } from "effect";
+import { Context, Effect, Fiber, Layer, Option, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Commit } from "./core/commits.ts";
 import { workflowRun } from "./runner.ts";
@@ -23,9 +23,9 @@ export class Git extends Context.Service<
     tagsPointingAt(sha: string): Effect.Effect<readonly string[], GitError>;
     /**
      * The commits after the tag `fromTag` up to `to`, newest first, as they
-     * come out of `git log`. All of `to`'s history if `fromTag` is null.
+     * come out of `git log`. All of `to`'s history if there's no `fromTag`.
      */
-    commits(fromTag: string | null, to: string): Stream.Stream<Commit, GitError>;
+    commits(fromTag: Option.Option<string>, to: string): Stream.Stream<Commit, GitError>;
   }
 >()("narazu/Git") {
   /** Runs `git` in the workspace. */
@@ -88,7 +88,10 @@ export class Git extends Context.Service<
             "log",
             "-z",
             "--format=%H%n%B",
-            fromTag === null ? to : `refs/tags/${fromTag}..${to}`,
+            Option.match(fromTag, {
+              onNone: () => to,
+              onSome: (tag) => `refs/tags/${tag}..${to}`,
+            }),
             "--",
           ]).pipe(splitOn("\0"), Stream.map(parseLogRecord)),
       });

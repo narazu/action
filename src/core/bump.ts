@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { type Commit, parseCommit } from "./commits.ts";
 
 export type Bump = "major" | "minor" | "patch";
@@ -74,29 +75,28 @@ export function addCommit(progress: BumpInProgress, commit: Commit): BumpInProgr
     progress.contributions.push({ sha: parsed.sha, bump, reason });
 
   const revert = takeRevertOf(progress, parsed.sha);
-  if (revert !== undefined) {
+  if (Option.isSome(revert)) {
     // This commit is in the release, so its revert cancels it, and contributes nothing itself.
-    progress.contributions[revert.index] = {
-      sha: revert.sha,
+    progress.contributions[revert.value.index] = {
+      sha: revert.value.sha,
       bump: "none",
       reason: `reverts ${short(parsed.sha)} in this release`,
     };
-    add("none", `reverted by ${short(revert.sha)}`);
-  } else if (parsed.reverts !== null) {
-    progress.unmatchedReverts.set(flatCopy(parsed.reverts), {
+    add("none", `reverted by ${short(revert.value.sha)}`);
+  } else if (Option.isSome(parsed.reverts)) {
+    progress.unmatchedReverts.set(flatCopy(parsed.reverts.value), {
       sha: parsed.sha,
       index: progress.contributions.length,
     });
-    add("none", `reverts ${short(parsed.reverts)}`);
+    add("none", `reverts ${short(parsed.reverts.value)}`);
   } else if (parsed.breaking) {
     add("major", "breaking change");
-  } else if (parsed.type === null) {
+  } else if (Option.isNone(parsed.type)) {
     add("none", "no type");
   } else {
-    const bump = Object.hasOwn(progress.rules, parsed.type)
-      ? progress.rules[parsed.type]
-      : undefined;
-    add(bump ?? "none", `type ${parsed.type}`);
+    const type = parsed.type.value;
+    const bump = Object.hasOwn(progress.rules, type) ? progress.rules[type] : undefined;
+    add(bump ?? "none", `type ${type}`);
   }
   return progress;
 }
@@ -134,10 +134,10 @@ function takeRevertOf(progress: BumpInProgress, sha: string) {
   for (const [target, revert] of progress.unmatchedReverts) {
     if (sha.startsWith(target)) {
       progress.unmatchedReverts.delete(target);
-      return revert;
+      return Option.some(revert);
     }
   }
-  return undefined;
+  return Option.none();
 }
 
 /**

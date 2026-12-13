@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Effect, Result, SemVer } from "effect";
+import { Effect, Option, Result, SemVer } from "effect";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,7 +35,7 @@ initial-version: 1.4.0
 `);
     expect({
       ...configuration,
-      initialVersion: configuration.initialVersion && SemVer.format(configuration.initialVersion),
+      initialVersion: Option.map(configuration.initialVersion, SemVer.format),
     }).toEqual({
       origins: [
         { name: "main", branch: "main" },
@@ -43,7 +43,7 @@ initial-version: 1.4.0
       ],
       bumpRules: { fix: "patch", feat: "none", build: "patch" },
       tagPrefix: "release-",
-      initialVersion: "1.4.0",
+      initialVersion: Option.some("1.4.0"),
     });
   });
 
@@ -137,7 +137,7 @@ describe("loadConfiguration", () => {
   it.effect("is null when there's no file", () =>
     withWorkspace((workspace) =>
       Effect.gen(function* () {
-        assert.isNull(yield* loadConfiguration(workspace, ".github/narazu.yaml"));
+        assert.isTrue(Option.isNone(yield* loadConfiguration(workspace, ".github/narazu.yaml")));
       }),
     ).pipe(Effect.provide(NodeServices.layer)),
   );
@@ -148,7 +148,9 @@ describe("loadConfiguration", () => {
         mkdirSync(join(workspace, ".github"));
         writeFileSync(join(workspace, ".github/narazu.yaml"), "tag-prefix: release-\n");
         const configuration = yield* loadConfiguration(workspace, ".github/narazu.yaml");
-        expect(configuration?.tagPrefix).toBe("release-");
+        expect(Option.map(configuration, (loaded) => loaded.tagPrefix)).toEqual(
+          Option.some("release-"),
+        );
       }),
     ).pipe(Effect.provide(NodeServices.layer)),
   );

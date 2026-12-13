@@ -1,4 +1,4 @@
-import { Result } from "effect";
+import { Option, Result } from "effect";
 import { describe, expect, it } from "vitest";
 import { branchOf, matchOrigin, OriginError, originByName } from "../src/origin.ts";
 
@@ -16,7 +16,8 @@ describe("matchOrigin", () => {
     ["mainline", null],
     ["feature/x", null],
   ])("matches %j to %j", (branch, expected) => {
-    expect(Result.getOrThrow(matchOrigin(origins, branch))?.name ?? null).toBe(expected);
+    const origin = Result.getOrThrow(matchOrigin(origins, branch));
+    expect(Option.getOrNull(Option.map(origin, (match) => match.name))).toBe(expected);
   });
 
   it("refuses a branch that matches two origins", () => {
@@ -47,14 +48,14 @@ describe("originByName", () => {
 
 describe("branchOf", () => {
   it("reads a pushed branch", () => {
-    expect(branchOf("refs/heads/hotfix/login", "")).toBe("hotfix/login");
+    expect(branchOf("refs/heads/hotfix/login", "")).toEqual(Option.some("hotfix/login"));
   });
 
   it("reads a pull request's head branch", () => {
-    expect(branchOf("refs/pull/3/merge", "feature/x")).toBe("feature/x");
+    expect(branchOf("refs/pull/3/merge", "feature/x")).toEqual(Option.some("feature/x"));
   });
 
   it("is null for a tag", () => {
-    expect(branchOf("refs/tags/v1.0.0", "")).toBeNull();
+    expect(branchOf("refs/tags/v1.0.0", "")).toEqual(Option.none());
   });
 });

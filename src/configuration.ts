@@ -1,6 +1,7 @@
 import {
   Effect,
   FileSystem,
+  Option,
   Path,
   Predicate,
   Result,
@@ -49,9 +50,9 @@ const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
     SchemaTransformation.transformEffect({
       decode: (text, options) => {
         const version = parsePlainVersion(text);
-        return version === null
-          ? Effect.fail(new SchemaIssue.InvalidValue({ message: versionMessage }, text, options))
-          : Effect.succeed(version);
+        return Option.isSome(version)
+          ? Effect.succeed(version.value)
+          : Effect.fail(new SchemaIssue.InvalidValue({ message: versionMessage }, text, options));
       },
       encode: (version) => Effect.succeed(SemVer.format(version)),
     }),
@@ -90,7 +91,7 @@ export const Configuration = Schema.Struct({
   /** The default rules, with the file's rules on top. */
   bumpRules: Schema.Record(Schema.String, RuleBump),
   tagPrefix: Schema.String,
-  initialVersion: Schema.NullOr(Schema.SemVer),
+  initialVersion: Schema.Option(Schema.SemVer),
 });
 export type Configuration = typeof Configuration.Type;
 
@@ -98,7 +99,7 @@ export const DEFAULT_CONFIGURATION: Configuration = {
   origins: [],
   bumpRules: DEFAULT_BUMP_RULES,
   tagPrefix: "v",
-  initialVersion: null,
+  initialVersion: Option.none(),
 };
 
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
@@ -158,7 +159,7 @@ const ConfigurationFromYaml = YamlDocument.pipe(
         })),
         bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
         tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
-        initialVersion: settings["initial-version"] ?? null,
+        initialVersion: Option.fromUndefinedOr(settings["initial-version"]),
       })),
       encode: neverWritten(),
     }),
@@ -191,7 +192,7 @@ export function parseConfiguration(
 
 /**
  * Reads and parses the configuration file at `path`, relative to `workspace`.
- * Returns null if there's no such file.
+ * None if there's no such file.
  */
 export const loadConfiguration = Effect.fn("loadConfiguration")(function* (
   workspace: string,
@@ -202,7 +203,9 @@ export const loadConfiguration = Effect.fn("loadConfiguration")(function* (
   const cannotRead = (cause: unknown) =>
     new ConfigurationError({ message: `${path}: couldn't be read (${String(cause)})` });
 
-  if (!(yield* fileSystem.exists(fullPath).pipe(Effect.mapError(cannotRead)))) return null;
+  if (!(yield* fileSystem.exists(fullPath).pipe(Effect.mapError(cannotRead)))) {
+    return Option.none<Configuration>();
+  }
   const text = yield* fileSystem.readFileString(fullPath).pipe(Effect.mapError(cannotRead));
-  return yield* Effect.fromResult(parseConfiguration(text, path));
+  return Option.some(yield* Effect.fromResult(parseConfiguration(text, path)));
 });

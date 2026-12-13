@@ -3023,7 +3023,7 @@ const SomeProto = /*#__PURE__*/ Object.defineProperty(/*#__PURE__*/ Object.assig
 	_tag: "Some",
 	_op: "Some",
 	[symbol](that) {
-		return isOption(that) && isSome$1(that) && equals$1(this.value, that.value);
+		return isOption$1(that) && isSome$1(that) && equals$1(this.value, that.value);
 	},
 	[symbol$1]() {
 		return combine(hash(this._tag))(hash(this.value));
@@ -3047,7 +3047,7 @@ const NoneProto = /*#__PURE__*/ Object.assign(/*#__PURE__*/ Object.create(Common
 	_op: "None",
 	valueOrUndefined: void 0,
 	[symbol](that) {
-		return isOption(that) && isNone$1(that);
+		return isOption$1(that) && isNone$1(that);
 	},
 	[symbol$1]() {
 		return NoneHash;
@@ -3063,7 +3063,7 @@ const NoneProto = /*#__PURE__*/ Object.assign(/*#__PURE__*/ Object.create(Common
 	}
 });
 /** @internal */
-const isOption = (input) => hasProperty(input, TypeId$37);
+const isOption$1 = (input) => hasProperty(input, TypeId$37);
 /** @internal */
 const isNone$1 = (fa) => fa._tag === "None";
 /** @internal */
@@ -3150,6 +3150,8 @@ const SuccessImpl = function(success) {
 SuccessImpl.prototype = SuccessProto;
 /** @internal */
 const succeed$6 = (success) => new SuccessImpl(success);
+/** @internal */
+const getSuccess$1 = (self) => isFailure$2(self) ? none$2 : some$1(self.success);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Order.js
 /**
 * Defines comparison functions for ordered values.
@@ -3428,6 +3430,37 @@ const none$1 = () => none$2;
 * @since 2.0.0
 */
 const some = some$1;
+/**
+* Determines whether the given value is an `Option`.
+*
+* **When to use**
+*
+* Use to validate unknown values at runtime boundaries, such as type-narrowing
+* in union types.
+*
+* **Details**
+*
+* - Returns `true` for both `Some` and `None` instances
+* - Acts as a type guard, narrowing the input to `Option<unknown>`
+*
+* **Example** (Checking if a value is an Option)
+*
+* ```ts import.meta.vitest
+* import { Option } from "effect"
+*
+* Option.isOption(Option.some(1)) // => true
+* Option.isOption(Option.none()) // => true
+* Option.isOption({}) // => false
+* ```
+*
+* @see {@link isNone} to check for `None` specifically
+* @see {@link isSome} to check for `Some` specifically
+*
+* @stability stable
+* @category guards
+* @since 2.0.0
+*/
+const isOption = isOption$1;
 /**
 * Checks whether an `Option` is `None` (absent).
 *
@@ -3746,6 +3779,43 @@ const map$8 = /*#__PURE__*/ dual(2, (self, f) => isNone(self) ? none$1() : some(
 * @since 2.0.0
 */
 const flatMap$4 = /*#__PURE__*/ dual(2, (self, f) => isNone(self) ? none$1() : f(self.value));
+/**
+* Filters an `Option` using a predicate. Returns `None` if the predicate is
+* not satisfied or the input is `None`.
+*
+* **When to use**
+*
+* Use when you need to discard an `Option`'s present value when it does not
+* meet a condition, while narrowing the type via a refinement predicate.
+*
+* **Details**
+*
+* - `None` → `None`
+* - `Some` where `predicate(value)` is `true` → `Some(value)`
+* - `Some` where `predicate(value)` is `false` → `None`
+* - Supports refinements for type narrowing
+*
+* **Example** (Filtering with a predicate)
+*
+* ```ts import.meta.vitest
+* import { Option } from "effect"
+*
+* const removeEmpty = (input: Option.Option<string>) =>
+*   Option.filter(input, (value) => value !== "")
+*
+* removeEmpty(Option.some("hello")) // => Option.some("hello")
+* removeEmpty(Option.some("")) // => Option.none()
+* removeEmpty(Option.none()) // => Option.none()
+* ```
+*
+* @see {@link filterMap} to transform and filter simultaneously
+* @see {@link exists} to test without filtering
+*
+* @stability stable
+* @category filtering
+* @since 2.0.0
+*/
+const filter = /*#__PURE__*/ dual(2, (self, predicate) => isNone(self) ? none$1() : predicate(self.value) ? some(self.value) : none$1());
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Context.js
 /**
 * Runtime type identifier attached to `Context` service keys and used by
@@ -5132,6 +5202,37 @@ const isFailure$1 = isFailure$2;
 * @since 4.0.0
 */
 const isSuccess$1 = isSuccess$2;
+/**
+* Extracts the success value as an `Option`, discarding the failure.
+*
+* **When to use**
+*
+* Use when you need to extract the success value from a `Result` as an
+* `Option` and discard failure information.
+*
+* **Details**
+*
+* - `Success<A>` becomes `Some<A>`
+* - `Failure<E>` becomes `None`
+*
+* **Example** (Extracting the success as an Option)
+*
+* ```ts import.meta.vitest
+* import { Option, Result } from "effect"
+*
+* Result.getSuccess(Result.succeed("ok")) // => Option.some("ok")
+*
+* Result.getSuccess(Result.fail("err")) // => Option.none()
+* ```
+*
+* @see {@link getFailure} to extract the error instead
+* @see {@link fromOption} for the reverse conversion
+*
+* @stability stable
+* @category getters
+* @since 4.0.0
+*/
+const getSuccess = getSuccess$1;
 /**
 * Transforms the failure channel of a `Result`, leaving the success channel unchanged.
 *
@@ -6905,7 +7006,7 @@ const yieldNow$1 = /*#__PURE__*/ (/* @__PURE__ */ makePrimitive({
 	}
 }))(0);
 /** @internal */
-const succeedNone = /*#__PURE__*/ succeed$4(/*#__PURE__*/ none$1());
+const succeedNone$1 = /*#__PURE__*/ succeed$4(/*#__PURE__*/ none$1());
 /** @internal */
 const failCauseSync$1 = (evaluate) => suspend$3(() => failCause$5(evaluate()));
 /** @internal */
@@ -7265,6 +7366,8 @@ const mapEager$1 = /*#__PURE__*/ dual(2, (self, f) => effectIsExit(self) ? exitM
 /** @internal */
 const mapErrorEager$1 = /*#__PURE__*/ dual(2, (self, f) => effectIsExit(self) ? exitMapError(self, f) : mapError$3(self, f));
 /** @internal */
+const mapBothEager$1 = /*#__PURE__*/ dual(2, (self, options) => effectIsExit(self) ? exitMapBoth(self, options) : mapBoth(self, options));
+/** @internal */
 const catchEager$1 = /*#__PURE__*/ dual(2, (self, f) => {
 	if (effectIsExit(self)) {
 		if (self._tag === "Success") return self;
@@ -7292,6 +7395,11 @@ const exitMap = /*#__PURE__*/ dual(2, (self, f) => self._tag === "Success" ? exi
 const exitMapError = /*#__PURE__*/ dual(2, (self, f) => {
 	if (self._tag === "Success") return self;
 	return exitFailCause(causeMap(self.cause, f));
+});
+/** @internal */
+const exitMapBoth = /*#__PURE__*/ dual(2, (self, options) => {
+	if (self._tag === "Success") return exitSucceed(options.onSuccess(self.value));
+	return exitFailCause(causeMap(self.cause, options.onFailure));
 });
 /** @internal */
 const exitZipRight = /*#__PURE__*/ dual(2, (self, that) => exitIsSuccess(self) ? that : self);
@@ -7394,6 +7502,11 @@ const catchReason$1 = /*#__PURE__*/ dual((args) => isEffect$1(args[0]), (self, e
 }));
 /** @internal */
 const mapError$3 = /*#__PURE__*/ dual(2, (self, f) => catchCauseUnary(self, (cause) => failCause$5(causeMap(cause, f))));
+/** @internal */
+const mapBoth = /*#__PURE__*/ dual(2, (self, options) => matchCauseEffect$1(self, {
+	onFailure: (cause) => failCause$5(causeMap(cause, options.onFailure)),
+	onSuccess: (a) => sync$1(() => options.onSuccess(a))
+}));
 /** @internal */
 const orDie$1 = (self) => catch_$1(self, die$4);
 /** @internal */
@@ -10930,6 +11043,24 @@ const tryPromise = tryPromise$1;
 */
 const succeed$1 = succeed$4;
 /**
+* Returns an effect which succeeds with `None`.
+*
+* **Example** (Succeeding with Option.none)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option } from "effect"
+*
+* const program = Effect.succeedNone
+*
+* Effect.runSync(program) // => Option.none()
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const succeedNone = succeedNone$1;
+/**
 * Creates an `Effect` lazily, delaying construction until it is needed.
 *
 * **When to use**
@@ -13842,6 +13973,52 @@ const mapEager = mapEager$1;
 * @since 4.0.0
 */
 const mapErrorEager = mapErrorEager$1;
+/**
+* Applies `mapBoth` eagerly when an effect is already resolved.
+*
+* **When to use**
+*
+* Use when an already-resolved effect should transform either success or
+* failure immediately while pending effects still use regular channel mapping.
+*
+* **Details**
+*
+* Success effects apply `onSuccess` immediately, and failure effects apply
+* `onFailure` immediately. Pending effects fall back to regular `mapBoth`
+* behavior.
+*
+* Maps every typed error in the cause, preserving defects, interrupts and
+* reason order. Unlike typed recovery, mapping does not convert errors to defects.
+*
+* **Example** (Mapping both channels eagerly when possible)
+*
+* ```ts import.meta.vitest
+* import { Effect } from "effect"
+* const output: Array<unknown> = []
+*
+* // For resolved effects, the appropriate mapping is applied immediately
+* const success = Effect.succeed(5)
+* const mapped = Effect.mapBothEager(success, {
+*   onFailure: (err: string) => `Failed: ${err}`,
+*   onSuccess: (n: number) => n * 2
+* }) // onSuccess applied eagerly
+*
+* const failure = Effect.fail("error")
+* const mappedError = Effect.mapBothEager(failure, {
+*   onFailure: (err: string) => `Failed: ${err}`,
+*   onSuccess: (n: number) => n * 2
+* }) // onFailure applied eagerly
+*
+* void output.push(Effect.runSync(mapped))
+* void output.push(Effect.runSync(Effect.flip(mappedError)))
+* output // => [10, "Failed: error"]
+* ```
+*
+* @stability stable
+* @category mapping
+* @since 4.0.0
+*/
+const mapBothEager = mapBothEager$1;
 /**
 * Applies `flatMap` eagerly when an effect is already resolved.
 *
@@ -17419,7 +17596,7 @@ var SemaphoreImpl = class {
 	withPermit = /*#__PURE__*/ this.withPermits(1);
 	withPermitsIfAvailable(n) {
 		return (self) => uninterruptibleMask$1((restore) => {
-			if (this.free < n) return succeedNone;
+			if (this.free < n) return succeedNone$1;
 			this.taken += n;
 			return onExitPrimitive$1(restore(asSome(self)), () => {
 				this.releaseUnsafe(getCurrentFiber(), n);
@@ -20332,6 +20509,10 @@ const InvalidValue = class extends IssueNodeImpl {
 		this.annotations = annotations;
 	}
 };
+/** @internal */
+function makeCompositeAtKey(compositeAst, pointerKey, pointerIssue, compositeInput, parseOptions) {
+	return new Composite(compositeAst, [new Pointer([pointerKey], pointerIssue)], compositeInput, parseOptions);
+}
 /**
 * Constructs a schema issue for a forbidden parsing operation.
 *
@@ -21408,6 +21589,49 @@ const makeTransformation = (options) => {
 function transformEffect(options) {
 	return new Transformation(transformEffect$1(options.decode), transformEffect$1(options.encode));
 }
+/**
+* Creates a `Transformation` from pure (sync, infallible) decode and encode
+* functions.
+*
+* **When to use**
+*
+* Use when you need an infallible schema transformation that does not require
+* Effect services.
+*
+* **Details**
+*
+* - Each function receives the input and returns the output directly.
+* - Skips `None` inputs (missing keys) — functions are only called on present values.
+* - Does not allocate Effects internally; uses optimized sync path.
+*
+* **Example** (Converting between cents and dollars)
+*
+* ```ts import.meta.vitest
+* import { Schema, SchemaTransformation } from "effect"
+*
+* const CentsFromDollars = Schema.Number.pipe(
+*   Schema.decodeTo(
+*     Schema.Number,
+*     SchemaTransformation.transform({
+*       decode: (dollars) => dollars * 100,
+*       encode: (cents) => cents / 100
+*     })
+*   )
+* )
+* Schema.decodeSync(CentsFromDollars)(2.5) // => 250
+* ```
+*
+* @see {@link transformEffect} — for fallible or effectful transformations
+* @see {@link transformOptional} — for transformations that handle missing keys
+* @see {@link passthrough} — when no conversion is needed
+*
+* @stability stable
+* @category transforming
+* @since 3.10.0
+*/
+function transform(options) {
+	return new Transformation(transform$1(options.decode), transform$1(options.encode));
+}
 const passthrough_ = /*#__PURE__*/ new Transformation(/*#__PURE__*/ passthrough$1(), /*#__PURE__*/ passthrough$1());
 function passthrough() {
 	return passthrough_;
@@ -21671,25 +21895,6 @@ const Declaration = class extends ASTNodeImpl {
 		return "<Declaration>";
 	}
 };
-/**
-* Constructs a {@link Null}.
-*
-* @stability stable
-* @category constructors
-* @since 4.0.0
-*/
-const Null$1 = class extends ASTNodeImpl {
-	_tag = "Null";
-	/** @internal */
-	getParser() {
-		return fromConst(this, null);
-	}
-	/** @internal */
-	getExpected() {
-		return "null";
-	}
-};
-const null_ = /*#__PURE__*/ new Null$1();
 /**
 * Constructs a {@link Unknown}.
 *
@@ -23274,14 +23479,6 @@ function reverseBody(body, edge) {
 	if (reprojected.has(body) && !reversed.has(out)) reversed.set(out, body);
 	reprojected.add(out);
 	return out;
-}
-function fromConst(ast, value) {
-	const succeed$8 = value === 0 ? sameExit : succeed(value);
-	return (input, options) => {
-		if (input === missing) return missingExit;
-		if (input === value) return succeed$8;
-		return fail$3(new InvalidType(ast, input, options));
-	};
 }
 const refinements = /*#__PURE__*/ new WeakMap();
 function fromRefinement(ast, refinement) {
@@ -26502,15 +26699,6 @@ function Literal(literal) {
 */
 const Unknown = /*#__PURE__*/ make$6(unknown);
 /**
-* Schema for the `null` literal. Validates that the input is strictly `null`.
-*
-* @see {@link NullOr} for a union with another schema.
-* @stability stable
-* @category schemas
-* @since 3.10.0
-*/
-const Null = /*#__PURE__*/ make$6(null_);
-/**
 * Schema for `string` values. Validates that the input is `typeof` `"string"`.
 *
 * @stability stable
@@ -26722,14 +26910,6 @@ function Literals(literals) {
 		}
 	});
 }
-/**
-* Creates a union schema of `S | null`.
-*
-* @stability stable
-* @category constructors
-* @since 3.10.0
-*/
-const NullOr = /*#__PURE__*/ lambda((self) => Union([self, Null]));
 function decodeTo(to, transformation) {
 	return (from) => {
 		return make$6(decodeTo$1(from.ast, to.ast, transformation ? makeTransformation(transformation) : passthrough()), {
@@ -27117,6 +27297,42 @@ globalThis.URL;
 globalThis.File;
 globalThis.URLSearchParams;
 globalThis.Uint8Array;
+/**
+* Schema for `Option<A>` values.
+*
+* @stability stable
+* @category schemas
+* @since 3.10.0
+*/
+function Option(value) {
+	const schema = declareConstructor()([value], ([value]) => (input, ast, options) => {
+		if (isOption(input)) {
+			if (isNone(input)) return succeedNone;
+			return mapBothEager(decodeUnknownEffect(value)(input.value, options), {
+				onSuccess: some,
+				onFailure: (issue) => makeCompositeAtKey(ast, "value", issue, input, options)
+			});
+		}
+		return fail$3(new InvalidType(ast, input, options));
+	}, {
+		representation: {
+			id: "effect/schema/Option",
+			payload: null
+		},
+		expected: "Option",
+		toCodec: ([value]) => link$1()(Union([Struct({
+			_tag: Literal("Some"),
+			value
+		}), Struct({ _tag: Literal("None") })]), transform({
+			decode: (e) => e._tag === "None" ? none$1() : some(e.value),
+			encode: (o) => isSome(o) ? {
+				_tag: "Some",
+				value: o.value
+			} : { _tag: "None" }
+		}))
+	});
+	return make$6(schema.ast, { value });
+}
 const semVerStringTransformation = (parse, format) => transformEffect({
 	decode: (input, options) => mapErrorEager(fromResult(parse(input)), (error) => new InvalidValue({ message: error.message }, input, options)),
 	encode: (value) => succeed$1(format(value))
@@ -30816,9 +31032,9 @@ function parseCommit(commit) {
 	const match = SUBJECT.exec(subject);
 	return {
 		sha: commit.sha,
-		type: match?.groups?.type?.toLowerCase() ?? null,
+		type: fromNullishOr(match?.groups?.type?.toLowerCase()),
 		breaking: match?.groups?.bang !== void 0 || BREAKING_FOOTER.test(commit.message),
-		reverts: [...commit.message.matchAll(REVERTS)].at(-1)?.groups?.sha ?? null
+		reverts: fromNullishOr([...commit.message.matchAll(REVERTS)].at(-1)?.groups?.sha)
 	};
 }
 // src/core/bump.ts
@@ -30870,22 +31086,25 @@ function addCommit(progress, commit) {
 		reason
 	});
 	const revert = takeRevertOf(progress, parsed.sha);
-	if (revert !== void 0) {
-		progress.contributions[revert.index] = {
-			sha: revert.sha,
+	if (isSome(revert)) {
+		progress.contributions[revert.value.index] = {
+			sha: revert.value.sha,
 			bump: "none",
 			reason: `reverts ${short(parsed.sha)} in this release`
 		};
-		add("none", `reverted by ${short(revert.sha)}`);
-	} else if (parsed.reverts !== null) {
-		progress.unmatchedReverts.set(flatCopy(parsed.reverts), {
+		add("none", `reverted by ${short(revert.value.sha)}`);
+	} else if (isSome(parsed.reverts)) {
+		progress.unmatchedReverts.set(flatCopy(parsed.reverts.value), {
 			sha: parsed.sha,
 			index: progress.contributions.length
 		});
-		add("none", `reverts ${short(parsed.reverts)}`);
+		add("none", `reverts ${short(parsed.reverts.value)}`);
 	} else if (parsed.breaking) add("major", "breaking change");
-	else if (parsed.type === null) add("none", "no type");
-	else add((Object.hasOwn(progress.rules, parsed.type) ? progress.rules[parsed.type] : void 0) ?? "none", `type ${parsed.type}`);
+	else if (isNone(parsed.type)) add("none", "no type");
+	else {
+		const type = parsed.type.value;
+		add((Object.hasOwn(progress.rules, type) ? progress.rules[type] : void 0) ?? "none", `type ${type}`);
+	}
 	return progress;
 }
 /**
@@ -30910,8 +31129,9 @@ function finishBump(progress) {
 function takeRevertOf(progress, sha) {
 	for (const [target, revert] of progress.unmatchedReverts) if (sha.startsWith(target)) {
 		progress.unmatchedReverts.delete(target);
-		return revert;
+		return some(revert);
 	}
+	return none$1();
 }
 /**
 * A copy of a string that doesn't share memory with the one it was cut from.
@@ -30926,29 +31146,26 @@ function short(sha) {
 	return sha.slice(0, 7);
 }
 // src/core/version.ts
-/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix, or returns null. */
+/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
 function parsePlainVersion(value) {
-	const parsed = parse$1(value);
-	if (isFailure$1(parsed)) return null;
-	const version = parsed.success;
-	return isPrerelease(version) || hasBuild(version) ? null : version;
+	return getSuccess(parse$1(value)).pipe(filter((version) => !isPrerelease(version) && !hasBuild(version)));
 }
 /**
 * Reads a tag as a promoted version: the prefix, then a plain
 * MAJOR.MINOR.PATCH. Tags with prerelease or build suffixes are valid
-* SemVer, but aren't promoted versions, so this returns null for them, as
-* it does for tags in any other format.
+* SemVer, but aren't promoted versions, so they're none, as tags in any
+* other format are.
 */
 function promotedVersion(tag, prefix) {
-	return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : null;
+	return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : none$1();
 }
 function tagFor(version, prefix) {
 	return `${prefix}${format(version)}`;
 }
-/** The highest of the given versions, by SemVer precedence, or null if there are none. */
+/** The highest of the given versions, by SemVer precedence, if there are any. */
 function highestVersion(versions) {
-	let highest = null;
-	for (const version of versions) if (highest === null || isGreaterThan$1(version, highest)) highest = version;
+	let highest = none$1();
+	for (const version of versions) if (isNone(highest) || isGreaterThan$1(version, highest.value)) highest = some(version);
 	return highest;
 }
 const ZERO = make$7({
@@ -30961,7 +31178,7 @@ const ZERO = make$7({
 * initial version if that's higher (or there's nothing promoted yet), or 0.0.0.
 */
 function baseVersion(promoted, initialVersion) {
-	return highestVersion([...promoted, initialVersion ?? ZERO]) ?? ZERO;
+	return highestVersion([...promoted, getOrElse(initialVersion, () => ZERO)]).pipe(getOrElse(() => ZERO));
 }
 /** Applies a bump to the base version. While the major version is 0, a major bump is a minor. */
 function applyBump(base, bump$1) {
@@ -30986,7 +31203,7 @@ const versionMessage = "must be a version such as `1.4.0` (quoted if YAML reads 
 const PlainVersion = String$2.annotate({ message: versionMessage }).pipe(decodeTo(SemVer, transformEffect({
 	decode: (text, options) => {
 		const version = parsePlainVersion(text);
-		return version === null ? fail$3(new InvalidValue({ message: versionMessage }, text, options)) : succeed$1(version);
+		return isSome(version) ? succeed$1(version.value) : fail$3(new InvalidValue({ message: versionMessage }, text, options));
 	},
 	encode: (version) => succeed$1(format(version))
 })));
@@ -31012,13 +31229,13 @@ const Configuration = Struct({
 	/** The default rules, with the file's rules on top. */
 	bumpRules: Record(String$2, RuleBump),
 	tagPrefix: String$2,
-	initialVersion: NullOr(SemVer)
+	initialVersion: Option(SemVer)
 });
 const DEFAULT_CONFIGURATION = {
 	origins: [],
 	bumpRules: DEFAULT_BUMP_RULES,
 	tagPrefix: "v",
-	initialVersion: null
+	initialVersion: none$1()
 };
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
 const neverWritten = () => forbidden(() => "Narazu reads its configuration file, but never writes it");
@@ -31052,7 +31269,7 @@ const decodeConfiguration = decodeUnknownResult(YamlDocument.pipe(decodeTo(Unkno
 		})),
 		bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
 		tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
-		initialVersion: settings["initial-version"] ?? null
+		initialVersion: fromUndefinedOr(settings["initial-version"])
 	})),
 	encode: neverWritten()
 }))));
@@ -31073,15 +31290,15 @@ function parseConfiguration(text, source) {
 }
 /**
 * Reads and parses the configuration file at `path`, relative to `workspace`.
-* Returns null if there's no such file.
+* None if there's no such file.
 */
 const loadConfiguration = fn("loadConfiguration")(function* (workspace, path) {
 	const fileSystem = yield* FileSystem;
 	const fullPath = (yield* Path$1).resolve(workspace, path);
 	const cannotRead = (cause) => new ConfigurationError({ message: `${path}: couldn't be read (${String(cause)})` });
-	if (!(yield* fileSystem.exists(fullPath).pipe(mapError$2(cannotRead)))) return null;
+	if (!(yield* fileSystem.exists(fullPath).pipe(mapError$2(cannotRead)))) return none$1();
 	const text = yield* fileSystem.readFileString(fullPath).pipe(mapError$2(cannotRead));
-	return yield* fromResult(parseConfiguration(text, path));
+	return some(yield* fromResult(parseConfiguration(text, path)));
 });
 // src/runner.ts
 /**
@@ -31198,7 +31415,10 @@ var Git = class Git extends Service()("narazu/Git") {
 				"log",
 				"-z",
 				"--format=%H%n%B",
-				fromTag === null ? to : `refs/tags/${fromTag}..${to}`,
+				match$6(fromTag, {
+					onNone: () => to,
+					onSome: (tag) => `refs/tags/${tag}..${to}`
+				}),
 				"--"
 			]).pipe(splitOn("\0"), map$1(parseLogRecord))
 		});
@@ -31224,11 +31444,14 @@ function parseLogRecord(record) {
 // src/origin.ts
 var OriginError = class extends TaggedError()("OriginError", { message: String$2 }) {};
 const quoted = (origins) => origins.map((origin) => `\`${origin.name}\``).join(", ");
-/** The origin whose branch or pattern matches the branch, or null if none does. */
+/**
+* The origin whose branch or pattern matches the branch, if one does. A
+* branch that matches none isn't an error: it just has no origin.
+*/
 function matchOrigin(origins, branch) {
 	const matches = origins.filter((origin) => match(make(origin.branch, { dot: true }), branch));
 	if (matches.length > 1) return fail$8(new OriginError({ message: `The branch \`${branch}\` matches more than one origin (${quoted(matches)}). A branch belongs to one origin at most.` }));
-	return succeed$5(matches[0] ?? null);
+	return succeed$5(fromNullishOr(matches[0]));
 }
 /** The origin with the given name, as an `origin` input names it. */
 function originByName(origins, name) {
@@ -31239,11 +31462,11 @@ function originByName(origins, name) {
 }
 /**
 * The branch a workflow run is on: the pull request's head branch, or the
-* pushed branch. Null for runs on a tag or anything else that isn't a branch.
+* pushed branch. None for runs on a tag or anything else that isn't a branch.
 */
 function branchOf(reference, pullRequestHead) {
-	if (pullRequestHead !== "") return pullRequestHead;
-	return reference.startsWith("refs/heads/") ? reference.slice(11) : null;
+	if (pullRequestHead !== "") return some(pullRequestHead);
+	return reference.startsWith("refs/heads/") ? some(reference.slice(11)) : none$1();
 }
 // src/actions/version.ts
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String$2 }) {};
@@ -31257,41 +31480,40 @@ const version = fn("version")(function* () {
 	const run = yield* workflowRun;
 	const configurationPath = (yield* input("config")) || ".github/narazu.yaml";
 	const configuration = yield* loadConfiguration(run.workspace, configurationPath);
-	if (configuration === null) yield* runner.notice(`There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
-	const settings = configuration ?? DEFAULT_CONFIGURATION;
+	if (isNone(configuration)) yield* runner.notice(`There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
+	const settings = getOrElse(configuration, () => DEFAULT_CONFIGURATION);
 	const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
 	if (yield* git.isShallow) return yield* new ShallowCloneError({ message: "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`)." });
 	const head = yield* git.head;
-	const promotedTags = (tags) => tags.flatMap((tag) => {
-		const promoted = promotedVersion(tag, settings.tagPrefix);
-		return promoted === null ? [] : [{
+	const promotedTags = (tags) => tags.flatMap((tag) => match$6(promotedVersion(tag, settings.tagPrefix), {
+		onNone: () => [],
+		onSome: (version) => [{
 			tag,
-			version: promoted
-		}];
-	});
+			version
+		}]
+	}));
 	const onHead = highestVersion(promotedTags(yield* git.tagsPointingAt(head)).map((tag) => tag.version));
-	if (onHead !== null) return yield* report({
-		version: format(onHead),
-		tag: tagFor(onHead, settings.tagPrefix),
+	if (isSome(onHead)) return yield* report({
+		version: format(onHead.value),
+		tag: tagFor(onHead.value, settings.tagPrefix),
 		bump: "none",
-		baseVersion: null,
+		baseVersion: none$1(),
 		origin,
 		promoted: true
 	});
 	const allPromoted = promotedTags(yield* git.tags);
 	const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-	const nearestVersion = highestVersion(ancestors.map((tag) => tag.version));
-	const nearest = ancestors.find((tag) => tag.version === nearestVersion) ?? null;
-	const { bump, contributions } = finishBump(yield* runFold(git.commits(nearest?.tag ?? null, head), () => startBump(settings.bumpRules), addCommit));
+	const nearestTag = highestVersion(ancestors.map((tag) => tag.version)).pipe(flatMap$4((nearest) => fromUndefinedOr(ancestors.find((tag) => tag.version === nearest))), map$8((nearest) => nearest.tag));
+	const { bump, contributions } = finishBump(yield* runFold(git.commits(nearestTag, head), () => startBump(settings.bumpRules), addCommit));
 	const base = baseVersion(allPromoted.map((tag) => tag.version), settings.initialVersion);
 	const projected = applyBump(base, bump);
-	yield* runner.info(`${contributions.length} commit(s) since ${nearest?.tag ?? "the start of history"}:`);
+	yield* runner.info(`${contributions.length} commit(s) since ${getOrElse(nearestTag, () => "the start of history")}:`);
 	for (const contribution of contributions) yield* runner.info(`  ${contribution.sha.slice(0, 7)} ${contribution.bump.padEnd(5)} (${contribution.reason})`);
 	return yield* report({
 		version: format(projected),
 		tag: tagFor(projected, settings.tagPrefix),
 		bump,
-		baseVersion: format(base),
+		baseVersion: some(format(base)),
 		origin,
 		promoted: false
 	});
@@ -31300,21 +31522,29 @@ const version = fn("version")(function* () {
 const resolveOrigin = fnUntraced(function* (configuration, reference, pullRequestHead) {
 	const runner = yield* Runner;
 	const named = yield* input("origin");
-	if (named !== "") return (yield* fromResult(originByName(configuration.origins, named))).name;
+	if (named !== "") {
+		const origin = yield* fromResult(originByName(configuration.origins, named));
+		return some(origin.name);
+	}
 	const branch = branchOf(reference, pullRequestHead);
-	const origin = branch === null ? null : yield* fromResult(matchOrigin(configuration.origins, branch));
-	if (origin === null) yield* runner.notice(branch === null ? "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it." : `The branch \`${branch}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`);
-	return origin?.name ?? null;
+	if (isNone(branch)) {
+		yield* runner.notice("This run isn't on a branch, so it has no origin. The projected version doesn't depend on it.");
+		return none$1();
+	}
+	const origin = yield* fromResult(matchOrigin(configuration.origins, branch.value));
+	if (isNone(origin)) yield* runner.notice(`The branch \`${branch.value}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`);
+	return map$8(origin, (match) => match.name);
 });
 const report = fnUntraced(function* (result) {
 	const runner = yield* Runner;
+	const orEmpty = (value) => getOrElse(value, () => "");
 	yield* runner.output("version", result.version);
 	yield* runner.output("tag", result.tag);
 	yield* runner.output("bump", result.bump);
-	yield* runner.output("base-version", result.baseVersion ?? "");
-	yield* runner.output("origin", result.origin ?? "");
+	yield* runner.output("base-version", orEmpty(result.baseVersion));
+	yield* runner.output("origin", orEmpty(result.origin));
 	yield* runner.output("promoted", String(result.promoted));
-	yield* runner.info(result.promoted ? `This commit is already promoted, as ${result.version}.` : `Projected version: ${result.version} (${result.bump} on ${result.baseVersion}).`);
+	yield* runner.info(result.promoted ? `This commit is already promoted, as ${result.version}.` : `Projected version: ${result.version} (${result.bump} on ${orEmpty(result.baseVersion)}).`);
 	return result;
 });
 // src/entries/version.ts

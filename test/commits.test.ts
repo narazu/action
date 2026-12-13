@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { describe, expect, it } from "vitest";
 import { parseCommit } from "../src/core/commits.ts";
 
@@ -11,7 +12,7 @@ describe("parseCommit", () => {
     ["build(npm): bump yaml", "build"],
     ["chore-release: tidy", "chore-release"],
   ])("reads the type of %j", (message, type) => {
-    expect(parse(message).type).toBe(type);
+    expect(parse(message).type).toEqual(Option.some(type));
   });
 
   it.each([
@@ -21,11 +22,11 @@ describe("parseCommit", () => {
     ["Merge pull request #12 from narazu/branch"],
     ["(scope): no type"],
   ])("finds no type in %j", (message) => {
-    expect(parse(message).type).toBeNull();
+    expect(parse(message).type).toEqual(Option.none());
   });
 
   it("reads only the subject for the type", () => {
-    expect(parse("Add a route\n\nfeat: this is in the body").type).toBeNull();
+    expect(parse("Add a route\n\nfeat: this is in the body").type).toEqual(Option.none());
   });
 
   it.each([
@@ -49,17 +50,17 @@ describe("parseCommit", () => {
   it("reads the reverted SHA from the line `git revert` writes", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";
     const message = `Revert "feat: add a route"\n\nThis reverts commit ${sha}.`;
-    expect(parse(message).reverts).toBe(sha);
+    expect(parse(message).reverts).toEqual(Option.some(sha));
   });
 
   it("takes the last such line when the message quotes others", () => {
     const quoted = "1".repeat(40);
     const reverted = "2".repeat(40);
     const message = `Revert "feat: squashed"\n\n* Revert x\n\nThis reverts commit ${quoted}.\n\nThis reverts commit ${reverted}.`;
-    expect(parse(message).reverts).toBe(reverted);
+    expect(parse(message).reverts).toEqual(Option.some(reverted));
   });
 
   it("doesn't take a `revert` type for a revert", () => {
-    expect(parse("revert: feat: add a route").reverts).toBeNull();
+    expect(parse("revert: feat: add a route").reverts).toEqual(Option.none());
   });
 });

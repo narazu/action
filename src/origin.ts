@@ -1,4 +1,4 @@
-import { Glob, Result, Schema } from "effect";
+import { Glob, Option, Result, Schema } from "effect";
 import type { Origin } from "./configuration.ts";
 
 export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
@@ -8,11 +8,14 @@ export class OriginError extends Schema.TaggedError<OriginError>()("OriginError"
 const quoted = (origins: readonly Origin[]) =>
   origins.map((origin) => `\`${origin.name}\``).join(", ");
 
-/** The origin whose branch or pattern matches the branch, or null if none does. */
+/**
+ * The origin whose branch or pattern matches the branch, if one does. A
+ * branch that matches none isn't an error: it just has no origin.
+ */
 export function matchOrigin(
   origins: readonly Origin[],
   branch: string,
-): Result.Result<Origin | null, OriginError> {
+): Result.Result<Option.Option<Origin>, OriginError> {
   const matches = origins.filter((origin) =>
     Glob.match(Glob.make(origin.branch, { dot: true }), branch),
   );
@@ -23,7 +26,7 @@ export function matchOrigin(
       }),
     );
   }
-  return Result.succeed(matches[0] ?? null);
+  return Result.succeed(Option.fromNullishOr(matches[0]));
 }
 
 /** The origin with the given name, as an `origin` input names it. */
@@ -42,9 +45,11 @@ export function originByName(
 
 /**
  * The branch a workflow run is on: the pull request's head branch, or the
- * pushed branch. Null for runs on a tag or anything else that isn't a branch.
+ * pushed branch. None for runs on a tag or anything else that isn't a branch.
  */
-export function branchOf(reference: string, pullRequestHead: string): string | null {
-  if (pullRequestHead !== "") return pullRequestHead;
-  return reference.startsWith("refs/heads/") ? reference.slice("refs/heads/".length) : null;
+export function branchOf(reference: string, pullRequestHead: string): Option.Option<string> {
+  if (pullRequestHead !== "") return Option.some(pullRequestHead);
+  return reference.startsWith("refs/heads/")
+    ? Option.some(reference.slice("refs/heads/".length))
+    : Option.none();
 }

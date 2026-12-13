@@ -1,7 +1,7 @@
 // Integration tests: `narazu/action/version` against real Git repositories.
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer, Ref } from "effect";
+import { ConfigProvider, Effect, Layer, Option, Ref } from "effect";
 import { afterEach, beforeEach } from "vitest";
 import { version as versionAction } from "../src/actions/version.ts";
 import { Git } from "../src/git.ts";
@@ -73,7 +73,7 @@ describe("narazu/action/version", () => {
       expect((yield* version()).result).toMatchObject({
         version: "0.0.1",
         bump: "patch",
-        baseVersion: "0.0.0",
+        baseVersion: Option.some("0.0.0"),
         promoted: false,
       });
 
@@ -98,7 +98,10 @@ describe("narazu/action/version", () => {
       repository.commit("feat: a");
       repository.tag("v1.2.0");
       repository.commit("fix: b");
-      expect((yield* version()).result).toMatchObject({ version: "1.2.1", baseVersion: "1.2.0" });
+      expect((yield* version()).result).toMatchObject({
+        version: "1.2.1",
+        baseVersion: Option.some("1.2.0"),
+      });
     }),
   );
 
@@ -119,7 +122,7 @@ describe("narazu/action/version", () => {
         version: "1.2.0",
         tag: "v1.2.0",
         bump: "none",
-        baseVersion: null,
+        baseVersion: Option.none(),
         promoted: true,
       });
     }),
@@ -140,7 +143,7 @@ describe("narazu/action/version", () => {
       repository.commit("fix: c");
       expect((yield* version()).result).toMatchObject({
         version: "1.2.2",
-        baseVersion: "1.2.1",
+        baseVersion: Option.some("1.2.1"),
         bump: "patch",
       });
     }),
@@ -175,7 +178,10 @@ describe("narazu/action/version", () => {
       repository.write(".github/narazu.yaml", "initial-version: 2.3.0\n");
       repository.git("add", ".");
       repository.commit("fix: a");
-      expect((yield* version()).result).toMatchObject({ version: "2.3.1", baseVersion: "2.3.0" });
+      expect((yield* version()).result).toMatchObject({
+        version: "2.3.1",
+        baseVersion: Option.some("2.3.0"),
+      });
     }),
   );
 
@@ -218,7 +224,7 @@ describe("narazu/action/version", () => {
         const { result, reported } = yield* version({
           environment: { GITHUB_REF: "refs/heads/hotfix/login" },
         });
-        expect(result.origin).toBe("hotfix");
+        expect(result.origin).toEqual(Option.some("hotfix"));
         expect(reported.outputs["origin"]).toBe("hotfix");
       }),
     );
@@ -228,13 +234,15 @@ describe("narazu/action/version", () => {
         const { result } = yield* version({
           environment: { GITHUB_REF: "refs/pull/3/merge", GITHUB_HEAD_REF: "hotfix/login" },
         });
-        expect(result.origin).toBe("hotfix");
+        expect(result.origin).toEqual(Option.some("hotfix"));
       }),
     );
 
     it.effect("takes the origin from the input", () =>
       Effect.gen(function* () {
-        expect((yield* version({ inputs: { origin: " hotfix " } })).result.origin).toBe("hotfix");
+        expect((yield* version({ inputs: { origin: " hotfix " } })).result.origin).toEqual(
+          Option.some("hotfix"),
+        );
       }),
     );
 
@@ -251,7 +259,7 @@ describe("narazu/action/version", () => {
         const { result, reported } = yield* version({
           environment: { GITHUB_REF: "refs/heads/feature/x" },
         });
-        expect(result).toMatchObject({ origin: null, version: "0.0.1" });
+        expect(result).toMatchObject({ origin: Option.none(), version: "0.0.1" });
         expect(reported.notices.join()).toMatch(/matches no origin/);
       }),
     );

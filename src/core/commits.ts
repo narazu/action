@@ -1,3 +1,5 @@
+import { Option } from "effect";
+
 /** A commit as Git gives it. */
 export interface Commit {
   readonly sha: string;
@@ -7,12 +9,12 @@ export interface Commit {
 /** What Narazu reads from a commit's message. */
 export interface ParsedCommit {
   readonly sha: string;
-  /** The Conventional Commits type, lowercased, or null if the subject has none. */
-  readonly type: string | null;
+  /** The Conventional Commits type, lowercased, if the subject has one. */
+  readonly type: Option.Option<string>;
   /** A `!` after the type or scope, or a `BREAKING CHANGE:` footer. */
   readonly breaking: boolean;
-  /** The SHA (possibly abbreviated) from a `This reverts commit <SHA>.` line, or null. */
-  readonly reverts: string | null;
+  /** The SHA (possibly abbreviated) from a `This reverts commit <SHA>.` line, if there is one. */
+  readonly reverts: Option.Option<string>;
 }
 
 // type(scope)!: description
@@ -27,8 +29,8 @@ export function parseCommit(commit: Commit): ParsedCommit {
   const match = SUBJECT.exec(subject);
   return {
     sha: commit.sha,
-    type: match?.groups?.type?.toLowerCase() ?? null,
+    type: Option.fromNullishOr(match?.groups?.type?.toLowerCase()),
     breaking: match?.groups?.bang !== undefined || BREAKING_FOOTER.test(commit.message),
-    reverts: [...commit.message.matchAll(REVERTS)].at(-1)?.groups?.sha ?? null,
+    reverts: Option.fromNullishOr([...commit.message.matchAll(REVERTS)].at(-1)?.groups?.sha),
   };
 }

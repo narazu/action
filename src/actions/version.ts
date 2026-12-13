@@ -1,4 +1,4 @@
-import { Effect, Schema, SemVer, Stream } from "effect";
+import { Effect, Option, Schema, SemVer, Stream } from "effect";
 import {
   type Configuration,
   DEFAULT_CONFIGURATION,
@@ -23,10 +23,10 @@ export interface VersionResult {
   readonly tag: string;
   /** The bump the commits make, or "none" if the commit is already promoted. */
   readonly bump: Bump | "none";
-  /** The version the bump applies to. Null if the commit is already promoted. */
-  readonly baseVersion: string | null;
-  /** The commit's origin, or null if its branch matches none. */
-  readonly origin: string | null;
+  /** The version the bump applies to. None if the commit is already promoted. */
+  readonly baseVersion: Option.Option<string>;
+  /** The commit's origin. None if its branch matches none. */
+  readonly origin: Option.Option<string>;
   readonly promoted: boolean;
 }
 
@@ -48,12 +48,12 @@ export const version = Effect.fn("version")(function* () {
 
   const configurationPath = (yield* input("config")) || DEFAULT_CONFIGURATION_PATH;
   const configuration = yield* loadConfiguration(run.workspace, configurationPath);
-  if (configuration === null) {
+  if (Option.isNone(configuration)) {
     yield* runner.notice(
       `There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
     );
   }
-  const settings = configuration ?? DEFAULT_CONFIGURATION;
+  const settings = Option.getOrElse(configuration, () => DEFAULT_CONFIGURATION);
   const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
 
   if (yield* git.isShallow) {
@@ -65,20 +65,22 @@ export const version = Effect.fn("version")(function* () {
 
   const head = yield* git.head;
   const promotedTags = (tags: readonly string[]) =>
-    tags.flatMap((tag) => {
-      const promoted = promotedVersion(tag, settings.tagPrefix);
-      return promoted === null ? [] : [{ tag, version: promoted }];
-    });
+    tags.flatMap((tag) =>
+      Option.match(promotedVersion(tag, settings.tagPrefix), {
+        onNone: () => [],
+        onSome: (version) => [{ tag, version }],
+      }),
+    );
 
   const onHead = highestVersion(
     promotedTags(yield* git.tagsPointingAt(head)).map((tag) => tag.version),
   );
-  if (onHead !== null) {
+  if (Option.isSome(onHead)) {
     return yield* report({
-      version: SemVer.format(onHead),
-      tag: tagFor(onHead, settings.tagPrefix),
+      version: SemVer.format(onHead.value),
+      tag: tagFor(onHead.value, settings.tagPrefix),
       bump: "none",
-      baseVersion: null,
+      baseVersion: Option.none(),
       origin,
       promoted: true,
     });
@@ -86,11 +88,15 @@ export const version = Effect.fn("version")(function* () {
 
   const allPromoted = promotedTags(yield* git.tags);
   const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-  const nearestVersion = highestVersion(ancestors.map((tag) => tag.version));
-  const nearest = ancestors.find((tag) => tag.version === nearestVersion) ?? null;
+  const nearestTag = highestVersion(ancestors.map((tag) => tag.version)).pipe(
+    Option.flatMap((nearest) =>
+      Option.fromUndefinedOr(ancestors.find((tag) => tag.version === nearest)),
+    ),
+    Option.map((nearest) => nearest.tag),
+  );
 
   const progress = yield* Stream.runFold(
-    git.commits(nearest?.tag ?? null, head),
+    git.commits(nearestTag, head),
     () => startBump(settings.bumpRules),
     addCommit,
   );
@@ -102,7 +108,7 @@ export const version = Effect.fn("version")(function* () {
   const projected = applyBump(base, bump);
 
   yield* runner.info(
-    `${contributions.length} commit(s) since ${nearest?.tag ?? "the start of history"}:`,
+    `${contributions.length} commit(s) since ${Option.getOrElse(nearestTag, () => "the start of history")}:`,
   );
   for (const contribution of contributions) {
     yield* runner.info(
@@ -114,7 +120,7 @@ export const version = Effect.fn("version")(function* () {
     version: SemVer.format(projected),
     tag: tagFor(projected, settings.tagPrefix),
     bump,
-    baseVersion: SemVer.format(base),
+    baseVersion: Option.some(SemVer.format(base)),
     origin,
     promoted: false,
   });
@@ -128,34 +134,40 @@ const resolveOrigin = Effect.fnUntraced(function* (
 ) {
   const runner = yield* Runner;
   const named = yield* input("origin");
-  if (named !== "")
-    return (yield* Effect.fromResult(originByName(configuration.origins, named))).name;
+  if (named !== "") {
+    const origin = yield* Effect.fromResult(originByName(configuration.origins, named));
+    return Option.some(origin.name);
+  }
 
   const branch = branchOf(reference, pullRequestHead);
-  const origin =
-    branch === null ? null : yield* Effect.fromResult(matchOrigin(configuration.origins, branch));
-  if (origin === null) {
+  if (Option.isNone(branch)) {
     yield* runner.notice(
-      branch === null
-        ? "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it."
-        : `The branch \`${branch}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`,
+      "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it.",
+    );
+    return Option.none<string>();
+  }
+  const origin = yield* Effect.fromResult(matchOrigin(configuration.origins, branch.value));
+  if (Option.isNone(origin)) {
+    yield* runner.notice(
+      `The branch \`${branch.value}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`,
     );
   }
-  return origin?.name ?? null;
+  return Option.map(origin, (match) => match.name);
 });
 
 const report = Effect.fnUntraced(function* (result: VersionResult) {
   const runner = yield* Runner;
+  const orEmpty = (value: Option.Option<string>) => Option.getOrElse(value, () => "");
   yield* runner.output("version", result.version);
   yield* runner.output("tag", result.tag);
   yield* runner.output("bump", result.bump);
-  yield* runner.output("base-version", result.baseVersion ?? "");
-  yield* runner.output("origin", result.origin ?? "");
+  yield* runner.output("base-version", orEmpty(result.baseVersion));
+  yield* runner.output("origin", orEmpty(result.origin));
   yield* runner.output("promoted", String(result.promoted));
   yield* runner.info(
     result.promoted
       ? `This commit is already promoted, as ${result.version}.`
-      : `Projected version: ${result.version} (${result.bump} on ${result.baseVersion}).`,
+      : `Projected version: ${result.version} (${result.bump} on ${orEmpty(result.baseVersion)}).`,
   );
   return result;
 });

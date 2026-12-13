@@ -1,4 +1,4 @@
-import { SemVer } from "effect";
+import { Option, SemVer } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   applyBump,
@@ -10,7 +10,9 @@ import {
 } from "../src/core/version.ts";
 
 const version = (text: string) => SemVer.parseUnsafe(text);
-const formatted = (value: SemVer.SemVer | null) => (value === null ? null : SemVer.format(value));
+/** The version as text, or null when there's none, so table cases stay short. */
+const formatted = (value: Option.Option<SemVer.SemVer>) =>
+  Option.getOrNull(Option.map(value, SemVer.format));
 
 describe("promotedVersion", () => {
   it.each<[string, string, string | null]>([
@@ -37,7 +39,7 @@ describe("parsePlainVersion", () => {
   it.each(["v1.2.3", "1.2", "1.2.3-beta.1", "1.2.3+5", "01.2.3", " 1.2.3", ""])(
     "refuses %j",
     (text) => {
-      expect(parsePlainVersion(text)).toBeNull();
+      expect(Option.isNone(parsePlainVersion(text))).toBe(true);
     },
   );
 });
@@ -54,29 +56,35 @@ describe("highestVersion", () => {
   });
 
   it("is null when there are none", () => {
-    expect(highestVersion([])).toBeNull();
+    expect(Option.isNone(highestVersion([]))).toBe(true);
   });
 });
 
 describe("baseVersion", () => {
   it("is the highest promoted version", () => {
-    expect(SemVer.format(baseVersion(["1.2.0", "1.2.1"].map(version), null))).toBe("1.2.1");
+    expect(SemVer.format(baseVersion(["1.2.0", "1.2.1"].map(version), Option.none()))).toBe(
+      "1.2.1",
+    );
   });
 
   it("is 0.0.0 when nothing is promoted", () => {
-    expect(SemVer.format(baseVersion([], null))).toBe("0.0.0");
+    expect(SemVer.format(baseVersion([], Option.none()))).toBe("0.0.0");
   });
 
   it("is the initial version when nothing is promoted", () => {
-    expect(SemVer.format(baseVersion([], version("1.4.0")))).toBe("1.4.0");
+    expect(SemVer.format(baseVersion([], Option.some(version("1.4.0"))))).toBe("1.4.0");
   });
 
   it("is the initial version when it's higher than what's promoted", () => {
-    expect(SemVer.format(baseVersion(["0.3.0"].map(version), version("1.4.0")))).toBe("1.4.0");
+    expect(SemVer.format(baseVersion(["0.3.0"].map(version), Option.some(version("1.4.0"))))).toBe(
+      "1.4.0",
+    );
   });
 
   it("ignores the initial version once something higher is promoted", () => {
-    expect(SemVer.format(baseVersion(["1.5.0"].map(version), version("1.4.0")))).toBe("1.5.0");
+    expect(SemVer.format(baseVersion(["1.5.0"].map(version), Option.some(version("1.4.0"))))).toBe(
+      "1.5.0",
+    );
   });
 });
 
