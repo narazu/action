@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check that dist/ is up to date
+        run: |
+          if ! git diff --exit-code -- dist; then
+            echo "::error::dist/ doesn't match the source. Run \`npm run build\` and commit dist/."
+            exit 1
+          fi
+
+  version:
+    name: Run narazu/action/version on this repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: version
+        uses: ./version
+      - name: Show the outputs
+        env:
+          OUTPUTS: ${{ toJSON(steps.version.outputs) }}
+        run: echo "$OUTPUTS"

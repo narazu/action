@@ -37,7 +37,19 @@ The [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md) de
 
 ## Development
 
-To be written with the first action.
+Narazu is written in TypeScript, and needs Node.js 24.
+
+```sh
+npm install
+npm run check   # typecheck and test
+npm run build   # bundle the actions into dist/
+```
+
+- `src/core/` holds the rules from the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md), with nothing about GitHub or Linear in it.
+- `src/actions/` runs each action through the `Git` and `Runner` interfaces, and `src/entries/` wires each one to the real runner.
+- Each action has a folder with its `action.yaml`, which runs its bundle from `dist/`. `dist/` is committed, because GitHub runs actions straight from the repository: rebuild it with every change, and CI checks that you did.
+
+[TESTING.md](TESTING.md) describes the tests.
 
 ## Contributing
 
