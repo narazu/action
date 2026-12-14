@@ -16,7 +16,7 @@ How Narazu is tested, from the fastest tests to the most realistic. The terms us
 
 Tests are cheap because the code keeps a **pure core** apart from everything external:
 
-- **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `promote`. It takes data and returns decisions.
+- **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `narazu/action/promote`. It takes data and returns decisions.
 - **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
   - `Backend`, with the capabilities `ledger` (read and write unpromoted releases) and `publisher` (publish a snapshot).
   - `Git`: commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
@@ -50,7 +50,7 @@ Fast and deterministic, with nothing external.
   - The first release starts from `0.0.0`, or from `initial-version`.
   - A revert of a commit in the same release cancels its bump. A revert of a promoted commit is a patch.
 - **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
-- **Stages:** a deployment to a roadblocked release resolves the roadblock. `promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
+- **Stages:** a deployment to a roadblocked release resolves the roadblock. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
 - **Configuration:** parsing and validating `.github/narazu.yaml`. Exactly one ledger, and that backend has to declare the capability.
 
 ## Integration tests
@@ -59,7 +59,7 @@ The core, the actions and Git together, with fake backends.
 
 - **The fake backend** is in memory, can take both roles, and can be inspected: what's in the ledger, what each publisher received.
 - **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
-- **Faults on demand for `promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
+- **Faults on demand for `narazu/action/promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `narazu/action/promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
 - **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables.
 - **Long histories:** `git log` is read as a stream, and a test with thousands of commits checks the result.
 
@@ -81,9 +81,9 @@ Narazu in a real repository, the way a user runs it.
 
 `narazu/example` is a minimal app whose workflows use Narazu:
 
-- A push to `main` runs `version`, a stand-in deployment step, and `deploy` to `staging`.
+- A push to `main` runs `narazu/action/version`, a stand-in deployment step, and `narazu/action/deploy` to `staging`.
 - `hotfix/*` branches are a second origin.
-- `workflow_dispatch` workflows run `roadblock` and `promote`.
+- `workflow_dispatch` workflows run `narazu/action/roadblock` and `narazu/action/promote`.
 - A workflow triggered by tags shows the difference between `GITHUB_TOKEN`, which doesn't start it, and a GitHub App token, which does.
 
 It also serves as the documentation's working example.
@@ -93,7 +93,7 @@ It also serves as the documentation's working example.
 A test driver in this repository's CI runs scenarios against `narazu/example` through the GitHub API. It pushes commits, runs workflows, waits for them, and checks the results in Linear and GitHub. The example's workflows use Narazu **at the commit under test**.
 
 1. A first `fix` projects 0.0.1. A `feat` makes it 0.1.0. Reverting the `feat` takes it back to 0.0.1.
-2. A roadblock raised in Linear makes `promote` refuse. A deployment resolves it, and `promote` then creates the tag, the Linear release and the GitHub release.
+2. A roadblock raised in Linear makes `narazu/action/promote` refuse. A deployment resolves it, and `narazu/action/promote` then creates the tag, the Linear release and the GitHub release.
 3. A roadblock is dismissed without a deployment.
 4. A hotfix origin promotes 1.2.1 while `main` projects 1.2.1. The next deployment from `main` projects 1.2.2.
 5. A force-push rewrites history past a promoted tag, and Narazu fails.

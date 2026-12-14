@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/narazu/documentation"><strong>Documentation</strong></a> ·
-  <a href="https://github.com/narazu/repo/discussions">Discussions</a> ·
+  <a href="https://github.com/narazu/action/discussions">Discussions</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
