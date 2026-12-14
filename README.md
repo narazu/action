@@ -44,6 +44,7 @@ pnpm install
 pnpm check   # typecheck, lint, check formatting and test
 pnpm format  # format everything with Oxfmt
 pnpm build   # bundle the actions into dist/ with tsdown
+pnpm test:mutation  # check that the tests catch bugs, with Stryker (a few minutes)
 ```
 
 - `src/core/` holds the rules from the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md), with nothing about GitHub or Linear in it.

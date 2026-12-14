@@ -1,4 +1,6 @@
 import {
+  Array,
+  Cause,
   Config,
   Console,
   Context,
@@ -6,6 +8,7 @@ import {
   FileSystem,
   Layer,
   Option,
+  Predicate,
   Random,
   Ref,
   Schema,
@@ -16,17 +19,20 @@ import {
  * environment variable, trimmed, or "" if it isn't set.
  */
 export const input = (name: string) =>
+  // Stryker disable next-line StringLiteral: no input's name has a space
   Config.String(`INPUT_${name.replaceAll(" ", "_").toUpperCase()}`).pipe(
     Config.withDefault(""),
     Config.map((value) => value.trim()),
   );
 
+/** Where the repository is checked out. */
+export const workspace = Config.String("GITHUB_WORKSPACE");
+
 /** What the runner says about the workflow run. */
 export const workflowRun = Config.all({
-  /** Where the repository is checked out. */
-  workspace: Config.String("GITHUB_WORKSPACE").pipe(Config.withDefault(".")),
+  workspace,
   /** The ref the run is on, such as `refs/heads/main`. */
-  reference: Config.String("GITHUB_REF").pipe(Config.withDefault("")),
+  reference: Config.String("GITHUB_REF"),
   /** A pull request's head branch, or "" outside pull requests. */
   pullRequestHead: Config.String("GITHUB_HEAD_REF").pipe(Config.withDefault("")),
 });
@@ -65,7 +71,7 @@ export class RunnerRecord extends Context.Service<RunnerRecord, Ref.Ref<Recorded
  * `output` refuses a value that contains it.
  */
 export const outputDelimiter = Effect.map(
-  Effect.all(Array.from({ length: 4 }, () => Random.nextIntBetween(0, 0xffff_ffff))),
+  Effect.all(Array.makeBy(4, () => Random.nextIntBetween(0, 0xffff_ffff))),
   (parts) => `ghadelimiter_${parts.map((part) => part.toString(16).padStart(8, "0")).join("")}`,
 );
 
@@ -144,3 +150,23 @@ export class Runner extends Context.Service<
     }),
   ).pipe(Layer.provideMerge(RunnerRecord.layer));
 }
+
+/**
+ * Reports an action's failure the way GitHub shows it: an expected error's
+ * own message, or the whole cause for anything unexpected.
+ */
+export const reportFailure = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+  Effect.tapCause(self, (cause) =>
+    Effect.gen(function* () {
+      const runner = yield* Runner;
+      yield* runner.error(
+        Cause.findErrorOption(cause).pipe(
+          Option.filter(Predicate.hasProperty("message")),
+          Option.match({
+            onNone: () => Cause.pretty(cause),
+            onSome: (error) => globalThis.String(error.message),
+          }),
+        ),
+      );
+    }),
+  );

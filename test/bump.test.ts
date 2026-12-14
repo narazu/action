@@ -88,10 +88,22 @@ describe("releaseBump", () => {
       expect(bumpOf([revertOf(promoted)])).toBe("patch");
     });
 
+    it("keeps the other commits' bumps next to a revert of a promoted commit", () => {
+      const promoted = commit("fix: a");
+      expect(bumpOf([commit("feat: b"), revertOf(promoted)])).toBe("minor");
+    });
+
     it("matches an abbreviated SHA", () => {
       const feat = commit("feat: a");
       const revert = commit(`Revert\n\nThis reverts commit ${feat.sha.slice(0, 7)}.`);
       expect(bumpOf([commit("fix: b"), feat, revert])).toBe("patch");
+    });
+
+    it("cancels only the newest commit an abbreviated SHA matches", () => {
+      const older = commit("feat: a");
+      const newer = { ...commit("feat: b"), sha: older.sha.slice(0, 7) + sha().slice(7) };
+      const revert = commit(`Revert\n\nThis reverts commit ${older.sha.slice(0, 7)}.`);
+      expect(bumpOf([older, newer, revert])).toBe("minor");
     });
 
     it("says why each commit bumps what it does", () => {
@@ -107,18 +119,37 @@ describe("releaseBump", () => {
     });
   });
 
+  it("says why each kind of commit bumps what it does", () => {
+    const messages = ["feat!: a", "Update the README", "fix: b", "docs: c"];
+    const commits = messages.map(commit);
+    const { contributions } = releaseBump([...commits].reverse(), DEFAULT_BUMP_RULES);
+    expect(contributions.map((contribution) => [contribution.bump, contribution.reason])).toEqual([
+      ["none", "type docs"],
+      ["patch", "type fix"],
+      ["none", "no type"],
+      ["major", "breaking change"],
+    ]);
+  });
+
   describe("one commit at a time", () => {
-    it("decides a revert of a promoted commit only at the end", () => {
-      const promoted = commit("feat: a");
-      const revert = revertOf(promoted);
+    it("counts a revert as a patch until its target turns up", () => {
+      const target = commit("feat: a");
+      const revert = revertOf(target);
       const progress = addCommit(startBump(DEFAULT_BUMP_RULES), revert);
-      expect(progress.contributions[0]?.bump).toBe("none");
       expect(finishBump(progress).contributions).toEqual([
         {
           sha: revert.sha,
           bump: "patch",
-          reason: `reverts ${promoted.sha.slice(0, 7)}, already promoted`,
+          reason: `reverts ${target.sha.slice(0, 7)}, already promoted`,
         },
+      ]);
+      expect(finishBump(addCommit(progress, target)).contributions).toEqual([
+        {
+          sha: revert.sha,
+          bump: "none",
+          reason: `reverts ${target.sha.slice(0, 7)} in this release`,
+        },
+        { sha: target.sha, bump: "none", reason: `reverted by ${revert.sha.slice(0, 7)}` },
       ]);
     });
   });

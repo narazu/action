@@ -1,7 +1,7 @@
-import { Context, Effect, Fiber, Layer, Option, Schema, Stream } from "effect";
+import { Array, Context, Effect, Fiber, Layer, Option, Schema, Stream, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Commit } from "./core/commits.ts";
-import { workflowRun } from "./runner.ts";
+import { workspace } from "./runner.ts";
 
 export class GitError extends Schema.TaggedError<GitError>()("GitError", {
   message: Schema.String,
@@ -33,16 +33,16 @@ export class Git extends Context.Service<
     Git,
     Effect.gen(function* () {
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const { workspace } = yield* workflowRun;
+      const directory = yield* workspace;
 
       /** `git`'s standard output, as it arrives. Fails if `git` exits with an error. */
       const output = (gitArguments: readonly string[]): Stream.Stream<string, GitError> => {
         const command = `git ${gitArguments.join(" ")}`;
         const failure = (cause: unknown) =>
-          new GitError({ message: `\`${command}\` couldn't run: ${String(cause)}` });
+          new GitError({ message: `\`${command}\` couldn't run: ${globalThis.String(cause)}` });
         return Effect.gen(function* () {
           const handle = yield* spawner.spawn(
-            ChildProcess.make("git", gitArguments, { cwd: workspace }),
+            ChildProcess.make("git", gitArguments, { cwd: directory }),
           );
           // Read the error output alongside, so a full pipe can't block git.
           const errorOutput = yield* handle.stderr.pipe(
@@ -71,7 +71,9 @@ export class Git extends Context.Service<
 
       const text = (gitArguments: readonly string[]) => Stream.mkString(output(gitArguments));
       const lines = (gitArguments: readonly string[]) =>
-        Effect.map(text(gitArguments), (all) => all.split("\n").filter((line) => line !== ""));
+        Effect.map(text(gitArguments), (all) =>
+          Array.filter(String.split(all, "\n"), String.isNonEmpty),
+        );
 
       return Git.of({
         isShallow: Effect.map(
@@ -106,18 +108,19 @@ function splitOn(separator: string) {
       self,
       () => "",
       (pending: string, chunk: string) => {
-        const pieces = (pending + chunk).split(separator);
-        const rest = pieces.pop() ?? "";
+        const [pieces, rest] = Array.unappend(String.split(pending + chunk, separator));
         return [rest, pieces] as const;
       },
+      // Stryker disable next-line ConditionalExpression,ArrayDeclaration,ObjectLiteral: `git log -z` ends its last commit with a NUL too, so nothing is left. This is in case it ever isn't
       { onHalt: (rest) => (rest === "" ? [] : [rest]) },
     );
 }
 
-/** One commit from `git log -z --format=%H%n%B`: its SHA on the first line, then its message. */
+/**
+ * One commit from `git log -z --format=%H%n%B`: its SHA on the first line,
+ * then its message. The format always puts a newline after the SHA.
+ */
 function parseLogRecord(record: string): Commit {
-  const newline = record.indexOf("\n");
-  const sha = newline === -1 ? record : record.slice(0, newline);
-  const message = newline === -1 ? "" : record.slice(newline + 1);
-  return { sha: sha.trim(), message: message.trimEnd() };
+  const [sha, lines] = Array.unprepend(String.split(record, "\n"));
+  return { sha, message: lines.join("\n").trimEnd() };
 }

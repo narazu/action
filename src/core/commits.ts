@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Array, Option, String } from "effect";
 
 /** A commit as Git gives it. */
 export interface Commit {
@@ -25,12 +25,22 @@ const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m;
 const REVERTS = /^This reverts commit (?<sha>[0-9a-f]{7,40})\b/gm;
 
 export function parseCommit(commit: Commit): ParsedCommit {
-  const subject = commit.message.split(/\r?\n/, 1)[0] ?? "";
-  const match = SUBJECT.exec(subject);
+  // SUBJECT can't cross a line break, so it only ever matches the subject.
+  const subject = String.match(commit.message, SUBJECT);
   return {
     sha: commit.sha,
-    type: Option.fromNullishOr(match?.groups?.type?.toLowerCase()),
-    breaking: match?.groups?.bang !== undefined || BREAKING_FOOTER.test(commit.message),
-    reverts: Option.fromNullishOr([...commit.message.matchAll(REVERTS)].at(-1)?.groups?.sha),
+    type: subject.pipe(
+      // Stryker disable next-line OptionalChaining: when SUBJECT matches, it always has its groups
+      Option.flatMap((match) => Option.fromNullishOr(match.groups?.type)),
+      Option.map(String.toLowerCase),
+    ),
+    breaking:
+      // Stryker disable next-line OptionalChaining: when SUBJECT matches, it always has its groups
+      Option.exists(subject, (match) => match.groups?.bang !== undefined) ||
+      BREAKING_FOOTER.test(commit.message),
+    reverts: Array.last(Array.fromIterable(String.matchAll(commit.message, REVERTS))).pipe(
+      // Stryker disable next-line OptionalChaining: when REVERTS matches, it always has the group `sha`
+      Option.flatMap((match) => Option.fromNullishOr(match.groups?.sha)),
+    ),
   };
 }

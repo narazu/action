@@ -4,6 +4,7 @@ import {
   Option,
   Path,
   Predicate,
+  Record,
   Result,
   Schema,
   SchemaGetter,
@@ -32,10 +33,9 @@ const OriginSettings = Schema.Struct({
   messageUnexpectedKey: "isn't an origin setting. An origin has a `branch`",
 });
 
-const commitTypeMessage = "isn't a Conventional Commits type";
-const CommitType = Schema.String.check(
-  Schema.isPattern(/^[A-Za-z][\w-]*$/, { message: commitTypeMessage }),
-);
+// A key that fails the pattern is reported with the record's
+// `messageUnexpectedKey`, so the pattern needs no message of its own.
+const CommitType = Schema.String.check(Schema.isPattern(/^[A-Za-z][\w-]*$/));
 
 const RuleBump = Schema.Literals(["major", "minor", "patch", "none"]).annotate({
   message: "must be one of `major`, `minor`, `patch` or `none`",
@@ -54,6 +54,7 @@ const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
           ? Effect.succeed(version.value)
           : Effect.fail(new SchemaIssue.InvalidValue({ message: versionMessage }, text, options));
       },
+      // Stryker disable next-line ArrowFunction: Narazu never encodes a configuration
       encode: (version) => Effect.succeed(SemVer.format(version)),
     }),
   ),
@@ -63,7 +64,9 @@ const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
 const Settings = Schema.Struct({
   origins: Schema.optionalKey(Schema.Record(Schema.String, OriginSettings)),
   "bump-rules": Schema.optionalKey(
-    Schema.Record(CommitType, RuleBump).annotate({ messageUnexpectedKey: commitTypeMessage }),
+    Schema.Record(CommitType, RuleBump).annotate({
+      messageUnexpectedKey: "isn't a Conventional Commits type",
+    }),
   ),
   "tag-prefix": Schema.optionalKey(
     Schema.String.annotate({ message: 'must be a string, such as `v` or `""`' }),
@@ -78,6 +81,7 @@ const Settings = Schema.Struct({
   messageUnexpectedKey: "isn't a setting Narazu knows",
 });
 
+// Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
 export const Origin = Schema.Struct({
   name: Schema.String,
   /** A branch name, or a glob pattern such as `hotfix/*`. */
@@ -86,6 +90,7 @@ export const Origin = Schema.Struct({
 export type Origin = typeof Origin.Type;
 
 /** The parts of `.github/narazu.yaml` Narazu reads so far, with defaults for what the file leaves out. */
+// Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
 export const Configuration = Schema.Struct({
   origins: Schema.Array(Origin),
   /** The default rules, with the file's rules on top. */
@@ -103,11 +108,13 @@ export const DEFAULT_CONFIGURATION: Configuration = {
 };
 
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
+// Stryker disable all: Narazu never encodes a configuration
 const neverWritten = <Encoded, Decoded>() =>
   SchemaGetter.forbidden<Encoded, Decoded>(
     () => "Narazu reads its configuration file, but never writes it",
   );
 
+// Stryker restore all
 /** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
 const YamlDocument = Schema.String.pipe(
   Schema.decodeTo(
@@ -138,9 +145,9 @@ const YamlDocument = Schema.String.pipe(
  */
 const withoutEmptySettings = SchemaTransformation.makeTransformation({
   decode: SchemaGetter.transform((document: unknown): unknown => {
-    if (document === null || document === undefined) return {};
-    if (!Predicate.isObject(document) || Array.isArray(document)) return document;
-    return Object.fromEntries(Object.entries(document).filter(([, value]) => value !== null));
+    if (document === null) return {};
+    if (!Predicate.isObject(document)) return document;
+    return Record.filter(document, (value) => value !== null);
   }),
   encode: neverWritten(),
 });
@@ -153,7 +160,7 @@ const ConfigurationFromYaml = YamlDocument.pipe(
     Configuration,
     SchemaTransformation.makeTransformation({
       decode: SchemaGetter.transform((settings: typeof Settings.Type): Configuration => ({
-        origins: Object.entries(settings.origins ?? {}).map(([name, origin]) => ({
+        origins: Record.collect(settings.origins ?? {}, (name, origin) => ({
           name,
           branch: origin.branch,
         })),
@@ -173,6 +180,7 @@ const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 function describeIssue(issue: SchemaIssue.Issue): string {
   return formatIssue(issue)
     .issues.map((problem) => {
+      // Stryker disable next-line ArrayDeclaration: every problem has a path, if only an empty one
       const path = (problem.path ?? []).map(String).join(".");
       return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
     })

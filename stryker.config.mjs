@@ -1,0 +1,17 @@
+export default {
+  testRunner: "vitest",
+  // Stryker looks for plugins next to its own package, and pnpm keeps them
+  // apart, so the runner is named here.
+  plugins: ["@stryker-mutator/vitest-runner", "./stryker.ignorers.mjs"],
+  // Names of spans, services and errors, which can't change what Narazu does.
+  ignorers: ["effect-names"],
+  // The entrypoints only wire the services together.
+  mutate: ["src/**/*.ts", "!src/entries/**"],
+  reporters: ["progress", "clear-text", "html", "json"],
+  htmlReporter: { fileName: "reports/mutation/index.html" },
+  jsonReporter: { fileName: "reports/mutation/mutation.json" },
+  // Stryker rewrites tsconfig.json's `extends` and `references` with
+  // TypeScript's JavaScript API, which TypeScript 7 doesn't have. Ours has
+  // neither, so naming a file that doesn't exist skips the rewrite.
+  tsconfigFile: "tsconfig.not-rewritten.json",
+};

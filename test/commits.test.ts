@@ -21,6 +21,7 @@ describe("parseCommit", () => {
     ["feat: "],
     ["Merge pull request #12 from narazu/branch"],
     ["(scope): no type"],
+    ["Update feat: a type later in the subject"],
   ])("finds no type in %j", (message) => {
     expect(parse(message).type).toEqual(Option.none());
   });
@@ -58,6 +59,11 @@ describe("parseCommit", () => {
     const reverted = "2".repeat(40);
     const message = `Revert "feat: squashed"\n\n* Revert x\n\nThis reverts commit ${quoted}.\n\nThis reverts commit ${reverted}.`;
     expect(parse(message).reverts).toEqual(Option.some(reverted));
+  });
+
+  it("reads the reverted SHA only from the start of a line", () => {
+    const message = `fix: a\n\nNot like this: This reverts commit ${"3".repeat(40)}.`;
+    expect(parse(message).reverts).toEqual(Option.none());
   });
 
   it("doesn't take a `revert` type for a revert", () => {

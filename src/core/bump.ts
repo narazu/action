@@ -1,19 +1,17 @@
-import { Option } from "effect";
+import { Option, Record, String } from "effect";
 import { type Commit, parseCommit } from "./commits.ts";
 
 export type Bump = "major" | "minor" | "patch";
 export type RuleBump = Bump | "none";
 
 /** Which Conventional Commits types bump what. Types not listed don't bump. */
-export type BumpRules = Readonly<Record<string, RuleBump>>;
+export type BumpRules = Record.ReadonlyRecord<string, RuleBump>;
 
 export const DEFAULT_BUMP_RULES: BumpRules = { fix: "patch", feat: "minor" };
 
 /** The default bump rules, with the configured ones on top. */
 export function withDefaultBumpRules(configured: BumpRules): BumpRules {
-  const rules: Record<string, RuleBump> = { ...DEFAULT_BUMP_RULES };
-  for (const [type, bump] of Object.entries(configured)) rules[type.toLowerCase()] = bump;
-  return rules;
+  return { ...DEFAULT_BUMP_RULES, ...Record.mapKeys(configured, String.toLowerCase) };
 }
 
 /** What one commit contributed to its release's bump. */
@@ -48,9 +46,10 @@ export interface BumpInProgress {
   readonly unmatchedReverts: Map<string, { readonly sha: string; readonly index: number }>;
 }
 
-const ORDER: Record<RuleBump, number> = { none: 0, patch: 1, minor: 2, major: 3 };
+const ORDER: Record.ReadonlyRecord<RuleBump, number> = { none: 0, patch: 1, minor: 2, major: 3 };
 
 export function largerBump<T extends RuleBump>(first: T, second: T): T {
+  // Stryker disable next-line EqualityOperator: when the two are equal, either answer is the same
   return ORDER[first] >= ORDER[second] ? first : second;
 }
 
@@ -65,8 +64,8 @@ export function startBump(rules: BumpRules): BumpInProgress {
  * - A breaking change is a major, whatever the rules say.
  * - A revert of a commit in the same release cancels that commit's bump.
  *   Reverting the revert brings it back.
- * - A revert of a commit outside the release (already promoted) is a patch.
- *   That's only known at the end, so {@link finishBump} decides it.
+ * - A revert is a patch, for a commit outside the release (already
+ *   promoted), until its target turns up in the release.
  * - Other commits bump what the rules say for their type.
  */
 export function addCommit(progress: BumpInProgress, commit: Commit): BumpInProgress {
@@ -88,33 +87,27 @@ export function addCommit(progress: BumpInProgress, commit: Commit): BumpInProgr
       sha: parsed.sha,
       index: progress.contributions.length,
     });
-    add("none", `reverts ${short(parsed.reverts.value)}`);
+    add("patch", `reverts ${short(parsed.reverts.value)}, already promoted`);
   } else if (parsed.breaking) {
     add("major", "breaking change");
   } else if (Option.isNone(parsed.type)) {
     add("none", "no type");
   } else {
     const type = parsed.type.value;
-    const bump = Object.hasOwn(progress.rules, type) ? progress.rules[type] : undefined;
-    add(bump ?? "none", `type ${type}`);
+    add(
+      Option.getOrElse(Record.get(progress.rules, type), () => "none"),
+      `type ${type}`,
+    );
   }
   return progress;
 }
 
 /**
- * The release's bump, once every commit is added. Reverts whose target never
- * turned up revert a promoted commit, so they're patches. A release with no
- * bumping commits is a patch.
+ * The release's bump, once every commit is added: the largest of its
+ * commits' bumps, or a patch if none bumps.
  */
 export function finishBump(progress: BumpInProgress): ReleaseBump {
   const contributions = [...progress.contributions];
-  for (const [target, revert] of progress.unmatchedReverts) {
-    contributions[revert.index] = {
-      sha: revert.sha,
-      bump: "patch",
-      reason: `reverts ${short(target)}, already promoted`,
-    };
-  }
   const largest = contributions.reduce<RuleBump>(
     (bump, contribution) => largerBump(bump, contribution.bump),
     "none",

@@ -30,6 +30,8 @@ origins:
 bump-rules:
   build: patch
   feat: none
+  perf: minor
+  refactor: major
 tag-prefix: release-
 initial-version: 1.4.0
 `);
@@ -41,7 +43,7 @@ initial-version: 1.4.0
         { name: "main", branch: "main" },
         { name: "hotfix", branch: "hotfix/*" },
       ],
-      bumpRules: { fix: "patch", feat: "none", build: "patch" },
+      bumpRules: { fix: "patch", feat: "none", build: "patch", perf: "minor", refactor: "major" },
       tagPrefix: "release-",
       initialVersion: Option.some("1.4.0"),
     });
@@ -49,6 +51,10 @@ initial-version: 1.4.0
 
   it("uses the defaults for an empty file", () => {
     expect(parsed("")).toEqual(DEFAULT_CONFIGURATION);
+  });
+
+  it("uses the defaults for a file with only comments", () => {
+    expect(parsed("# Narazu's defaults are fine for now.\n")).toEqual(DEFAULT_CONFIGURATION);
   });
 
   it("treats an empty setting as absent", () => {
@@ -71,14 +77,18 @@ initial-version: 1.4.0
   });
 
   it("reports every problem, not just the first", () => {
-    const { message } = problem("origins:\n  main: {}\ntag-prefix: 1");
-    expect(message).toMatch(/`origins.main.branch` must be a branch name/);
-    expect(message).toMatch(/`tag-prefix` must be a string/);
+    expect(problem("origins:\n  main: {}\ntag-prefix: 1").message).toBe(
+      [
+        "narazu.yaml: `origins.main.branch` must be a branch name or pattern, such as `main` or `hotfix/*`",
+        '`tag-prefix` must be a string, such as `v` or `""`',
+      ].join("\n"),
+    );
   });
 
   it.each<[string, string, RegExp]>([
-    ["invalid YAML", "origins: [", /isn't valid YAML/],
-    ["a list at the top", "- main", /must be a mapping/],
+    ["invalid YAML", "origins: [", /^narazu\.yaml: isn't valid YAML: /],
+    ["a list at the top", "- main", /^narazu\.yaml: must be a mapping of settings$/],
+    ["a single value", "main", /^narazu\.yaml: must be a mapping of settings$/],
     ["an unknown setting", "tag_prefix: v", /`tag_prefix` isn't a setting Narazu knows/],
     [
       "an origin with no branch",
@@ -161,6 +171,17 @@ describe("loadConfiguration", () => {
         writeFileSync(join(workspace, "narazu.yaml"), "tag_prefix: v\n");
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
         expect(error.message).toMatch(/^narazu\.yaml: `tag_prefix` isn't a setting/);
+      }),
+    ).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("fails with a ConfigurationError when the file can't be read", () =>
+    withWorkspace((workspace) =>
+      Effect.gen(function* () {
+        mkdirSync(join(workspace, "narazu.yaml"));
+        const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
+        expect(error._tag).toBe("ConfigurationError");
+        expect(error.message).toMatch(/^narazu\.yaml: couldn't be read \(/);
       }),
     ).pipe(Effect.provide(NodeServices.layer)),
   );

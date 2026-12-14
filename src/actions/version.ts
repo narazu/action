@@ -1,4 +1,4 @@
-import { Effect, Option, Schema, SemVer, Stream } from "effect";
+import { Array, Effect, Option, Schema, SemVer, Stream } from "effect";
 import {
   type Configuration,
   DEFAULT_CONFIGURATION,
@@ -65,11 +65,10 @@ export const version = Effect.fn("version")(function* () {
 
   const head = yield* git.head;
   const promotedTags = (tags: readonly string[]) =>
-    tags.flatMap((tag) =>
-      Option.match(promotedVersion(tag, settings.tagPrefix), {
-        onNone: () => [],
-        onSome: (version) => [{ tag, version }],
-      }),
+    Array.getSomes(
+      Array.map(tags, (tag) =>
+        Option.map(promotedVersion(tag, settings.tagPrefix), (version) => ({ tag, version })),
+      ),
     );
 
   const onHead = highestVersion(
@@ -89,9 +88,7 @@ export const version = Effect.fn("version")(function* () {
   const allPromoted = promotedTags(yield* git.tags);
   const ancestors = promotedTags(yield* git.tagsMergedInto(head));
   const nearestTag = highestVersion(ancestors.map((tag) => tag.version)).pipe(
-    Option.flatMap((nearest) =>
-      Option.fromUndefinedOr(ancestors.find((tag) => tag.version === nearest)),
-    ),
+    Option.flatMap((nearest) => Array.findFirst(ancestors, (tag) => tag.version === nearest)),
     Option.map((nearest) => nearest.tag),
   );
 

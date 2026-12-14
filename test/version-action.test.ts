@@ -40,7 +40,8 @@ const version = (
   const target = options.in ?? repository;
   const environment = {
     GITHUB_WORKSPACE: target.directory,
-    ...(options.environment ?? { GITHUB_REF: "refs/heads/main" }),
+    GITHUB_REF: "refs/heads/main",
+    ...options.environment,
     ...Object.fromEntries(
       Object.entries(options.inputs ?? {}).map(([name, value]) => [
         `INPUT_${name.toUpperCase()}`,
@@ -70,12 +71,14 @@ describe("narazu/action/version", () => {
     Effect.gen(function* () {
       repository.commit("chore: set up");
       repository.commit("fix: first fix");
-      expect((yield* version()).result).toMatchObject({
+      const { result, reported } = yield* version();
+      expect(result).toMatchObject({
         version: "0.0.1",
         bump: "patch",
         baseVersion: Option.some("0.0.0"),
         promoted: false,
       });
+      expect(reported.logs[0]).toBe("2 commit(s) since the start of history:");
 
       repository.commit("feat: first feature");
       expect((yield* version()).result.version).toBe("0.1.0");
@@ -105,6 +108,32 @@ describe("narazu/action/version", () => {
     }),
   );
 
+  it.effect("counts from the highest promoted tag, when there are several", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.0.0");
+      repository.commit("feat: b");
+      repository.tag("v1.1.0");
+      repository.commit("fix: c");
+      expect((yield* version()).result).toMatchObject({ version: "1.1.1", bump: "patch" });
+    }),
+  );
+
+  it.effect("logs what each commit bumps, and why", () =>
+    Effect.gen(function* () {
+      repository.commit("feat: a");
+      repository.tag("v1.0.0");
+      const fix = repository.commit("fix: b");
+      const untyped = repository.commit("Update the README");
+      expect((yield* version()).reported.logs).toEqual([
+        "2 commit(s) since v1.0.0:",
+        `  ${untyped.slice(0, 7)} none  (no type)`,
+        `  ${fix.slice(0, 7)} patch (type fix)`,
+        "Projected version: 1.0.1 (patch on 1.0.0).",
+      ]);
+    }),
+  );
+
   it.effect("makes a revert of a promoted commit a patch", () =>
     Effect.gen(function* () {
       const feat = repository.commit("feat: a");
@@ -118,13 +147,15 @@ describe("narazu/action/version", () => {
     Effect.gen(function* () {
       repository.commit("feat: a");
       repository.tag("v1.2.0");
-      expect((yield* version()).result).toMatchObject({
+      const { result, reported } = yield* version();
+      expect(result).toMatchObject({
         version: "1.2.0",
         tag: "v1.2.0",
         bump: "none",
         baseVersion: Option.none(),
         promoted: true,
       });
+      expect(reported.logs).toEqual(["This commit is already promoted, as 1.2.0."]);
     }),
   );
 
@@ -226,6 +257,7 @@ describe("narazu/action/version", () => {
         });
         expect(result.origin).toEqual(Option.some("hotfix"));
         expect(reported.outputs["origin"]).toBe("hotfix");
+        expect(reported.notices).toEqual([]);
       }),
     );
 
@@ -251,6 +283,18 @@ describe("narazu/action/version", () => {
         const error = yield* failure({ inputs: { origin: "release" } });
         expect(error._tag).toBe("OriginError");
         expect(error.message).toMatch(/There's no origin called `release`/);
+      }),
+    );
+
+    it.effect("has no origin when the run isn't on a branch, and says so", () =>
+      Effect.gen(function* () {
+        const { result, reported } = yield* version({
+          environment: { GITHUB_REF: "refs/tags/v1.0.0" },
+        });
+        expect(result).toMatchObject({ origin: Option.none(), version: "0.0.1" });
+        expect(reported.notices).toEqual([
+          "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it.",
+        ]);
       }),
     );
 

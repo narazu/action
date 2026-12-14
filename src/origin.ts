@@ -34,12 +34,13 @@ export function originByName(
   origins: readonly Origin[],
   name: string,
 ): Result.Result<Origin, OriginError> {
-  const origin = origins.find((candidate) => candidate.name === name);
-  if (origin !== undefined) return Result.succeed(origin);
-  const known =
-    origins.length === 0 ? "No origins are configured." : `The origins are ${quoted(origins)}.`;
-  return Result.fail(
-    new OriginError({ message: `There's no origin called \`${name}\`. ${known}` }),
+  return Result.fromOption(
+    Array.findFirst(origins, (origin) => origin.name === name),
+    () => {
+      const known =
+        origins.length === 0 ? "No origins are configured." : `The origins are ${quoted(origins)}.`;
+      return new OriginError({ message: `There's no origin called \`${name}\`. ${known}` });
+    },
   );
 }
 

@@ -44,6 +44,7 @@ export function baseVersion(
   initialVersion: Option.Option<SemVer.SemVer>,
 ): SemVer.SemVer {
   return highestVersion([...promoted, Option.getOrElse(initialVersion, () => ZERO)]).pipe(
+    // Stryker disable next-line ArrowFunction: the list always has the initial version or 0.0.0, so there's a highest
     Option.getOrElse(() => ZERO),
   );
 }

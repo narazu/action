@@ -25,6 +25,21 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
 
 A rule from the glossary belongs in the core, where a unit test can reach it. The core's tests are plain Vitest. Tests of anything that runs as an Effect use [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), including its property tests, which generate inputs from schemas.
 
+### Mutation tests
+
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm check`.
+
+Every change should be caught, so the score stays at 100%. When one survives, write the test that catches it. If it really can't make a difference, mark it in the source, with the reason:
+
+```ts
+// Stryker disable next-line EqualityOperator: when the two are equal, either answer is the same
+return ORDER[first] >= ORDER[second] ? first : second;
+```
+
+The report lists marked changes as ignored, with their reasons, and leaves them out of the score.
+
+Changes to names that only label something, such as `Effect.fn("version")`, a service's id or an error's tag, need no mark: `stryker.ignorers.mjs` skips them everywhere.
+
 ## Unit tests
 
 Fast and deterministic, with nothing external.
