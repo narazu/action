@@ -42,7 +42,12 @@ export class TestRepository {
     this.#counter += 1;
     writeFileSync(join(this.directory, `file-${this.#counter}.txt`), message);
     this.git("add", ".");
-    this.git("commit", "--quiet", "--message", message);
+    // On standard input, since Linux limits one argument to 128 KiB, and a test needs a longer message.
+    execFileSync("git", ["commit", "--quiet", "--file", "-"], {
+      cwd: this.directory,
+      env: ENVIRONMENT,
+      input: message,
+    });
     return this.head();
   }
 
