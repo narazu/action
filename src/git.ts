@@ -37,7 +37,7 @@ export class Git extends Context.Service<
 
       /** `git`'s standard output, as it arrives. Fails if `git` exits with an error. */
       const output = (gitArguments: readonly string[]): Stream.Stream<string, GitError> => {
-        const command = `git ${gitArguments.join(" ")}`;
+        const command = `git ${Array.join(gitArguments, " ")}`;
         const failure = (cause: unknown) =>
           new GitError({ message: `\`${command}\` couldn't run: ${globalThis.String(cause)}` });
         return Effect.gen(function* () {
@@ -53,7 +53,7 @@ export class Git extends Context.Service<
           const checkExitCode = Effect.gen(function* () {
             const exitCode = yield* handle.exitCode;
             if (Number(exitCode) !== 0) {
-              const message = (yield* Fiber.join(errorOutput)).trim();
+              const message = String.trim(yield* Fiber.join(errorOutput));
               return yield* new GitError({
                 message: `\`${command}\` failed with exit code ${exitCode}: ${message}`,
               });
@@ -65,7 +65,7 @@ export class Git extends Context.Service<
           );
         }).pipe(
           Stream.unwrap,
-          Stream.mapError((cause) => (cause instanceof GitError ? cause : failure(cause))),
+          Stream.mapError((cause) => (Schema.is(GitError)(cause) ? cause : failure(cause))),
         );
       };
 
@@ -78,9 +78,9 @@ export class Git extends Context.Service<
       return Git.of({
         isShallow: Effect.map(
           text(["rev-parse", "--is-shallow-repository"]),
-          (all) => all.trim() === "true",
+          (all) => String.trim(all) === "true",
         ),
-        head: Effect.map(text(["rev-parse", "HEAD"]), (all) => all.trim()),
+        head: Effect.map(text(["rev-parse", "HEAD"]), String.trim),
         tags: lines(["tag", "--list"]),
         tagsMergedInto: (sha) => lines(["tag", "--list", "--merged", sha]),
         tagsPointingAt: (sha) => lines(["tag", "--list", "--points-at", sha]),
@@ -122,5 +122,5 @@ function splitOn(separator: string) {
  */
 function parseLogRecord(record: string): Commit {
   const [sha, lines] = Array.unprepend(String.split(record, "\n"));
-  return { sha, message: lines.join("\n").trimEnd() };
+  return { sha, message: String.trimEnd(Array.join(lines, "\n")) };
 }

@@ -16,7 +16,7 @@ The [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md) de
 ## Code
 
 - **No abbreviations.** Write `dependencies`, not `deps`, and no single-letter names. Shorten a word only when the short form is completely clear (`sha`, `cwd`, `CI`, `YAML`) or the glossary defines it.
-- **Prefer Effect's helpers to the built-in ones** (`Array`, `String`, `Record`, `Option` and the rest), as much as possible. They give better types, such as `Option` instead of `undefined` and a `NonEmptyArray` from `String.split`, and they fit in a `pipe`. Importing Effect's `String` hides the global one: write `globalThis.String(value)` to turn a value into a string.
+- **Prefer Effect's helpers to the built-in ones** (`Array`, `String`, `Record`, `Option` and the rest), as much as possible. They give better types, such as `Option` instead of `undefined` and a `NonEmptyArray` from `String.split`, and they fit in a `pipe`. The same goes for Node's modules: use Effect's `FileSystem`, `Path` and `ChildProcess`, in tests too. `pnpm lint` runs Effect's own rules, which point these out. Importing Effect's `String` or `Array` hides the global one: write `globalThis.String(value)` to turn a value into a string.
 - **The rules live in `src/core/`**, as plain functions with nothing about GitHub or Linear in them. Everything external is a service with a live layer and a test layer.
 - **Tests:** [TESTING.md](TESTING.md) says which kind a change needs.
 

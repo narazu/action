@@ -1,8 +1,8 @@
-import { Option } from "effect";
+import { Option, String } from "effect";
 import { describe, expect, it } from "vitest";
 import { parseCommit } from "../src/core/commits.ts";
 
-const parse = (message: string) => parseCommit({ sha: "a".repeat(40), message });
+const parse = (message: string) => parseCommit({ sha: String.repeat("a", 40), message });
 
 describe("parseCommit", () => {
   it.each([
@@ -55,14 +55,14 @@ describe("parseCommit", () => {
   });
 
   it("takes the last such line when the message quotes others", () => {
-    const quoted = "1".repeat(40);
-    const reverted = "2".repeat(40);
+    const quoted = String.repeat("1", 40);
+    const reverted = String.repeat("2", 40);
     const message = `Revert "feat: squashed"\n\n* Revert x\n\nThis reverts commit ${quoted}.\n\nThis reverts commit ${reverted}.`;
     expect(parse(message).reverts).toEqual(Option.some(reverted));
   });
 
   it("reads the reverted SHA only from the start of a line", () => {
-    const message = `fix: a\n\nNot like this: This reverts commit ${"3".repeat(40)}.`;
+    const message = `fix: a\n\nNot like this: This reverts commit ${String.repeat("3", 40)}.`;
     expect(parse(message).reverts).toEqual(Option.none());
   });
 

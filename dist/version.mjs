@@ -2835,6 +2835,15 @@ const TaggedError$2 = (tag) => {
 	return Base;
 };
 /** @internal */
+const NoSuchElementErrorTypeId = "~effect/Cause/NoSuchElementError";
+/** @internal */
+var NoSuchElementError = class extends (/*#__PURE__*/ TaggedError$2("NoSuchElementError")) {
+	[NoSuchElementErrorTypeId] = NoSuchElementErrorTypeId;
+	constructor(message) {
+		super({ message });
+	}
+};
+/** @internal */
 const DoneTypeId = "~effect/Cause/Done";
 /** @internal */
 const isDone$1 = (u) => hasProperty$1(u, DoneTypeId);
@@ -3185,7 +3194,7 @@ const succeed$6 = (success) => new SuccessImpl(success);
 /** @internal */
 const getSuccess$1 = (self) => isFailure$2(self) ? none$2 : some$1(self.success);
 /** @internal */
-const fromOption$1 = /*#__PURE__*/ dual(2, (self, onNone) => isNone$1(self) ? fail$9(onNone()) : succeed$6(self.value));
+const fromOption$3 = /*#__PURE__*/ dual(2, (self, onNone) => isNone$1(self) ? fail$9(onNone()) : succeed$6(self.value));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Order.js
 /**
 * Defines comparison functions for ordered values.
@@ -5264,7 +5273,7 @@ const fail$8 = fail$9;
 * @category constructors
 * @since 2.0.0
 */
-const fromOption = fromOption$1;
+const fromOption$2 = fromOption$3;
 const try_$2 = (evaluate) => {
 	if (isFunction(evaluate)) try {
 		return succeed$5(evaluate());
@@ -6432,6 +6441,51 @@ const filter = /*#__PURE__*/ dual(2, (self, predicate) => {
 	for (let i = 0; i < as.length; i++) if (predicate(as[i], i)) out.push(as[i]);
 	return out;
 });
+/**
+* Folds an iterable from left to right into a single value.
+*
+* **When to use**
+*
+* Use to combine all elements into one accumulated value from left to right.
+*
+* **Details**
+*
+* The function receives `(accumulator, element, index)`.
+*
+* **Example** (Summing an array)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.reduce([1, 2, 3], 0, (acc, n) => acc + n) // => 6
+* ```
+*
+* @see {@link reduceRight} — fold from right to left
+* @see {@link scan} — fold keeping intermediate values
+*
+* @stability stable
+* @category folding
+* @since 2.0.0
+*/
+const reduce = /*#__PURE__*/ dual(3, (self, b, f) => fromIterable$1(self).reduce((b, a, i) => f(b, a, i), b));
+/**
+* Joins string elements with a separator.
+*
+* **Example** (Joining strings)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.join(["a", "b", "c"], "-") // => "a-b-c"
+* ```
+*
+* @see {@link intersperse} — insert separator elements without joining
+*
+* @stability stable
+* @category folding
+* @since 2.0.0
+*/
+const join$2 = /*#__PURE__*/ dual(2, (self, sep) => fromIterable$1(self).join(sep));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Filter.js
 /**
 * Converts a `Filter` into a function that returns `Some` for passed values
@@ -7686,6 +7740,8 @@ const suspend$3 = /*#__PURE__*/ makePrimitive({
 		return (0, this[args])();
 	}
 });
+/** @internal */
+const fromOption$1 = /*#__PURE__*/ dual((args) => args.length >= 2 || isOption(args[0]), (option, onNone) => isNone(option) ? onNone ? failSync$1(onNone) : fail$7(new NoSuchElementError("Effect.fromOption: Option.none")) : succeed$4(option.value));
 /** @internal */
 const fromResult$1 = /*#__PURE__*/ match$5({
 	onFailure: fail$7,
@@ -11199,6 +11255,23 @@ const formatIsoOffset = (self) => {
 const formatIsoZoned = (self) => self.zone._tag === "Offset" ? formatIsoOffset(self) : `${formatIsoOffset(self)}[${self.zone.id}]`;
 globalThis.String;
 /**
+* Converts a string to uppercase.
+*
+* **Example** (Converting strings to uppercase)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("a", String.toUpperCase) // => "A"
+* String.toUpperCase("hello") // => "HELLO"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const toUpperCase = (self) => self.toUpperCase();
+/**
 * Converts a string to lowercase.
 *
 * **Example** (Converting strings to lowercase)
@@ -11215,6 +11288,57 @@ globalThis.String;
 * @since 2.0.0
 */
 const toLowerCase = (self) => self.toLowerCase();
+/**
+* Removes whitespace from both ends of a string.
+*
+* **Example** (Trimming whitespace)
+*
+* ```ts import.meta.vitest
+* import { String } from "effect"
+*
+* String.trim(" a ") // => "a"
+* String.trim("  hello world  ") // => "hello world"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const trim = (self) => self.trim();
+/**
+* Removes whitespace from the end of a string.
+*
+* **Example** (Trimming trailing whitespace)
+*
+* ```ts import.meta.vitest
+* import { String } from "effect"
+*
+* String.trimEnd(" a ") // => " a"
+* String.trimEnd("hello world  ") // => "hello world"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const trimEnd = (self) => self.trimEnd();
+/**
+* Extracts a section of a string and returns it as a new string.
+*
+* **Example** (Slicing strings)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("abcd", String.slice(1, 3)) // => "bc"
+* String.slice("hello world", 0, 5) // => "hello"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const slice = (a, b, c) => typeof a === "string" ? a.slice(b, c) : (self) => self.slice(a, b);
 /**
 * Checks whether a `string` is non-empty.
 *
@@ -11253,6 +11377,41 @@ const split = /*#__PURE__*/ dual(2, (self, separator) => {
 	const out = self.split(separator);
 	return isArrayNonEmpty$1(out) ? out : [self];
 });
+/**
+* Returns `true` if `searchString` appears as a substring of `self`, at one or more positions that are
+* greater than or equal to `position`; otherwise, returns `false`.
+*
+* **Example** (Checking for substrings)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("hello world", String.includes("world")) // => true
+* String.includes("hello world", "foo") // => false
+* ```
+*
+* @stability stable
+* @category predicates
+* @since 2.0.0
+*/
+const includes = (a, b, c) => typeof b === "string" ? a.includes(b, c) : (self) => self.includes(a, b);
+/**
+* Returns `true` if the string starts with the specified search string.
+*
+* **Example** (Checking string prefixes)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("hello world", String.startsWith("hello")) // => true
+* String.startsWith("hello world", "world") // => false
+* ```
+*
+* @stability stable
+* @category predicates
+* @since 2.0.0
+*/
+const startsWith = (a, b, c) => typeof b === "string" ? a.startsWith(b, c) : (self) => self.startsWith(a, b);
 /**
 * Matches a string against a pattern safely and returns `Option.some` with the match
 * array, or `Option.none` when the pattern does not match.
@@ -11295,6 +11454,57 @@ const match$3 = /*#__PURE__*/ dual(2, (self, regExp) => fromNullOr(self.match(re
 * @since 2.0.0
 */
 const matchAll = /*#__PURE__*/ dual(2, (self, regExp) => self.matchAll(regExp));
+/**
+* Pads the string from the end with a given fill string to a specified length.
+*
+* **Example** (Padding strings at the end)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("a", String.padEnd(5)) // => "a    "
+* String.padEnd("a", 5, "_") // => "a____"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const padEnd = (a, b, c) => typeof a === "string" ? a.padEnd(b, c) : (self) => self.padEnd(a, b);
+/**
+* Pads the string from the start with a given fill string to a specified length.
+*
+* **Example** (Padding strings at the start)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("a", String.padStart(5)) // => "    a"
+* String.padStart("a", 5, "_") // => "____a"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const padStart = (a, b, c) => typeof a === "string" ? a.padStart(b, c) : (self) => self.padStart(a, b);
+/**
+* Replaces all occurrences of a substring or pattern in a string.
+*
+* **Example** (Replacing all matches)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("ababb", String.replaceAll("b", "c")) // => "acacc"
+* String.replaceAll("ababb", /ba/g, "cc") // => "accbb"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const replaceAll = /*#__PURE__*/ dual(3, (self, searchValue, replaceValue) => self.replaceAll(searchValue, replaceValue));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/random.js
 /** @internal */
 const Random$1 = /*#__PURE__*/ Reference("effect/Random", { defaultValue: () => ({
@@ -12351,6 +12561,47 @@ const withFiber = withFiber$1;
 * @since 4.0.0
 */
 const fromResult = fromResult$1;
+/**
+* Converts an `Option` into an `Effect`.
+*
+* **When to use**
+*
+* Use when absence should become a typed `NoSuchElementError` in the effect error
+* channel.
+*
+* **Details**
+*
+* `Option.some` becomes a successful effect with the contained value, while
+* `Option.none` becomes a failed effect. By default the failure is a
+* `NoSuchElementError`, but you can provide an `onNone` callback to customize
+* the error value. For `Option.none`, `onNone` is evaluated on each execution,
+* not when the effect is constructed. It is never called for `Option.some`.
+* If `onNone` throws, the effect dies with the thrown value as a defect.
+*
+* **Example** (Converting an Option into an Effect)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option } from "effect"
+* const output: Array<unknown> = []
+*
+* const some = Option.some(42)
+* const none = Option.none()
+*
+* const effect1 = Effect.fromOption(some)
+* const effect2 = Effect.fromOption(none)
+* const effect3 = Effect.fromOption(none, () => new Error("missing"))
+*
+* void output.push(Effect.runSync(effect1))
+* void output.push(Effect.runSync(Effect.flip(effect2))._tag)
+* void output.push(Effect.runSync(Effect.flip(effect3)).message)
+* output // => [42, "NoSuchElementError", "missing"]
+* ```
+*
+* @stability stable
+* @category converting
+* @since 4.0.0
+*/
+const fromOption = fromOption$1;
 /**
 * Chains effects to produce new `Effect` instances, useful for combining
 * operations that depend on previous results.
@@ -26339,6 +26590,55 @@ function make$9(schema) {
 	return makeConstructorSync(toType(schema.ast));
 }
 /**
+* Creates a type guard that checks whether an input satisfies the schema's decoded
+* type side.
+*
+* **When to use**
+*
+* Use to build a type guard for checking the decoded side of a schema without
+* exposing issue details.
+*
+* **Details**
+*
+* The guard returns `true` on successful validation and `false` when validation
+* fails only with schema issues, without exposing issue details.
+*
+* **Gotchas**
+*
+* Only causes made entirely of schema issues are converted to `false`. Causes
+* that contain defects, interruptions, or asynchronous work at this synchronous
+* boundary throw an `Error` whose cause is the underlying `Cause`.
+*
+* @stability stable
+* @category guards
+* @since 3.10.0
+*/
+function is$1(schema) {
+	return _is(schema.ast);
+}
+function makeIs(ast) {
+	{
+		const parser = asExit(run(ast));
+		return (input) => {
+			const exit = parser(input, defaultParseOptions);
+			if (isSuccess(exit)) return true;
+			getSchemaIssueOrThrow(exit.cause, "Type guard adapter can only return false for schema issues");
+			return false;
+		};
+	}
+}
+/** @internal */
+function _is(ast) {
+	const typeAST = toType(ast);
+	let guard = (input) => {
+		guard = makeIs(typeAST);
+		return guard(input);
+	};
+	return (input) => {
+		return guard(input);
+	};
+}
+/**
 * Creates an effectful decoder for `unknown` input.
 *
 * **When to use**
@@ -27363,6 +27663,45 @@ var SchemaError = class extends (/*#__PURE__*/ TaggedError$1("SchemaError")) {
 		return `SchemaError(${this.message})`;
 	}
 };
+/**
+* Creates a type guard function that checks if a value conforms to a given
+* schema.
+*
+* **Details**
+*
+* This function returns a predicate that performs a type-safe check, narrowing
+* the type of the input value if the check passes. The predicate returns `false`
+* for schema mismatches.
+*
+* **Gotchas**
+*
+* Only causes made entirely of schema issues are converted to `false`. Causes
+* that contain defects, interruptions, or other non-schema reasons throw
+* instead.
+*
+* **Example** (Defining a basic type guard)
+*
+* ```ts import.meta.vitest
+* import { Schema } from "effect"
+*
+* const isString = Schema.is(Schema.String)
+*
+* isString("hello") // => true
+* isString(42) // => false
+*
+* // Type narrowing in action
+* const value: unknown = "hello"
+* if (isString(value)) {
+*   // value is now typed as string
+*   value.toUpperCase() // => "HELLO"
+* }
+* ```
+*
+* @stability stable
+* @category guards
+* @since 3.10.0
+*/
+const is = is$1;
 /**
 * Decodes an `unknown` input against a schema, returning a `Result` that
 * succeeds with the decoded value or fails with a {@link SchemaError} for schema
@@ -31991,7 +32330,7 @@ function addCommit(progress, commit) {
 */
 function finishBump(progress) {
 	const contributions = [...progress.contributions];
-	const largest = contributions.reduce((bump, contribution) => largerBump(bump, contribution.bump), "none");
+	const largest = reduce(contributions, "none", (bump, contribution) => largerBump(bump, contribution.bump));
 	return {
 		bump: largest === "none" ? "patch" : largest,
 		contributions
@@ -31999,7 +32338,7 @@ function finishBump(progress) {
 }
 /** Finds and removes the unmatched revert of the commit with this SHA, if there is one. */
 function takeRevertOf(progress, sha) {
-	for (const [target, revert] of progress.unmatchedReverts) if (sha.startsWith(target)) {
+	for (const [target, revert] of progress.unmatchedReverts) if (startsWith(sha, target)) {
 		progress.unmatchedReverts.delete(target);
 		return some(revert);
 	}
@@ -32012,10 +32351,10 @@ function takeRevertOf(progress, sha) {
 * output in memory too, however long the history.
 */
 function flatCopy(text) {
-	return [...text].join("");
+	return join$2(fromIterable$1(text), "");
 }
 function short(sha) {
-	return sha.slice(0, 7);
+	return slice(sha, 0, 7);
 }
 // src/core/version.ts
 /** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
@@ -32029,7 +32368,7 @@ function parsePlainVersion(value) {
 * other format are.
 */
 function promotedVersion(tag, prefix) {
-	return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : none$1();
+	return startsWith(tag, prefix) ? parsePlainVersion(slice(tag, prefix.length)) : none$1();
 }
 function tagFor(version, prefix) {
 	return `${prefix}${format(version)}`;
@@ -32072,10 +32411,7 @@ const RuleBump = Literals([
 const versionMessage = "must be a version such as `1.4.0` (quoted if YAML reads it as a number, like \"1.4\")";
 /** A plain MAJOR.MINOR.PATCH, decoded to a `SemVer`. */
 const PlainVersion = String$2.annotate({ message: versionMessage }).pipe(decodeTo(SemVer, transformEffect({
-	decode: (text, options) => {
-		const version = parsePlainVersion(text);
-		return isSome(version) ? succeed$1(version.value) : fail$3(new InvalidValue({ message: versionMessage }, text, options));
-	},
+	decode: (text, options) => mapError$2(fromOption(parsePlainVersion(text)), () => new InvalidValue({ message: versionMessage }, text, options)),
 	encode: (version) => succeed$1(format(version))
 })));
 /** The file's shape. Unknown settings are refused, to catch typos. */
@@ -32147,10 +32483,11 @@ const decodeConfiguration = decodeUnknownResult(YamlDocument.pipe(decodeTo(Unkno
 const formatIssue = makeFormatterStandardSchemaV1();
 /** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
 function describeIssue(issue) {
-	return formatIssue(issue).issues.map((problem) => {
-		const path = (problem.path ?? []).map(String).join(".");
+	const lines = map$6(formatIssue(issue).issues, (problem) => {
+		const path = join$2(map$6(problem.path ?? [], globalThis.String), ".");
 		return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
-	}).join("\n");
+	});
+	return join$2(lines, "\n");
 }
 /** Parses and checks the configuration file. `source` names it in error messages. */
 function parseConfiguration(text, source) {
@@ -32176,7 +32513,7 @@ const loadConfiguration = fn("loadConfiguration")(function* (workspace, path) {
 * An action's input, as the runner passes it: the `INPUT_<NAME>`
 * environment variable, trimmed, or "" if it isn't set.
 */
-const input = (name) => String$1(`INPUT_${name.replaceAll(" ", "_").toUpperCase()}`).pipe(withDefault(""), map((value) => value.trim()));
+const input = (name) => String$1(`INPUT_${toUpperCase(replaceAll(name, " ", "_"))}`).pipe(withDefault(""), map(trim));
 /** Where the repository is checked out. */
 const workspace = String$1("GITHUB_WORKSPACE");
 /** What the runner says about the workflow run. */
@@ -32190,7 +32527,7 @@ const workflowRun = all({
 var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
 /** Escapes a message for a workflow command such as `::notice::`. */
 function escapeCommandMessage(message) {
-	return message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
 }
 /** What `Runner.layerTest` recorded. */
 var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
@@ -32208,7 +32545,7 @@ var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
 * which is fine: the delimiter only has to differ from the value, and
 * `output` refuses a value that contains it.
 */
-const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${parts.map((part) => part.toString(16).padStart(8, "0")).join("")}`);
+const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${join$2(map$6(parts, (part) => padStart(part.toString(16), 8, "0")), "")}`);
 /** What an action tells the GitHub Actions runner. */
 var Runner = class Runner extends Service()("narazu/Runner") {
 	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
@@ -32218,8 +32555,8 @@ var Runner = class Runner extends Service()("narazu/Runner") {
 		const output = fn("Runner.output")(function* (name, value) {
 			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
 			const delimiter = yield* outputDelimiter;
-			if (value.includes(delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
-			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${String(cause)}` })));
+			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
+			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
 		});
 		return Runner.of({
 			output,
@@ -32269,7 +32606,7 @@ var Git = class Git extends Service()("narazu/Git") {
 		const directory = yield* workspace;
 		/** `git`'s standard output, as it arrives. Fails if `git` exits with an error. */
 		const output = (gitArguments) => {
-			const command = `git ${gitArguments.join(" ")}`;
+			const command = `git ${join$2(gitArguments, " ")}`;
 			const failure = (cause) => new GitError({ message: `\`${command}\` couldn't run: ${globalThis.String(cause)}` });
 			return gen(function* () {
 				const handle = yield* spawner.spawn(make$13("git", gitArguments, { cwd: directory }));
@@ -32277,18 +32614,18 @@ var Git = class Git extends Service()("narazu/Git") {
 				const checkExitCode = gen(function* () {
 					const exitCode = yield* handle.exitCode;
 					if (Number(exitCode) !== 0) {
-						const message = (yield* join$1(errorOutput)).trim();
+						const message = trim(yield* join$1(errorOutput));
 						return yield* new GitError({ message: `\`${command}\` failed with exit code ${exitCode}: ${message}` });
 					}
 				});
 				return handle.stdout.pipe(decodeText(), concat(fromEffectDrain(checkExitCode)));
-			}).pipe(unwrap$3, mapError((cause) => cause instanceof GitError ? cause : failure(cause)));
+			}).pipe(unwrap$3, mapError((cause) => is(GitError)(cause) ? cause : failure(cause)));
 		};
 		const text = (gitArguments) => mkString(output(gitArguments));
 		const lines = (gitArguments) => map$3(text(gitArguments), (all) => filter(split(all, "\n"), isNonEmpty$1));
 		return Git.of({
-			isShallow: map$3(text(["rev-parse", "--is-shallow-repository"]), (all) => all.trim() === "true"),
-			head: map$3(text(["rev-parse", "HEAD"]), (all) => all.trim()),
+			isShallow: map$3(text(["rev-parse", "--is-shallow-repository"]), (all) => trim(all) === "true"),
+			head: map$3(text(["rev-parse", "HEAD"]), trim),
 			tags: lines(["tag", "--list"]),
 			tagsMergedInto: (sha) => lines([
 				"tag",
@@ -32330,24 +32667,24 @@ function parseLogRecord(record) {
 	const [sha, lines] = unprepend(split(record, "\n"));
 	return {
 		sha,
-		message: lines.join("\n").trimEnd()
+		message: trimEnd(join$2(lines, "\n"))
 	};
 }
 // src/origin.ts
 var OriginError = class extends TaggedError()("OriginError", { message: String$2 }) {};
-const quoted = (origins) => origins.map((origin) => `\`${origin.name}\``).join(", ");
+const quoted = (origins) => join$2(map$6(origins, (origin) => `\`${origin.name}\``), ", ");
 /**
 * The origin whose branch or pattern matches the branch, if one does. A
 * branch that matches none isn't an error: it just has no origin.
 */
 function matchOrigin(origins, branch) {
-	const matches = origins.filter((origin) => match(make(origin.branch, { dot: true }), branch));
+	const matches = filter(origins, (origin) => match(make(origin.branch, { dot: true }), branch));
 	if (matches.length > 1) return fail$8(new OriginError({ message: `The branch \`${branch}\` matches more than one origin (${quoted(matches)}). A branch belongs to one origin at most.` }));
 	return succeed$5(get$2(matches, 0));
 }
 /** The origin with the given name, as an `origin` input names it. */
 function originByName(origins, name) {
-	return fromOption(findFirst(origins, (origin) => origin.name === name), () => {
+	return fromOption$2(findFirst(origins, (origin) => origin.name === name), () => {
 		return new OriginError({ message: `There's no origin called \`${name}\`. ${origins.length === 0 ? "No origins are configured." : `The origins are ${quoted(origins)}.`}` });
 	});
 }
@@ -32357,7 +32694,7 @@ function originByName(origins, name) {
 */
 function branchOf(reference, pullRequestHead) {
 	if (pullRequestHead !== "") return some(pullRequestHead);
-	return reference.startsWith("refs/heads/") ? some(reference.slice(11)) : none$1();
+	return startsWith(reference, "refs/heads/") ? some(slice(reference, 11)) : none$1();
 }
 // src/actions/version.ts
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String$2 }) {};
@@ -32380,7 +32717,7 @@ const version = fn("version")(function* () {
 		tag,
 		version
 	}))));
-	const onHead = highestVersion(promotedTags(yield* git.tagsPointingAt(head)).map((tag) => tag.version));
+	const onHead = highestVersion(map$6(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version));
 	if (isSome(onHead)) return yield* report({
 		version: format(onHead.value),
 		tag: tagFor(onHead.value, settings.tagPrefix),
@@ -32391,12 +32728,12 @@ const version = fn("version")(function* () {
 	});
 	const allPromoted = promotedTags(yield* git.tags);
 	const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-	const nearestTag = highestVersion(ancestors.map((tag) => tag.version)).pipe(flatMap$4((nearest) => findFirst(ancestors, (tag) => tag.version === nearest)), map$8((nearest) => nearest.tag));
+	const nearestTag = highestVersion(map$6(ancestors, (tag) => tag.version)).pipe(flatMap$4((nearest) => findFirst(ancestors, (tag) => tag.version === nearest)), map$8((nearest) => nearest.tag));
 	const { bump, contributions } = finishBump(yield* runFold(git.commits(nearestTag, head), () => startBump(settings.bumpRules), addCommit));
-	const base = baseVersion(allPromoted.map((tag) => tag.version), settings.initialVersion);
+	const base = baseVersion(map$6(allPromoted, (tag) => tag.version), settings.initialVersion);
 	const projected = applyBump(base, bump);
 	yield* runner.info(`${contributions.length} commit(s) since ${getOrElse(nearestTag, () => "the start of history")}:`);
-	for (const contribution of contributions) yield* runner.info(`  ${contribution.sha.slice(0, 7)} ${contribution.bump.padEnd(5)} (${contribution.reason})`);
+	for (const contribution of contributions) yield* runner.info(`  ${slice(contribution.sha, 0, 7)} ${padEnd(contribution.bump, 5)} (${contribution.reason})`);
 	return yield* report({
 		version: format(projected),
 		tag: tagFor(projected, settings.tagPrefix),
@@ -32431,7 +32768,7 @@ const report = fnUntraced(function* (result) {
 	yield* runner.output("bump", result.bump);
 	yield* runner.output("base-version", orEmpty(result.baseVersion));
 	yield* runner.output("origin", orEmpty(result.origin));
-	yield* runner.output("promoted", String(result.promoted));
+	yield* runner.output("promoted", globalThis.String(result.promoted));
 	yield* runner.info(result.promoted ? `This commit is already promoted, as ${result.version}.` : `Projected version: ${result.version} (${result.bump} on ${orEmpty(result.baseVersion)}).`);
 	return result;
 });

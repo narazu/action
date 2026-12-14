@@ -1,6 +1,5 @@
-import { randomBytes } from "node:crypto";
 import { it as effectIt } from "@effect/vitest";
-import { Schema } from "effect";
+import { Array, Schema, String } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   addCommit,
@@ -13,11 +12,25 @@ import {
 } from "../src/core/bump.ts";
 import type { Commit } from "../src/core/commits.ts";
 
-const sha = () => randomBytes(20).toString("hex");
+let commitCount = 0;
+/**
+ * A new SHA each time: the count in hex, lowest digit first, so even the
+ * first 7 characters (an abbreviated SHA) differ.
+ */
+const sha = () => {
+  commitCount += 1;
+  return String.padEnd(
+    Array.join(Array.reverse(String.split(commitCount.toString(16), "")), ""),
+    40,
+    "0",
+  );
+};
 const commit = (message: string): Commit => ({ sha: sha(), message });
 // As `git revert` writes it: the reverted subject, quoted, then the SHA.
 const revertOf = (target: Commit): Commit =>
-  commit(`Revert "${target.message.split("\n")[0]}"\n\nThis reverts commit ${target.sha}.`);
+  commit(
+    `Revert "${Array.headNonEmpty(String.split(target.message, "\n"))}"\n\nThis reverts commit ${target.sha}.`,
+  );
 /** Newest first, as `git log` lists them: pass commits oldest first, as they were made. */
 const bumpOf = (oldestFirst: Commit[], rules: BumpRules = DEFAULT_BUMP_RULES) =>
   releaseBump([...oldestFirst].reverse(), rules).bump;
@@ -33,7 +46,7 @@ describe("releaseBump", () => {
     ["commits with no type are a patch", ["Update the README"], "patch"],
     ["no commits at all is a patch", [], "patch"],
   ])("%s", (_, messages, expected) => {
-    expect(bumpOf(messages.map(commit))).toBe(expected);
+    expect(bumpOf(Array.map(messages, commit))).toBe(expected);
   });
 
   describe("bump rules", () => {
@@ -95,14 +108,17 @@ describe("releaseBump", () => {
 
     it("matches an abbreviated SHA", () => {
       const feat = commit("feat: a");
-      const revert = commit(`Revert\n\nThis reverts commit ${feat.sha.slice(0, 7)}.`);
+      const revert = commit(`Revert\n\nThis reverts commit ${String.slice(feat.sha, 0, 7)}.`);
       expect(bumpOf([commit("fix: b"), feat, revert])).toBe("patch");
     });
 
     it("cancels only the newest commit an abbreviated SHA matches", () => {
       const older = commit("feat: a");
-      const newer = { ...commit("feat: b"), sha: older.sha.slice(0, 7) + sha().slice(7) };
-      const revert = commit(`Revert\n\nThis reverts commit ${older.sha.slice(0, 7)}.`);
+      const newer = {
+        ...commit("feat: b"),
+        sha: String.slice(older.sha, 0, 7) + String.slice(sha(), 7),
+      };
+      const revert = commit(`Revert\n\nThis reverts commit ${String.slice(older.sha, 0, 7)}.`);
       expect(bumpOf([older, newer, revert])).toBe("minor");
     });
 
@@ -110,20 +126,22 @@ describe("releaseBump", () => {
       const feat = commit("feat: a");
       const revert = revertOf(feat);
       const { contributions } = releaseBump([revert, feat], DEFAULT_BUMP_RULES);
-      expect(contributions.map((contribution) => [contribution.bump, contribution.reason])).toEqual(
-        [
-          ["none", `reverts ${feat.sha.slice(0, 7)} in this release`],
-          ["none", `reverted by ${revert.sha.slice(0, 7)}`],
-        ],
-      );
+      expect(
+        Array.map(contributions, (contribution) => [contribution.bump, contribution.reason]),
+      ).toEqual([
+        ["none", `reverts ${String.slice(feat.sha, 0, 7)} in this release`],
+        ["none", `reverted by ${String.slice(revert.sha, 0, 7)}`],
+      ]);
     });
   });
 
   it("says why each kind of commit bumps what it does", () => {
     const messages = ["feat!: a", "Update the README", "fix: b", "docs: c"];
-    const commits = messages.map(commit);
+    const commits = Array.map(messages, commit);
     const { contributions } = releaseBump([...commits].reverse(), DEFAULT_BUMP_RULES);
-    expect(contributions.map((contribution) => [contribution.bump, contribution.reason])).toEqual([
+    expect(
+      Array.map(contributions, (contribution) => [contribution.bump, contribution.reason]),
+    ).toEqual([
       ["none", "type docs"],
       ["patch", "type fix"],
       ["none", "no type"],
@@ -140,16 +158,16 @@ describe("releaseBump", () => {
         {
           sha: revert.sha,
           bump: "patch",
-          reason: `reverts ${target.sha.slice(0, 7)}, already promoted`,
+          reason: `reverts ${String.slice(target.sha, 0, 7)}, already promoted`,
         },
       ]);
       expect(finishBump(addCommit(progress, target)).contributions).toEqual([
         {
           sha: revert.sha,
           bump: "none",
-          reason: `reverts ${target.sha.slice(0, 7)} in this release`,
+          reason: `reverts ${String.slice(target.sha, 0, 7)} in this release`,
         },
-        { sha: target.sha, bump: "none", reason: `reverted by ${revert.sha.slice(0, 7)}` },
+        { sha: target.sha, bump: "none", reason: `reverted by ${String.slice(revert.sha, 0, 7)}` },
       ]);
     });
   });
@@ -170,8 +188,8 @@ describe("releaseBump", () => {
 
     effectIt.prop("is the same whatever order the commits are in", [Messages], ([messages]) => {
       const shuffled = [...messages].sort((first, second) => first.key - second.key);
-      expect(bumpOf(shuffled.map((entry) => commit(entry.message)))).toBe(
-        bumpOf(messages.map((entry) => commit(entry.message))),
+      expect(bumpOf(Array.map(shuffled, (entry) => commit(entry.message)))).toBe(
+        bumpOf(Array.map(messages, (entry) => commit(entry.message))),
       );
     });
 
@@ -179,7 +197,7 @@ describe("releaseBump", () => {
       "is unchanged by adding a commit and then its revert",
       [Messages, Message],
       ([messages, extra]) => {
-        const commits = messages.map((entry) => commit(entry.message));
+        const commits = Array.map(messages, (entry) => commit(entry.message));
         const added = commit(extra);
         expect(bumpOf([...commits, added, revertOf(added)])).toBe(bumpOf(commits));
       },

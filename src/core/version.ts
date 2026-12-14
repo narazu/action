@@ -1,4 +1,4 @@
-import { Option, Result, SemVer } from "effect";
+import { Option, Result, SemVer, String } from "effect";
 import type { Bump } from "./bump.ts";
 
 /** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
@@ -15,7 +15,9 @@ export function parsePlainVersion(value: string): Option.Option<SemVer.SemVer> {
  * other format are.
  */
 export function promotedVersion(tag: string, prefix: string): Option.Option<SemVer.SemVer> {
-  return tag.startsWith(prefix) ? parsePlainVersion(tag.slice(prefix.length)) : Option.none();
+  return String.startsWith(tag, prefix)
+    ? parsePlainVersion(String.slice(tag, prefix.length))
+    : Option.none();
 }
 
 export function tagFor(version: SemVer.SemVer, prefix: string): string {

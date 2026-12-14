@@ -1,4 +1,4 @@
-import { Array, Glob, Option, Result, Schema } from "effect";
+import { Array, Glob, Option, Result, Schema, String } from "effect";
 import type { Origin } from "./configuration.ts";
 
 export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
@@ -6,7 +6,10 @@ export class OriginError extends Schema.TaggedError<OriginError>()("OriginError"
 }) {}
 
 const quoted = (origins: readonly Origin[]) =>
-  origins.map((origin) => `\`${origin.name}\``).join(", ");
+  Array.join(
+    Array.map(origins, (origin) => `\`${origin.name}\``),
+    ", ",
+  );
 
 /**
  * The origin whose branch or pattern matches the branch, if one does. A
@@ -16,7 +19,7 @@ export function matchOrigin(
   origins: readonly Origin[],
   branch: string,
 ): Result.Result<Option.Option<Origin>, OriginError> {
-  const matches = origins.filter((origin) =>
+  const matches = Array.filter(origins, (origin) =>
     Glob.match(Glob.make(origin.branch, { dot: true }), branch),
   );
   if (matches.length > 1) {
@@ -50,7 +53,7 @@ export function originByName(
  */
 export function branchOf(reference: string, pullRequestHead: string): Option.Option<string> {
   if (pullRequestHead !== "") return Option.some(pullRequestHead);
-  return reference.startsWith("refs/heads/")
-    ? Option.some(reference.slice("refs/heads/".length))
+  return String.startsWith(reference, "refs/heads/")
+    ? Option.some(String.slice(reference, "refs/heads/".length))
     : Option.none();
 }

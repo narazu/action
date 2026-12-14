@@ -41,7 +41,7 @@ Narazu is written in TypeScript with [Effect](https://effect.website), and needs
 
 ```sh
 pnpm install
-pnpm check   # typecheck, lint, check formatting and test
+pnpm check   # typecheck, lint (with Effect's rules), check formatting and test
 pnpm format  # format everything with Oxfmt
 pnpm build   # bundle the actions into dist/ with tsdown
 pnpm test:mutation  # check that the tests catch bugs, with Stryker (a few minutes)
@@ -51,6 +51,8 @@ pnpm test:mutation  # check that the tests catch bugs, with Stryker (a few minut
 - `src/git.ts`, `src/runner.ts` and `src/configuration.ts` reach outside: Git, the GitHub Actions runner and the configuration file. `Git` and `Runner` are Effect services.
 - `src/actions/` holds each action, as an Effect program that uses those services. `src/entries/` provides their live layers and runs it.
 - Each action has a folder with its `action.yaml`, which runs its bundle from `dist/`. `dist/` is committed, because GitHub runs actions straight from the repository: rebuild it with every change, and CI checks that you did.
+
+`pnpm lint` runs Oxlint through `effect-tsgo`, which adds Effect's rules. `@effect/tsgo` supports exact versions of `oxlint` and `oxlint-tsgolint`, so the three are pinned: to upgrade Oxlint, upgrade all three to versions its README lists together.
 
 [TESTING.md](TESTING.md) describes the tests.
 

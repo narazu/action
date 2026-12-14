@@ -8,10 +8,12 @@ import {
   FileSystem,
   Layer,
   Option,
+  pipe,
   Predicate,
   Random,
   Ref,
   Schema,
+  String,
 } from "effect";
 
 /**
@@ -20,9 +22,9 @@ import {
  */
 export const input = (name: string) =>
   // Stryker disable next-line StringLiteral: no input's name has a space
-  Config.String(`INPUT_${name.replaceAll(" ", "_").toUpperCase()}`).pipe(
+  Config.String(`INPUT_${String.toUpperCase(String.replaceAll(name, " ", "_"))}`).pipe(
     Config.withDefault(""),
-    Config.map((value) => value.trim()),
+    Config.map(String.trim),
   );
 
 /** Where the repository is checked out. */
@@ -43,7 +45,12 @@ export class RunnerError extends Schema.TaggedError<RunnerError>()("RunnerError"
 
 /** Escapes a message for a workflow command such as `::notice::`. */
 export function escapeCommandMessage(message: string): string {
-  return message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+  return pipe(
+    message,
+    String.replaceAll("%", "%25"),
+    String.replaceAll("\r", "%0D"),
+    String.replaceAll("\n", "%0A"),
+  );
 }
 
 export interface RecordedRun {
@@ -72,7 +79,11 @@ export class RunnerRecord extends Context.Service<RunnerRecord, Ref.Ref<Recorded
  */
 export const outputDelimiter = Effect.map(
   Effect.all(Array.makeBy(4, () => Random.nextIntBetween(0, 0xffff_ffff))),
-  (parts) => `ghadelimiter_${parts.map((part) => part.toString(16).padStart(8, "0")).join("")}`,
+  (parts) =>
+    `ghadelimiter_${Array.join(
+      Array.map(parts, (part) => String.padStart(part.toString(16), 8, "0")),
+      "",
+    )}`,
 );
 
 /** What an action tells the GitHub Actions runner. */
@@ -104,7 +115,7 @@ export class Runner extends Context.Service<
         }
         // The multiline form, so a value can hold any character but the delimiter.
         const delimiter = yield* outputDelimiter;
-        if (value.includes(delimiter)) {
+        if (String.includes(value, delimiter)) {
           return yield* new RunnerError({
             message: `The value of the output ${name} contains its delimiter, so it can't be set.`,
           });
@@ -116,7 +127,9 @@ export class Runner extends Context.Service<
           .pipe(
             Effect.mapError(
               (cause) =>
-                new RunnerError({ message: `Couldn't set the output ${name}: ${String(cause)}` }),
+                new RunnerError({
+                  message: `Couldn't set the output ${name}: ${globalThis.String(cause)}`,
+                }),
             ),
           );
       });

@@ -1,9 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Effect, Option, Result, SemVer } from "effect";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { Array, Effect, FileSystem, Option, Path, Result, SemVer } from "effect";
 import {
   ConfigurationError,
   DEFAULT_CONFIGURATION,
@@ -78,10 +75,13 @@ initial-version: 1.4.0
 
   it("reports every problem, not just the first", () => {
     expect(problem("origins:\n  main: {}\ntag-prefix: 1").message).toBe(
-      [
-        "narazu.yaml: `origins.main.branch` must be a branch name or pattern, such as `main` or `hotfix/*`",
-        '`tag-prefix` must be a string, such as `v` or `""`',
-      ].join("\n"),
+      Array.join(
+        [
+          "narazu.yaml: `origins.main.branch` must be a branch name or pattern, such as `main` or `hotfix/*`",
+          '`tag-prefix` must be a string, such as `v` or `""`',
+        ],
+        "\n",
+      ),
     );
   });
 
@@ -137,52 +137,68 @@ initial-version: 1.4.0
 });
 
 describe("loadConfiguration", () => {
-  const withWorkspace = <A, E, R>(use: (workspace: string) => Effect.Effect<A, E, R>) =>
-    Effect.acquireUseRelease(
-      Effect.sync(() => mkdtempSync(join(tmpdir(), "narazu-configuration-"))),
-      use,
-      (workspace) => Effect.sync(() => rmSync(workspace, { recursive: true, force: true })),
-    );
+  /**
+   * Runs `use` with an empty workspace folder, removed afterwards, and the
+   * file system to fill it with.
+   */
+  const withWorkspace = <A, E>(
+    use: (
+      workspace: string,
+      fileSystem: FileSystem.FileSystem,
+      path: Path.Path,
+    ) => Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>,
+  ) =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const workspace = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "narazu-configuration-",
+      });
+      return yield* use(workspace, fileSystem, path);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
   it.effect("is none when there's no file", () =>
     withWorkspace((workspace) =>
       Effect.gen(function* () {
         assert.isTrue(Option.isNone(yield* loadConfiguration(workspace, ".github/narazu.yaml")));
       }),
-    ).pipe(Effect.provide(NodeServices.layer)),
+    ),
   );
 
   it.effect("reads the file relative to the workspace", () =>
-    withWorkspace((workspace) =>
+    withWorkspace((workspace, fileSystem, path) =>
       Effect.gen(function* () {
-        mkdirSync(join(workspace, ".github"));
-        writeFileSync(join(workspace, ".github/narazu.yaml"), "tag-prefix: release-\n");
+        yield* fileSystem.makeDirectory(path.join(workspace, ".github"));
+        yield* fileSystem.writeFileString(
+          path.join(workspace, ".github/narazu.yaml"),
+          "tag-prefix: release-\n",
+        );
         const configuration = yield* loadConfiguration(workspace, ".github/narazu.yaml");
         expect(Option.map(configuration, (loaded) => loaded.tagPrefix)).toEqual(
           Option.some("release-"),
         );
       }),
-    ).pipe(Effect.provide(NodeServices.layer)),
+    ),
   );
 
   it.effect("fails with a ConfigurationError for an invalid file", () =>
-    withWorkspace((workspace) =>
+    withWorkspace((workspace, fileSystem, path) =>
       Effect.gen(function* () {
-        writeFileSync(join(workspace, "narazu.yaml"), "tag_prefix: v\n");
+        yield* fileSystem.writeFileString(path.join(workspace, "narazu.yaml"), "tag_prefix: v\n");
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
         expect(error.message).toMatch(/^narazu\.yaml: `tag_prefix` isn't a setting/);
       }),
-    ).pipe(Effect.provide(NodeServices.layer)),
+    ),
   );
 
   it.effect("fails with a ConfigurationError when the file can't be read", () =>
-    withWorkspace((workspace) =>
+    withWorkspace((workspace, fileSystem, path) =>
       Effect.gen(function* () {
-        mkdirSync(join(workspace, "narazu.yaml"));
+        yield* fileSystem.makeDirectory(path.join(workspace, "narazu.yaml"));
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
         expect(error._tag).toBe("ConfigurationError");
         expect(error.message).toMatch(/^narazu\.yaml: couldn't be read \(/);
       }),
-    ).pipe(Effect.provide(NodeServices.layer)),
+    ),
   );
 });

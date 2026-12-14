@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Schema, SemVer, Stream } from "effect";
+import { Array, Effect, Option, Schema, SemVer, Stream, String } from "effect";
 import {
   type Configuration,
   DEFAULT_CONFIGURATION,
@@ -72,7 +72,7 @@ export const version = Effect.fn("version")(function* () {
     );
 
   const onHead = highestVersion(
-    promotedTags(yield* git.tagsPointingAt(head)).map((tag) => tag.version),
+    Array.map(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version),
   );
   if (Option.isSome(onHead)) {
     return yield* report({
@@ -87,7 +87,7 @@ export const version = Effect.fn("version")(function* () {
 
   const allPromoted = promotedTags(yield* git.tags);
   const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-  const nearestTag = highestVersion(ancestors.map((tag) => tag.version)).pipe(
+  const nearestTag = highestVersion(Array.map(ancestors, (tag) => tag.version)).pipe(
     Option.flatMap((nearest) => Array.findFirst(ancestors, (tag) => tag.version === nearest)),
     Option.map((nearest) => nearest.tag),
   );
@@ -99,7 +99,7 @@ export const version = Effect.fn("version")(function* () {
   );
   const { bump, contributions } = finishBump(progress);
   const base = baseVersion(
-    allPromoted.map((tag) => tag.version),
+    Array.map(allPromoted, (tag) => tag.version),
     settings.initialVersion,
   );
   const projected = applyBump(base, bump);
@@ -109,7 +109,7 @@ export const version = Effect.fn("version")(function* () {
   );
   for (const contribution of contributions) {
     yield* runner.info(
-      `  ${contribution.sha.slice(0, 7)} ${contribution.bump.padEnd(5)} (${contribution.reason})`,
+      `  ${String.slice(contribution.sha, 0, 7)} ${String.padEnd(contribution.bump, 5)} (${contribution.reason})`,
     );
   }
 
@@ -160,7 +160,7 @@ const report = Effect.fnUntraced(function* (result: VersionResult) {
   yield* runner.output("bump", result.bump);
   yield* runner.output("base-version", orEmpty(result.baseVersion));
   yield* runner.output("origin", orEmpty(result.origin));
-  yield* runner.output("promoted", String(result.promoted));
+  yield* runner.output("promoted", globalThis.String(result.promoted));
   yield* runner.info(
     result.promoted
       ? `This commit is already promoted, as ${result.version}.`

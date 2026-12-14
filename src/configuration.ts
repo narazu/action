@@ -1,4 +1,5 @@
 import {
+  Array,
   Effect,
   FileSystem,
   Option,
@@ -48,12 +49,11 @@ const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
   Schema.decodeTo(
     Schema.SemVer,
     SchemaTransformation.transformEffect({
-      decode: (text, options) => {
-        const version = parsePlainVersion(text);
-        return Option.isSome(version)
-          ? Effect.succeed(version.value)
-          : Effect.fail(new SchemaIssue.InvalidValue({ message: versionMessage }, text, options));
-      },
+      decode: (text, options) =>
+        Effect.mapError(
+          Effect.fromOption(parsePlainVersion(text)),
+          () => new SchemaIssue.InvalidValue({ message: versionMessage }, text, options),
+        ),
       // Stryker disable next-line ArrowFunction: Narazu never encodes a configuration
       encode: (version) => Effect.succeed(SemVer.format(version)),
     }),
@@ -178,13 +178,12 @@ const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
 function describeIssue(issue: SchemaIssue.Issue): string {
-  return formatIssue(issue)
-    .issues.map((problem) => {
-      // Stryker disable next-line ArrayDeclaration: every problem has a path, if only an empty one
-      const path = (problem.path ?? []).map(String).join(".");
-      return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
-    })
-    .join("\n");
+  const lines = Array.map(formatIssue(issue).issues, (problem) => {
+    // Stryker disable next-line ArrayDeclaration: every problem has a path, if only an empty one
+    const path = Array.join(Array.map(problem.path ?? [], globalThis.String), ".");
+    return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
+  });
+  return Array.join(lines, "\n");
 }
 
 /** Parses and checks the configuration file. `source` names it in error messages. */

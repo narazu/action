@@ -1,4 +1,4 @@
-import { Option, SemVer } from "effect";
+import { Array, Option, SemVer } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   applyBump,
@@ -51,7 +51,7 @@ describe("tagFor", () => {
 
 describe("highestVersion", () => {
   it("orders by SemVer precedence, not as text", () => {
-    expect(formatted(highestVersion(["1.9.0", "1.10.0", "1.2.0"].map(version)))).toEqual(
+    expect(formatted(highestVersion(Array.map(["1.9.0", "1.10.0", "1.2.0"], version)))).toEqual(
       Option.some("1.10.0"),
     );
   });
@@ -63,7 +63,7 @@ describe("highestVersion", () => {
 
 describe("baseVersion", () => {
   it("is the highest promoted version", () => {
-    expect(SemVer.format(baseVersion(["1.2.0", "1.2.1"].map(version), Option.none()))).toBe(
+    expect(SemVer.format(baseVersion(Array.map(["1.2.0", "1.2.1"], version), Option.none()))).toBe(
       "1.2.1",
     );
   });
@@ -77,15 +77,15 @@ describe("baseVersion", () => {
   });
 
   it("is the initial version when it's higher than what's promoted", () => {
-    expect(SemVer.format(baseVersion(["0.3.0"].map(version), Option.some(version("1.4.0"))))).toBe(
-      "1.4.0",
-    );
+    expect(
+      SemVer.format(baseVersion(Array.map(["0.3.0"], version), Option.some(version("1.4.0")))),
+    ).toBe("1.4.0");
   });
 
   it("ignores the initial version once something higher is promoted", () => {
-    expect(SemVer.format(baseVersion(["1.5.0"].map(version), Option.some(version("1.4.0"))))).toBe(
-      "1.5.0",
-    );
+    expect(
+      SemVer.format(baseVersion(Array.map(["1.5.0"], version), Option.some(version("1.4.0")))),
+    ).toBe("1.5.0");
   });
 });
 

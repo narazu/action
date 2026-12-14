@@ -1,4 +1,4 @@
-import { Option, Record, String } from "effect";
+import { Array, Option, Record, String } from "effect";
 import { type Commit, parseCommit } from "./commits.ts";
 
 export type Bump = "major" | "minor" | "patch";
@@ -108,9 +108,8 @@ export function addCommit(progress: BumpInProgress, commit: Commit): BumpInProgr
  */
 export function finishBump(progress: BumpInProgress): ReleaseBump {
   const contributions = [...progress.contributions];
-  const largest = contributions.reduce<RuleBump>(
-    (bump, contribution) => largerBump(bump, contribution.bump),
-    "none",
+  const largest = Array.reduce(contributions, "none" as RuleBump, (bump, contribution) =>
+    largerBump(bump, contribution.bump),
   );
   return { bump: largest === "none" ? "patch" : largest, contributions };
 }
@@ -125,7 +124,7 @@ export function releaseBump(commits: Iterable<Commit>, rules: BumpRules): Releas
 /** Finds and removes the unmatched revert of the commit with this SHA, if there is one. */
 function takeRevertOf(progress: BumpInProgress, sha: string) {
   for (const [target, revert] of progress.unmatchedReverts) {
-    if (sha.startsWith(target)) {
+    if (String.startsWith(sha, target)) {
       progress.unmatchedReverts.delete(target);
       return Option.some(revert);
     }
@@ -140,9 +139,9 @@ function takeRevertOf(progress: BumpInProgress, sha: string) {
  * output in memory too, however long the history.
  */
 function flatCopy(text: string): string {
-  return [...text].join("");
+  return Array.join(Array.fromIterable(text), "");
 }
 
 function short(sha: string): string {
-  return sha.slice(0, 7);
+  return String.slice(sha, 0, 7);
 }

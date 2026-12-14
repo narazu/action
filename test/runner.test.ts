@@ -1,9 +1,17 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Console, Effect, Exit, Layer, Random, Ref, Schema } from "effect";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  ConfigProvider,
+  Console,
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  Path,
+  Random,
+  Ref,
+  Schema,
+} from "effect";
 import {
   escapeCommandMessage,
   outputDelimiter,
@@ -15,23 +23,21 @@ import {
 
 /** Runs with the live runner, writing outputs to a temporary GITHUB_OUTPUT file, and returns the file's text. */
 const withOutputFile = <A, E>(use: Effect.Effect<A, E, Runner>) =>
-  Effect.acquireUseRelease(
-    Effect.sync(() => mkdtempSync(join(tmpdir(), "narazu-runner-"))),
-    (directory) => {
-      const outputFile = join(directory, "output");
-      writeFileSync(outputFile, "");
-      const live = Runner.layer.pipe(
-        Layer.provide(NodeServices.layer),
-        Layer.provide(
-          ConfigProvider.layer(ConfigProvider.fromEnv({ env: { GITHUB_OUTPUT: outputFile } })),
-        ),
-      );
-      return use.pipe(
-        Effect.provide(live),
-        Effect.map(() => readFileSync(outputFile, "utf8")),
-      );
-    },
-    (directory) => Effect.sync(() => rmSync(directory, { recursive: true, force: true })),
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "narazu-runner-" });
+    const outputFile = path.join(directory, "output");
+    yield* fileSystem.writeFileString(outputFile, "");
+    yield* use.pipe(Effect.provide(runnerWith({ GITHUB_OUTPUT: outputFile })));
+    return yield* fileSystem.readFileString(outputFile);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+/** The live runner, with the given environment. */
+const runnerWith = (environment: Record<string, string>) =>
+  Runner.layer.pipe(
+    Layer.provide(NodeServices.layer),
+    Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: environment }))),
   );
 
 // Each run with this seed draws the same delimiters, in the same order.
@@ -94,20 +100,17 @@ describe("Runner.layer", () => {
 
   it.effect("fails when the output can't be written", () =>
     Effect.gen(function* () {
-      const runner = yield* Runner;
-      const error = yield* Effect.flip(runner.output("version", "1.2.1"));
+      const fileSystem = yield* FileSystem.FileSystem;
+      // A folder, which can't be written to as a file.
+      const folder = yield* fileSystem.makeTempDirectoryScoped({ prefix: "narazu-runner-" });
+      const error = yield* Effect.flip(
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+          return yield* runner.output("version", "1.2.1");
+        }).pipe(Effect.provide(runnerWith({ GITHUB_OUTPUT: folder }))),
+      );
       expect(error.message).toMatch(/^Couldn't set the output version: /);
-    }).pipe(
-      Effect.provide(
-        Runner.layer.pipe(
-          Layer.provide(NodeServices.layer),
-          // A folder, which can't be written to as a file.
-          Layer.provide(
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: { GITHUB_OUTPUT: tmpdir() } })),
-          ),
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(NodeServices.layer)),
   );
 
   it.effect("prints log lines, and notices and errors as workflow commands", () =>
@@ -137,14 +140,7 @@ describe("Runner.layer", () => {
       const runner = yield* Runner;
       const error = yield* Effect.flip(runner.output("version", "1.2.1"));
       expect(error.message).toMatch(/GITHUB_OUTPUT isn't set/);
-    }).pipe(
-      Effect.provide(
-        Runner.layer.pipe(
-          Layer.provide(NodeServices.layer),
-          Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(runnerWith({}))),
   );
 });
 
