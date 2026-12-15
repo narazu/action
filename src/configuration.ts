@@ -1,5 +1,6 @@
 import {
   Array,
+  Config,
   Effect,
   FileSystem,
   Option,
@@ -16,6 +17,7 @@ import {
 import { Yaml } from "effect/encoding";
 import { DEFAULT_BUMP_RULES, withDefaultBumpRules } from "./core/bump.ts";
 import { parsePlainVersion } from "./core/version.ts";
+import { input, Runner, workspace } from "./runner.ts";
 
 export class ConfigurationError extends Schema.TaggedError<ConfigurationError>()(
   "ConfigurationError",
@@ -215,3 +217,22 @@ export const loadConfiguration = Effect.fn("loadConfiguration")(function* (
   const text = yield* fileSystem.readFileString(fullPath).pipe(Effect.mapError(cannotRead));
   return Option.some(yield* Effect.fromResult(parseConfiguration(text, path)));
 });
+
+/** The `config` input: the configuration file's path, from the repository's root. */
+const configurationPath = input("config").pipe(Config.withDefault(".github/narazu.yaml"));
+
+/**
+ * The configuration an action works with: the file the `config` input names,
+ * read from the repository's root (`GITHUB_WORKSPACE`). If there's no such
+ * file, Narazu's defaults, with a notice saying so.
+ */
+export const actionConfiguration = Effect.gen(function* () {
+  const path = yield* configurationPath;
+  const configuration = yield* loadConfiguration(yield* workspace, path);
+  if (Option.isNone(configuration)) {
+    yield* (yield* Runner).notice(
+      `There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
+    );
+  }
+  return Option.getOrElse(configuration, () => DEFAULT_CONFIGURATION);
+}).pipe(Effect.withSpan("actionConfiguration"));

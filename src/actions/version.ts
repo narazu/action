@@ -1,13 +1,7 @@
-import { Array, Config, Effect, Option, Schema, SemVer, Stream, String } from "effect";
-import { type Configuration, DEFAULT_CONFIGURATION, loadConfiguration } from "../configuration.ts";
+import { Array, Config, Effect, Option, SemVer, Stream, String } from "effect";
+import { actionConfiguration, type Configuration } from "../configuration.ts";
 import { addCommit, type Bump, finishBump, startBump } from "../core/bump.ts";
-import {
-  applyBump,
-  baseVersion,
-  highestVersion,
-  promotedVersion,
-  tagFor,
-} from "../core/version.ts";
+import { applyBump, baseVersion, highestBy, promotedVersion, tagFor } from "../core/version.ts";
 import { Git } from "../git.ts";
 import { branchOf, matchOrigin, originByName } from "../origin.ts";
 import { input, Runner, workflowRun } from "../runner.ts";
@@ -25,16 +19,6 @@ export interface VersionResult {
   readonly promoted: boolean;
 }
 
-export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
-  "ShallowCloneError",
-  {
-    message: Schema.String,
-  },
-) {}
-
-/** The `config` input: where the configuration file is, from the repository's root. */
-const configurationPath = input("config").pipe(Config.withDefault(".github/narazu.yaml"));
-
 /** The `origin` input: the origin to report, if it's given. */
 const originName = Config.option(input("origin"));
 
@@ -47,22 +31,9 @@ export const version = Effect.gen(function* () {
   const git = yield* Git;
   const run = yield* workflowRun;
 
-  const path = yield* configurationPath;
-  const configuration = yield* loadConfiguration(run.workspace, path);
-  if (Option.isNone(configuration)) {
-    yield* runner.notice(
-      `There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
-    );
-  }
-  const settings = Option.getOrElse(configuration, () => DEFAULT_CONFIGURATION);
+  const settings = yield* actionConfiguration;
   const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
-
-  if (yield* git.isShallow) {
-    return yield* new ShallowCloneError({
-      message:
-        "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).",
-    });
-  }
+  yield* git.requireFullHistory;
 
   const head = yield* git.head;
   const promotedTags = (tags: readonly string[]) =>
@@ -72,13 +43,11 @@ export const version = Effect.gen(function* () {
       ),
     );
 
-  const onHead = highestVersion(
-    Array.map(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version),
-  );
+  const onHead = highestBy(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version);
   if (Option.isSome(onHead)) {
     return yield* report({
-      version: SemVer.format(onHead.value),
-      tag: tagFor(onHead.value, settings.tagPrefix),
+      version: SemVer.format(onHead.value.version),
+      tag: onHead.value.tag,
       bump: "none",
       baseVersion: Option.none(),
       origin,
@@ -88,9 +57,9 @@ export const version = Effect.gen(function* () {
 
   const allPromoted = promotedTags(yield* git.tags);
   const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-  const nearestTag = highestVersion(Array.map(ancestors, (tag) => tag.version)).pipe(
-    Option.flatMap((nearest) => Array.findFirst(ancestors, (tag) => tag.version === nearest)),
-    Option.map((nearest) => nearest.tag),
+  const nearestTag = Option.map(
+    highestBy(ancestors, (tag) => tag.version),
+    (nearest) => nearest.tag,
   );
 
   const progress = yield* Stream.runFold(

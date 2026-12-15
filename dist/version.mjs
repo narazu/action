@@ -3379,7 +3379,7 @@ const mapInput = /*#__PURE__*/ dual(2, (self, f) => make$34((b1, b2) => self(f(b
 * @category predicates
 * @since 4.0.0
 */
-const isGreaterThan$2 = (O) => dual(2, (self, that) => O(self, that) === 1);
+const isGreaterThan$1 = (O) => dual(2, (self, that) => O(self, that) === 1);
 /**
 * Checks whether one value is greater than or equal to another according to the given order.
 *
@@ -3412,6 +3412,38 @@ const isGreaterThan$2 = (O) => dual(2, (self, that) => O(self, that) === 1);
 * @since 4.0.0
 */
 const isGreaterThanOrEqualTo$1 = (O) => dual(2, (self, that) => O(self, that) !== -1);
+/**
+* Returns the maximum of two values according to the given order. If they are equal, returns the first argument.
+*
+* **When to use**
+*
+* Use when you need to select the larger of two values according to an
+* `Order`.
+*
+* **Details**
+*
+* Returns the value that compares as greater than or equal to the other value.
+* If values are equal, the first argument is returned.
+*
+* **Example** (Selecting the maximum value)
+*
+* ```ts import.meta.vitest
+* import { Order } from "effect"
+*
+* const maxNumber = Order.max(Order.Number)
+*
+* maxNumber(1, 2) // => 2
+* maxNumber(2, 1) // => 2
+* maxNumber(1, 1) // => 1
+* ```
+*
+* @see {@link min} for the minimum of two values
+* @see {@link clamp} to clamp a value between min and max
+* @stability stable
+* @category comparisons
+* @since 2.0.0
+*/
+const max$1 = (O) => dual(2, (self, that) => self === that || O(self, that) > -1 ? self : that);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Option.js
 /**
 * Creates an `Option` representing the absence of a value.
@@ -3589,7 +3621,7 @@ const isSome = isSome$1;
 * @category pattern matching
 * @since 2.0.0
 */
-const match$7 = /*#__PURE__*/ dual(2, (self, { onNone, onSome }) => isNone(self) ? onNone() : onSome(self.value));
+const match$8 = /*#__PURE__*/ dual(2, (self, { onNone, onSome }) => isNone(self) ? onNone() : onSome(self.value));
 /**
 * Extracts the value from a `Some`, or evaluates a fallback thunk on `None`.
 *
@@ -5029,7 +5061,7 @@ const millis = (millis) => make$32(millis);
 * @category getters
 * @since 2.0.0
 */
-const toMillis = (self) => match$6(fromInputUnsafe$1(self), {
+const toMillis = (self) => match$7(fromInputUnsafe$1(self), {
 	onMillis: identity,
 	onNanos: (nanos) => nanosToUnit(nanos, 1e6),
 	onInfinity: () => 1e400,
@@ -5101,7 +5133,7 @@ const toNanosUnsafe = (input) => {
 * @category pattern matching
 * @since 2.0.0
 */
-const match$6 = /*#__PURE__*/ dual(2, (self, options) => {
+const match$7 = /*#__PURE__*/ dual(2, (self, options) => {
 	switch (self.value._tag) {
 		case "Millis": return options.onMillis(self.value.millis);
 		case "Nanos": return options.onNanos(self.value.nanos);
@@ -5482,7 +5514,7 @@ const map$7 = /*#__PURE__*/ dual(2, (self, f) => isSuccess$1(self) ? succeed$5(f
 * @category pattern matching
 * @since 2.0.0
 */
-const match$5 = /*#__PURE__*/ dual(2, (self, { onFailure, onSuccess }) => isFailure$1(self) ? onFailure(self.failure) : onSuccess(self.success));
+const match$6 = /*#__PURE__*/ dual(2, (self, { onFailure, onSuccess }) => isFailure$1(self) ? onFailure(self.failure) : onSuccess(self.success));
 /**
 * Extracts the success value or throws the raw failure value `E`.
 *
@@ -5877,6 +5909,42 @@ const makeBy = /*#__PURE__*/ dual(2, (n, f) => {
 * @since 2.0.0
 */
 const fromIterable$1 = (collection) => Array$1.isArray(collection) ? collection : Array$1.from(collection);
+/**
+* Pattern-matches on an array, handling empty and non-empty cases separately.
+*
+* **When to use**
+*
+* Use when you need to branch on whether an array is empty.
+*
+* **Details**
+*
+* `onNonEmpty` receives a `NonEmptyArray` for mutable arrays and a
+* `NonEmptyReadonlyArray` otherwise. Data-last calls default to the readonly
+* callback, so the returned function still accepts `ReadonlyArray`. Supports
+* both data-first and data-last usage.
+*
+* **Example** (Branching on emptiness)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* const describe = Array.match({
+*   onEmpty: () => "empty",
+*   onNonEmpty: ([head, ...tail]) => `head: ${head}, tail: ${tail.length}`
+* })
+*
+* describe([]) // => "empty"
+* describe([1, 2, 3]) // => "head: 1, tail: 2"
+* ```
+*
+* @see {@link matchLeft} — destructures into head + tail
+* @see {@link matchRight} — destructures into init + last
+*
+* @stability stable
+* @category pattern matching
+* @since 2.0.0
+*/
+const match$5 = /*#__PURE__*/ dual(2, (self, { onEmpty, onNonEmpty }) => isReadonlyArrayNonEmpty(self) ? onNonEmpty(self) : onEmpty());
 /**
 * Checks whether a value is an `Array`.
 *
@@ -6468,6 +6536,26 @@ const filter = /*#__PURE__*/ dual(2, (self, predicate) => {
 * @since 2.0.0
 */
 const reduce = /*#__PURE__*/ dual(3, (self, b, f) => fromIterable$1(self).reduce((b, a, i) => f(b, a, i), b));
+/**
+* Returns the maximum element of a non-empty array according to the given
+* `Order`.
+*
+* **Example** (Finding the maximum)
+*
+* ```ts import.meta.vitest
+* import { Array, Order } from "effect"
+*
+* Array.max([3, 1, 2], Order.Number) // => 3
+* ```
+*
+* @see {@link min} — find the minimum
+* @see {@link sort} — sort the entire array
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const max = /*#__PURE__*/ dual(2, (self, O) => self.reduce(max$1(O)));
 /**
 * Joins string elements with a separator.
 *
@@ -7761,7 +7849,7 @@ const suspend$3 = /*#__PURE__*/ makePrimitive({
 /** @internal */
 const fromOption$1 = /*#__PURE__*/ dual((args) => args.length >= 2 || isOption(args[0]), (option, onNone) => isNone(option) ? onNone ? failSync$1(onNone) : fail$7(new NoSuchElementError("Effect.fromOption: Option.none")) : succeed$4(option.value));
 /** @internal */
-const fromResult$1 = /*#__PURE__*/ match$5({
+const fromResult$1 = /*#__PURE__*/ match$6({
 	onFailure: fail$7,
 	onSuccess: succeed$4
 });
@@ -9238,7 +9326,7 @@ const logLevelToOrder = (level) => {
 	}
 };
 /** @internal */
-const isLogLevelGreaterThan = /*#__PURE__*/ isGreaterThan$2(/* @__PURE__ */ mapInput(Number$4, logLevelToOrder));
+const isLogLevelGreaterThan = /*#__PURE__*/ isGreaterThan$1(/* @__PURE__ */ mapInput(Number$4, logLevelToOrder));
 /** @internal */
 const CurrentLoggers = /*#__PURE__*/ Reference("effect/Logger/CurrentLoggers", { defaultValue: () => /* @__PURE__ */ new Set([defaultLogger, tracerLogger]) });
 /** @internal */
@@ -21126,7 +21214,7 @@ const make$19 = (impl) => FileSystem.of({
 		return fromPull(succeed$1(flatMap$1(suspend$2(() => {
 			if (bytesToRead !== void 0 && bytesToRead <= totalBytesRead) return done();
 			return bytesToRead !== void 0 && bytesToRead - totalBytesRead < chunkSize ? file.readAlloc(Number(bytesToRead - totalBytesRead)) : readChunk;
-		}), match$7({
+		}), match$8({
 			onNone: () => done(),
 			onSome: (buf) => {
 				totalBytesRead += BigInt(buf.length);
@@ -27441,14 +27529,6 @@ const identifiersEqual = /*#__PURE__*/ Array_(/*#__PURE__*/ strictEqual());
 */
 const Equivalence = /*#__PURE__*/ make$35((self, that) => self.major === that.major && self.minor === that.minor && self.patch === that.patch && identifiersEqual(self.prerelease, that.prerelease) && identifiersEqual(self.build, that.build));
 /**
-* Checks whether the first version has higher precedence than the second.
-*
-* @stability unstable
-* @category predicates
-* @since 4.0.6
-*/
-const isGreaterThan$1 = /*#__PURE__*/ isGreaterThan$2(Order);
-/**
 * Returns the next major release.
 *
 * **Details**
@@ -31037,7 +31117,7 @@ const layer = /*#__PURE__*/ provideMerge(layer$9, /*#__PURE__*/ mergeAll$1(layer
 		}
 		return queue;
 	});
-	const readLine = suspend$2(() => poll(lines).pipe(flatMap$1(match$7({
+	const readLine = suspend$2(() => poll(lines).pipe(flatMap$1(match$8({
 		onNone: () => scoped(andThen(get(rlRef), take(lines))),
 		onSome: succeed$1
 	})), mapError$2(() => new QuitError({}))));
@@ -32674,11 +32754,15 @@ function promotedVersion(tag, prefix) {
 function tagFor(version, prefix) {
 	return `${prefix}${format(version)}`;
 }
-/** The highest of the given versions, by SemVer precedence, if there are any. */
-function highestVersion(versions) {
-	let highest = none$1();
-	for (const version of versions) if (isNone(highest) || isGreaterThan$1(version, highest.value)) highest = some(version);
-	return highest;
+/**
+* The item with the highest version, by SemVer precedence, if there are any.
+* `versionOf` gives each item's version, such as a tag's.
+*/
+function highestBy(items, versionOf) {
+	return match$5(items, {
+		onEmpty: () => none$1(),
+		onNonEmpty: (nonEmpty) => some(max(nonEmpty, mapInput(Order, versionOf)))
+	});
 }
 const ZERO = make$7({
 	major: 0,
@@ -32690,12 +32774,103 @@ const ZERO = make$7({
 * initial version if that's higher (or there's nothing promoted yet), or 0.0.0.
 */
 function baseVersion(promoted, initialVersion) {
-	return highestVersion([...promoted, getOrElse(initialVersion, () => ZERO)]).pipe(getOrElse(() => ZERO));
+	return highestBy([...promoted, getOrElse(initialVersion, () => ZERO)], identity).pipe(getOrElse(() => ZERO));
 }
 /** Applies a bump to the base version. While the major version is 0, a major bump is a minor. */
 function applyBump(base, bump$1) {
 	return bump(base, bump$1 === "major" && base.major === 0 ? "minor" : bump$1);
 }
+// src/runner.ts
+/**
+* An action's input, as the runner passes it: the `INPUT_<NAME>`
+* environment variable, trimmed. The runner sets an input that isn't given
+* to "", and Effect's environment `ConfigProvider` reads "" as missing, so
+* `Config.withDefault` and `Config.option` work on it. An input of only
+* spaces is refused: it isn't missing, and it can't name anything.
+*/
+const input = (name) => schema(Trim.check(isNonEmpty({ message: `The \`${name}\` input is blank` })), `INPUT_${toUpperCase(name)}`);
+/** Where the repository is checked out. */
+const workspace = String$1("GITHUB_WORKSPACE");
+/** What the runner says about the workflow run. */
+const workflowRun = all({
+	workspace,
+	/** The ref the run is on, such as `refs/heads/main`. */
+	reference: String$1("GITHUB_REF"),
+	/** A pull request's head branch, or "" outside pull requests. */
+	pullRequestHead: String$1("GITHUB_HEAD_REF").pipe(withDefault(""))
+});
+var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
+/** Escapes a message for a workflow command such as `::notice::`. */
+function escapeCommandMessage(message) {
+	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
+}
+/** What `Runner.layerTest` recorded. */
+var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
+	static layer = effect(RunnerRecord, make$12({
+		outputs: {},
+		logs: [],
+		notices: [],
+		errors: []
+	}));
+};
+/**
+* A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
+* digits, like the runner's own. It comes from Effect's `Random`, so tests
+* can fix it with `Random.withSeed`. That isn't cryptographically random,
+* which is fine: the delimiter only has to differ from the value, and
+* `output` refuses a value that contains it.
+*/
+const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${join$2(map$6(parts, (part) => padStart(part.toString(16), 8, "0")), "")}`);
+/** What an action tells the GitHub Actions runner. */
+var Runner = class Runner extends Service()("narazu/Runner") {
+	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
+	static layer = effect(Runner, gen(function* () {
+		const fileSystem = yield* FileSystem;
+		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
+		const output = fn("Runner.output")(function* (name, value) {
+			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
+			const delimiter = yield* outputDelimiter;
+			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
+			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
+		});
+		return Runner.of({
+			output,
+			info: (message) => log(message),
+			notice: (message) => log(`::notice::${escapeCommandMessage(message)}`),
+			error: (message) => log(`::error::${escapeCommandMessage(message)}`)
+		});
+	}));
+	/** Records everything, for tests to inspect with {@link RunnerRecord}. */
+	static layerTest = effect(Runner, gen(function* () {
+		const record = yield* RunnerRecord;
+		const append = (key, message) => update(record, (current) => ({
+			...current,
+			[key]: [...current[key], message]
+		}));
+		return Runner.of({
+			output: (name, value) => update(record, (current) => ({
+				...current,
+				outputs: {
+					...current.outputs,
+					[name]: value
+				}
+			})),
+			info: (message) => append("logs", message),
+			notice: (message) => append("notices", message),
+			error: (message) => append("errors", message)
+		});
+	})).pipe(provideMerge(RunnerRecord.layer));
+};
+/**
+* Reports an action's failure the way GitHub shows it: an expected error's
+* own message, or the whole cause for anything unexpected.
+*/
+const reportFailure = (self) => tapCause(self, (cause) => gen(function* () {
+	yield* (yield* Runner).error(findErrorOption(cause).pipe(filter$2(hasProperty("message")), match$8({
+		onNone: () => pretty(cause),
+		onSome: (error) => globalThis.String(error.message)
+	})));
+}));
 // src/configuration.ts
 var ConfigurationError = class extends TaggedError()("ConfigurationError", { message: String$2 }) {};
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
@@ -32811,99 +32986,22 @@ const loadConfiguration = fn("loadConfiguration")(function* (workspace, path) {
 	const text = yield* fileSystem.readFileString(fullPath).pipe(mapError$2(cannotRead));
 	return some(yield* fromResult(parseConfiguration(text, path)));
 });
-// src/runner.ts
+/** The `config` input: the configuration file's path, from the repository's root. */
+const configurationPath = input("config").pipe(withDefault(".github/narazu.yaml"));
 /**
-* An action's input, as the runner passes it: the `INPUT_<NAME>`
-* environment variable, trimmed. The runner sets an input that isn't given
-* to "", and Effect's environment `ConfigProvider` reads "" as missing, so
-* `Config.withDefault` and `Config.option` work on it. An input of only
-* spaces is refused: it isn't missing, and it can't name anything.
+* The configuration an action works with: the file the `config` input names,
+* read from the repository's root (`GITHUB_WORKSPACE`). If there's no such
+* file, Narazu's defaults, with a notice saying so.
 */
-const input = (name) => schema(Trim.check(isNonEmpty({ message: `The \`${name}\` input is blank` })), `INPUT_${toUpperCase(name)}`);
-/** Where the repository is checked out. */
-const workspace = String$1("GITHUB_WORKSPACE");
-/** What the runner says about the workflow run. */
-const workflowRun = all({
-	workspace,
-	/** The ref the run is on, such as `refs/heads/main`. */
-	reference: String$1("GITHUB_REF"),
-	/** A pull request's head branch, or "" outside pull requests. */
-	pullRequestHead: String$1("GITHUB_HEAD_REF").pipe(withDefault(""))
-});
-var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
-/** Escapes a message for a workflow command such as `::notice::`. */
-function escapeCommandMessage(message) {
-	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
-}
-/** What `Runner.layerTest` recorded. */
-var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
-	static layer = effect(RunnerRecord, make$12({
-		outputs: {},
-		logs: [],
-		notices: [],
-		errors: []
-	}));
-};
-/**
-* A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
-* digits, like the runner's own. It comes from Effect's `Random`, so tests
-* can fix it with `Random.withSeed`. That isn't cryptographically random,
-* which is fine: the delimiter only has to differ from the value, and
-* `output` refuses a value that contains it.
-*/
-const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${join$2(map$6(parts, (part) => padStart(part.toString(16), 8, "0")), "")}`);
-/** What an action tells the GitHub Actions runner. */
-var Runner = class Runner extends Service()("narazu/Runner") {
-	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
-	static layer = effect(Runner, gen(function* () {
-		const fileSystem = yield* FileSystem;
-		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
-		const output = fn("Runner.output")(function* (name, value) {
-			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
-			const delimiter = yield* outputDelimiter;
-			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
-			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
-		});
-		return Runner.of({
-			output,
-			info: (message) => log(message),
-			notice: (message) => log(`::notice::${escapeCommandMessage(message)}`),
-			error: (message) => log(`::error::${escapeCommandMessage(message)}`)
-		});
-	}));
-	/** Records everything, for tests to inspect with {@link RunnerRecord}. */
-	static layerTest = effect(Runner, gen(function* () {
-		const record = yield* RunnerRecord;
-		const append = (key, message) => update(record, (current) => ({
-			...current,
-			[key]: [...current[key], message]
-		}));
-		return Runner.of({
-			output: (name, value) => update(record, (current) => ({
-				...current,
-				outputs: {
-					...current.outputs,
-					[name]: value
-				}
-			})),
-			info: (message) => append("logs", message),
-			notice: (message) => append("notices", message),
-			error: (message) => append("errors", message)
-		});
-	})).pipe(provideMerge(RunnerRecord.layer));
-};
-/**
-* Reports an action's failure the way GitHub shows it: an expected error's
-* own message, or the whole cause for anything unexpected.
-*/
-const reportFailure = (self) => tapCause(self, (cause) => gen(function* () {
-	yield* (yield* Runner).error(findErrorOption(cause).pipe(filter$2(hasProperty("message")), match$7({
-		onNone: () => pretty(cause),
-		onSome: (error) => globalThis.String(error.message)
-	})));
-}));
+const actionConfiguration = gen(function* () {
+	const path = yield* configurationPath;
+	const configuration = yield* loadConfiguration(yield* workspace, path);
+	if (isNone(configuration)) yield* (yield* Runner).notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
+	return getOrElse(configuration, () => DEFAULT_CONFIGURATION);
+}).pipe(withSpan("actionConfiguration"));
 // src/git.ts
 var GitError = class extends TaggedError()("GitError", { message: String$2 }) {};
+var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String$2 }) {};
 /** What Narazu needs from Git. Tests use a real repository, so there's only the live layer. */
 var Git = class Git extends Service()("narazu/Git") {
 	/** Runs `git` in the workspace. */
@@ -32930,7 +33028,10 @@ var Git = class Git extends Service()("narazu/Git") {
 		const text = (gitArguments) => mkString(output(gitArguments));
 		const lines = (gitArguments) => map$3(text(gitArguments), (all) => filter(split(all, "\n"), isNonEmpty$1));
 		return Git.of({
-			isShallow: map$3(text(["rev-parse", "--is-shallow-repository"]), (all) => trim$2(all) === "true"),
+			requireFullHistory: gen(function* () {
+				const shallow = yield* text(["rev-parse", "--is-shallow-repository"]);
+				if (trim$2(shallow) === "true") return yield* new ShallowCloneError({ message: "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`)." });
+			}),
 			head: map$3(text(["rev-parse", "HEAD"]), trim$2),
 			tags: lines(["tag", "--list"]),
 			tagsMergedInto: (sha) => lines([
@@ -32949,7 +33050,7 @@ var Git = class Git extends Service()("narazu/Git") {
 				"log",
 				"-z",
 				"--format=%H%n%B",
-				match$7(fromTag, {
+				match$8(fromTag, {
 					onNone: () => to,
 					onSome: (tag) => `refs/tags/${tag}..${to}`
 				}),
@@ -33003,9 +33104,6 @@ function branchOf(reference, pullRequestHead) {
 	return startsWith(reference, "refs/heads/") ? some(slice(reference, 11)) : none$1();
 }
 // src/actions/version.ts
-var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String$2 }) {};
-/** The `config` input: where the configuration file is, from the repository's root. */
-const configurationPath = input("config").pipe(withDefault(".github/narazu.yaml"));
 /** The `origin` input: the origin to report, if it's given. */
 const originName = option(input("origin"));
 /**
@@ -33016,21 +33114,18 @@ const version = gen(function* () {
 	const runner = yield* Runner;
 	const git = yield* Git;
 	const run = yield* workflowRun;
-	const path = yield* configurationPath;
-	const configuration = yield* loadConfiguration(run.workspace, path);
-	if (isNone(configuration)) yield* runner.notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
-	const settings = getOrElse(configuration, () => DEFAULT_CONFIGURATION);
+	const settings = yield* actionConfiguration;
 	const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
-	if (yield* git.isShallow) return yield* new ShallowCloneError({ message: "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`)." });
+	yield* git.requireFullHistory;
 	const head = yield* git.head;
 	const promotedTags = (tags) => getSomes(map$6(tags, (tag) => map$8(promotedVersion(tag, settings.tagPrefix), (version) => ({
 		tag,
 		version
 	}))));
-	const onHead = highestVersion(map$6(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version));
+	const onHead = highestBy(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version);
 	if (isSome(onHead)) return yield* report({
-		version: format(onHead.value),
-		tag: tagFor(onHead.value, settings.tagPrefix),
+		version: format(onHead.value.version),
+		tag: onHead.value.tag,
 		bump: "none",
 		baseVersion: none$1(),
 		origin,
@@ -33038,7 +33133,7 @@ const version = gen(function* () {
 	});
 	const allPromoted = promotedTags(yield* git.tags);
 	const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-	const nearestTag = highestVersion(map$6(ancestors, (tag) => tag.version)).pipe(flatMap$4((nearest) => findFirst(ancestors, (tag) => tag.version === nearest)), map$8((nearest) => nearest.tag));
+	const nearestTag = map$8(highestBy(ancestors, (tag) => tag.version), (nearest) => nearest.tag);
 	const { bump, contributions } = finishBump(yield* runFold(git.commits(nearestTag, head), () => startBump(settings.bumpRules), addCommit));
 	const base = baseVersion(map$6(allPromoted, (tag) => tag.version), settings.initialVersion);
 	const projected = applyBump(base, bump);

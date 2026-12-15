@@ -19,7 +19,7 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
 - **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `narazu/action/promote`. It takes data and returns decisions.
 - **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
   - `Backend`, with the capabilities `ledger` (read and write unpromoted releases) and `publisher` (publish a snapshot).
-  - `Git`: commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
+  - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
   - Effect's own clock and random numbers, so tests control time and identity.
 

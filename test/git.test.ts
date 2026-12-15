@@ -29,6 +29,37 @@ const commits = (repository: TestRepository, fromTag: Option.Option<string>, to:
     }),
   );
 
+const requireFullHistory = (repository: TestRepository) =>
+  inRepository(
+    repository,
+    Effect.gen(function* () {
+      const git = yield* Git;
+      return yield* git.requireFullHistory;
+    }),
+  );
+
+describe("Git.requireFullHistory", () => {
+  it.effect("succeeds in a full clone", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.commit("feat: a");
+      yield* requireFullHistory(repository);
+    }),
+  );
+
+  it.effect("refuses a shallow clone, and says how to fix it", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.commit("feat: a");
+      yield* repository.commit("fix: b");
+      const clone = yield* repository.shallowClone;
+      const error = yield* Effect.flip(requireFullHistory(clone));
+      expect(error._tag).toBe("ShallowCloneError");
+      expect(error.message).toMatch(/fetch-depth: 0/);
+    }),
+  );
+});
+
 describe("Git.commits", () => {
   it.effect("gives each commit's SHA and whole message, newest first", () =>
     Effect.gen(function* () {

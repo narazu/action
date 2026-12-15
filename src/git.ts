@@ -7,12 +7,20 @@ export class GitError extends Schema.TaggedError<GitError>()("GitError", {
   message: Schema.String,
 }) {}
 
+export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
+  "ShallowCloneError",
+  { message: Schema.String },
+) {}
+
 /** What Narazu needs from Git. Tests use a real repository, so there's only the live layer. */
 export class Git extends Context.Service<
   Git,
   {
-    /** Whether the clone is shallow, which hides the commits and tags Narazu needs. */
-    readonly isShallow: Effect.Effect<boolean, GitError>;
+    /**
+     * Fails if the clone is shallow, which hides the commits and tags Narazu
+     * needs. Every action that reads history calls it first.
+     */
+    readonly requireFullHistory: Effect.Effect<void, ShallowCloneError | GitError>;
     /** The SHA of `HEAD`. */
     readonly head: Effect.Effect<string, GitError>;
     /** Every tag's name. */
@@ -76,10 +84,15 @@ export class Git extends Context.Service<
         );
 
       return Git.of({
-        isShallow: Effect.map(
-          text(["rev-parse", "--is-shallow-repository"]),
-          (all) => String.trim(all) === "true",
-        ),
+        requireFullHistory: Effect.gen(function* () {
+          const shallow = yield* text(["rev-parse", "--is-shallow-repository"]);
+          if (String.trim(shallow) === "true") {
+            return yield* new ShallowCloneError({
+              message:
+                "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).",
+            });
+          }
+        }),
         head: Effect.map(text(["rev-parse", "HEAD"]), String.trim),
         tags: lines(["tag", "--list"]),
         tagsMergedInto: (sha) => lines(["tag", "--list", "--merged", sha]),

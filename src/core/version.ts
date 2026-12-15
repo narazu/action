@@ -1,4 +1,4 @@
-import { Option, Result, SemVer, String } from "effect";
+import { Array, Function, Option, Order, Result, SemVer, String } from "effect";
 import type { Bump } from "./bump.ts";
 
 /** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
@@ -24,15 +24,19 @@ export function tagFor(version: SemVer.SemVer, prefix: string): string {
   return `${prefix}${SemVer.format(version)}`;
 }
 
-/** The highest of the given versions, by SemVer precedence, if there are any. */
-export function highestVersion(versions: Iterable<SemVer.SemVer>): Option.Option<SemVer.SemVer> {
-  let highest = Option.none<SemVer.SemVer>();
-  for (const version of versions) {
-    if (Option.isNone(highest) || SemVer.isGreaterThan(version, highest.value)) {
-      highest = Option.some(version);
-    }
-  }
-  return highest;
+/**
+ * The item with the highest version, by SemVer precedence, if there are any.
+ * `versionOf` gives each item's version, such as a tag's.
+ */
+export function highestBy<Item>(
+  items: ReadonlyArray<Item>,
+  versionOf: (item: Item) => SemVer.SemVer,
+): Option.Option<Item> {
+  return Array.match(items, {
+    onEmpty: () => Option.none(),
+    onNonEmpty: (nonEmpty) =>
+      Option.some(Array.max(nonEmpty, Order.mapInput(SemVer.Order, versionOf))),
+  });
 }
 
 const ZERO = SemVer.make({ major: 0, minor: 0, patch: 0 });
@@ -45,7 +49,10 @@ export function baseVersion(
   promoted: Iterable<SemVer.SemVer>,
   initialVersion: Option.Option<SemVer.SemVer>,
 ): SemVer.SemVer {
-  return highestVersion([...promoted, Option.getOrElse(initialVersion, () => ZERO)]).pipe(
+  return highestBy(
+    [...promoted, Option.getOrElse(initialVersion, () => ZERO)],
+    Function.identity,
+  ).pipe(
     // Stryker disable next-line ArrowFunction: the list always has the initial version or 0.0.0, so there's a highest
     Option.getOrElse(() => ZERO),
   );

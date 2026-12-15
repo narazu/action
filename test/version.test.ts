@@ -1,9 +1,9 @@
-import { Array, Option, SemVer } from "effect";
+import { Array, Option, SemVer, String } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   applyBump,
   baseVersion,
-  highestVersion,
+  highestBy,
   parsePlainVersion,
   promotedVersion,
   tagFor,
@@ -49,15 +49,22 @@ describe("tagFor", () => {
   });
 });
 
-describe("highestVersion", () => {
+describe("highestBy", () => {
   it("orders by SemVer precedence, not as text", () => {
-    expect(formatted(highestVersion(Array.map(["1.9.0", "1.10.0", "1.2.0"], version)))).toEqual(
-      Option.some("1.10.0"),
-    );
+    const tags = Array.map(["v1.9.0", "v1.10.0", "v1.2.0"], (tag) => ({
+      tag,
+      version: version(String.slice(tag, 1)),
+    }));
+    expect(
+      Option.map(
+        highestBy(tags, (tag) => tag.version),
+        (highest) => highest.tag,
+      ),
+    ).toEqual(Option.some("v1.10.0"));
   });
 
   it("is none when there are none", () => {
-    expect(Option.isNone(highestVersion([]))).toBe(true);
+    expect(Option.isNone(highestBy([], (item: SemVer.SemVer) => item))).toBe(true);
   });
 });
 

@@ -152,6 +152,17 @@ describe("narazu/action/version", () => {
     }),
   );
 
+  it.effect("reports the highest of several promoted tags on the commit", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.commit("feat: a");
+      // Git lists them as text, so the highest comes in the middle.
+      for (const tag of ["v0.9.0", "v1.10.0", "v1.2.0"]) yield* repository.tag(tag);
+      const { result } = yield* version(repository);
+      expect(result).toMatchObject({ version: "1.10.0", tag: "v1.10.0", promoted: true });
+    }),
+  );
+
   it.effect("applies the bump to the highest version promoted from any origin", () =>
     Effect.gen(function* () {
       const repository = yield* makeTestRepository;
