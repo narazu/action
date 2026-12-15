@@ -18,13 +18,15 @@ import {
 
 /**
  * An action's input, as the runner passes it: the `INPUT_<NAME>`
- * environment variable, trimmed, or "" if it isn't set.
+ * environment variable, trimmed. The runner sets an input that isn't given
+ * to "", and Effect's environment `ConfigProvider` reads "" as missing, so
+ * `Config.withDefault` and `Config.option` work on it. An input of only
+ * spaces is refused: it isn't missing, and it can't name anything.
  */
 export const input = (name: string) =>
-  // Stryker disable next-line StringLiteral: no input's name has a space
-  Config.String(`INPUT_${String.toUpperCase(String.replaceAll(name, " ", "_"))}`).pipe(
-    Config.withDefault(""),
-    Config.map(String.trim),
+  Config.schema(
+    Schema.Trim.check(Schema.isNonEmpty({ message: `The \`${name}\` input is blank` })),
+    `INPUT_${String.toUpperCase(name)}`,
   );
 
 /** Where the repository is checked out. */

@@ -10,6 +10,12 @@
  */
 const NAMING_CALLS = [
   { module: "Effect", function: "fn", curried: false, reason: "only names the span in traces" },
+  {
+    module: "Effect",
+    function: "withSpan",
+    curried: false,
+    reason: "only names the span in traces",
+  },
   { module: "Context", function: "Service", curried: true, reason: "only names the service" },
   { module: "Schema", function: "TaggedError", curried: true, reason: "only names the error" },
 ];

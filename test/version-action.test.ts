@@ -33,7 +33,7 @@ const version = (
     ...Record.mapKeys(options.inputs ?? {}, (name) => `INPUT_${String.toUpperCase(name)}`),
   };
   return Effect.gen(function* () {
-    const result = yield* versionAction();
+    const result = yield* versionAction;
     const reported = yield* Ref.get(yield* RunnerRecord);
     return { result, reported };
   }).pipe(
@@ -270,6 +270,18 @@ describe("narazu/action/version", () => {
       }),
     );
 
+    it.effect("finds the origin from the branch when the `origin` input is empty", () =>
+      Effect.gen(function* () {
+        const repository = yield* configuredRepository;
+        // The runner passes an input that isn't given as "".
+        const { result } = yield* version(repository, {
+          inputs: { origin: "" },
+          environment: { GITHUB_REF: "refs/heads/hotfix/login" },
+        });
+        expect(result.origin).toEqual(Option.some("hotfix"));
+      }),
+    );
+
     it.effect("finds the origin from a pull request's head branch", () =>
       Effect.gen(function* () {
         const repository = yield* configuredRepository;
@@ -330,6 +342,30 @@ describe("narazu/action/version", () => {
       const { result, reported } = yield* version(repository);
       expect(result.version).toBe("0.1.0");
       expect(Array.join(reported.notices, "\n")).toMatch(/There's no \.github\/narazu\.yaml/);
+    }),
+  );
+
+  it.effect("reads .github/narazu.yaml when the `config` input is empty", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.write(".github/narazu.yaml", 'tag-prefix: ""\n');
+      yield* repository.git("add", ".");
+      yield* repository.commit("feat: a");
+      // The runner passes an input that isn't given as "".
+      const { result } = yield* version(repository, { inputs: { config: "" } });
+      expect(result.tag).toBe("0.1.0");
+    }),
+  );
+
+  it.effect("refuses an input of only spaces", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.commit("feat: a");
+      for (const name of ["config", "origin"]) {
+        const error = yield* failure(repository, { inputs: { [name]: " \t " } });
+        expect(error._tag).toBe("ConfigError");
+        expect(error.message).toMatch(`The \`${name}\` input is blank`);
+      }
     }),
   );
 

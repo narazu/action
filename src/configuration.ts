@@ -17,8 +17,6 @@ import { Yaml } from "effect/encoding";
 import { DEFAULT_BUMP_RULES, withDefaultBumpRules } from "./core/bump.ts";
 import { parsePlainVersion } from "./core/version.ts";
 
-export const DEFAULT_CONFIGURATION_PATH = ".github/narazu.yaml";
-
 export class ConfigurationError extends Schema.TaggedError<ConfigurationError>()(
   "ConfigurationError",
   { message: Schema.String },
@@ -60,16 +58,24 @@ const PlainVersion = Schema.String.annotate({ message: versionMessage }).pipe(
   ),
 );
 
+/** What Narazu uses for anything the file leaves out, or when there's no file. */
+export const DEFAULT_CONFIGURATION: Configuration = {
+  origins: [],
+  bumpRules: DEFAULT_BUMP_RULES,
+  tagPrefix: "v",
+  initialVersion: Option.none(),
+};
+
 /** The file's shape. Unknown settings are refused, to catch typos. */
 const Settings = Schema.Struct({
-  origins: Schema.optionalKey(Schema.Record(Schema.String, OriginSettings)),
-  "bump-rules": Schema.optionalKey(
-    Schema.Record(CommitType, RuleBump).annotate({
-      messageUnexpectedKey: "isn't a Conventional Commits type",
-    }),
+  origins: Schema.Record(Schema.String, OriginSettings).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
-  "tag-prefix": Schema.optionalKey(
-    Schema.String.annotate({ message: 'must be a string, such as `v` or `""`' }),
+  "bump-rules": Schema.Record(CommitType, RuleBump)
+    .annotate({ messageUnexpectedKey: "isn't a Conventional Commits type" })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  "tag-prefix": Schema.String.annotate({ message: 'must be a string, such as `v` or `""`' }).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONFIGURATION.tagPrefix)),
   ),
   "initial-version": Schema.optionalKey(PlainVersion),
   // Declared in the glossary, but read by actions that don't exist yet.
@@ -99,13 +105,6 @@ export const Configuration = Schema.Struct({
   initialVersion: Schema.Option(Schema.SemVer),
 });
 export type Configuration = typeof Configuration.Type;
-
-export const DEFAULT_CONFIGURATION: Configuration = {
-  origins: [],
-  bumpRules: DEFAULT_BUMP_RULES,
-  tagPrefix: "v",
-  initialVersion: Option.none(),
-};
 
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
 // Stryker disable all: Narazu never encodes a configuration
@@ -160,12 +159,12 @@ const ConfigurationFromYaml = YamlDocument.pipe(
     Configuration,
     SchemaTransformation.makeTransformation({
       decode: SchemaGetter.transform((settings: typeof Settings.Type): Configuration => ({
-        origins: Record.collect(settings.origins ?? {}, (name, origin) => ({
+        origins: Record.collect(settings.origins, (name, origin) => ({
           name,
           branch: origin.branch,
         })),
-        bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
-        tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
+        bumpRules: withDefaultBumpRules(settings["bump-rules"]),
+        tagPrefix: settings["tag-prefix"],
         initialVersion: Option.fromUndefinedOr(settings["initial-version"]),
       })),
       encode: neverWritten(),

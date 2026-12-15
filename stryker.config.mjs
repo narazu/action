@@ -8,6 +8,8 @@ export default {
   // The entrypoints only wire the services together.
   mutate: ["src/**/*.ts", "!src/entries/**"],
   reporters: ["progress", "clear-text", "html", "json"],
+  // Every change should be caught (TESTING.md), so a survivor fails the run.
+  thresholds: { high: 100, low: 100, break: 100 },
   htmlReporter: { fileName: "reports/mutation/index.html" },
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   // Stryker rewrites tsconfig.json's `extends` and `references` with

@@ -7157,6 +7157,23 @@ const UnhandledLogLevel = /*#__PURE__*/ Reference("effect/References/UnhandledLo
 const CurrentLogSpans = /*#__PURE__*/ Reference("effect/References/CurrentLogSpans", { defaultValue: () => [] });
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/tracer.js
 /** @internal */
+const addSpanStackTrace = (options) => {
+	if (options?.captureStackTrace === false) return options;
+	else if (options?.captureStackTrace !== void 0 && typeof options.captureStackTrace !== "boolean") return options;
+	const limit = getStackTraceLimit();
+	if (limit === 0 && options?.captureStackTrace !== true) return {
+		...options,
+		captureStackTrace: false
+	};
+	setStackTraceLimit(3);
+	const traceError = /* @__PURE__ */ new Error();
+	setStackTraceLimit(limit);
+	return {
+		...options,
+		captureStackTrace: spanCleaner(() => traceError.stack)
+	};
+};
+/** @internal */
 const makeStackCleaner = (line) => (stack) => {
 	let cache;
 	return () => {
@@ -7170,6 +7187,7 @@ const makeStackCleaner = (line) => (stack) => {
 		}
 	};
 };
+const spanCleaner = /*#__PURE__*/ makeStackCleaner(3);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/effect.js
 /** @internal */
 var Interrupt = class extends ReasonBase {
@@ -9091,6 +9109,22 @@ const endSpanUnsafe = (span, exit, clock, timingEnabled) => {
 };
 /** @internal */
 const endSpan = (span, exit, clock, timingEnabled) => sync$1(() => endSpanUnsafe(span, exit, clock, timingEnabled));
+/** @internal */
+const withSpan$1 = function() {
+	const dataFirst = typeof arguments[0] !== "string";
+	const name = dataFirst ? arguments[1] : arguments[0];
+	const captured = addSpanStackTrace(arguments[2]).captureStackTrace;
+	const stack = typeof captured === "function" ? captured : constUndefined;
+	const frame = (parent, span) => ({
+		name: span.name,
+		stack,
+		parent
+	});
+	if (dataFirst) return withSpanAndFrame(arguments[0], name, arguments[2], frame);
+	const fnArg = typeof arguments[1] === "function" ? arguments[1] : void 0;
+	const options = fnArg ? void 0 : arguments[1];
+	return (self, ...args) => withSpanAndFrame(self, name, fnArg ? fnArg(...args) : options, frame);
+};
 const withSpanAndFrame = (self, name, options, frame) => withFiber$1((fiber) => {
 	const span = makeSpanUnsafe(fiber, name, options);
 	const clock = fiber.getRef(ClockRef);
@@ -11304,7 +11338,7 @@ const toLowerCase = (self) => self.toLowerCase();
 * @category transforming
 * @since 2.0.0
 */
-const trim = (self) => self.trim();
+const trim$2 = (self) => self.trim();
 /**
 * Removes whitespace from the end of a string.
 *
@@ -14325,6 +14359,27 @@ const uninterruptibleMask = uninterruptibleMask$1;
 * @since 2.0.0
 */
 const forever = forever$1;
+/**
+* Wraps the effect with a child span for tracing.
+*
+* **Example** (Wrapping an effect in a child span)
+*
+* ```ts import.meta.vitest
+* import { Effect } from "effect"
+*
+* const task = Effect.succeed("result")
+*
+* const traced = Effect.withSpan(task, "my-task", {
+*   attributes: { version: "1.0" }
+* })
+* Effect.runSync(traced) // => "result"
+* ```
+*
+* @stability stable
+* @category tracing
+* @since 2.0.0
+*/
+const withSpan = withSpan$1;
 /**
 * Forks this effect into a child fiber and returns its handle.
 *
@@ -22116,6 +22171,43 @@ function transformEffect$1(f) {
 	});
 }
 /**
+* Creates a getter that transforms the full `Option` — both present and absent values.
+*
+* **When to use**
+*
+* Use when you need a schema getter to handle both `Some` and `None` cases.
+*
+* **Details**
+*
+* The getter is pure and never fails. It receives the full `Option<E>` and
+* must return `Option<T>`, so it can turn a present value into absent or an
+* absent value into present.
+*
+* **Example** (Filtering out empty strings)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const skipEmpty = SchemaGetter.transformOptional<string, string>((o) =>
+*   Option.filter(o, (s) => s.length > 0)
+* )
+* Effect.runSync(SchemaGetter.run(skipEmpty, Option.some(""), {})) // => Option.none()
+* ```
+*
+* @see {@link transform} when you only need to transform present values
+* @see {@link omit} when you always want `None`
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+function transformOptional(f) {
+	return makeGetter({
+		_tag: "TransformOptional",
+		transform: f
+	});
+}
+/**
 * Creates a getter that effectfully transforms the full `Option`.
 *
 * @stability stable
@@ -22127,6 +22219,38 @@ function transformOptionalEffect(f) {
 		_tag: "TransformOptionalEffect",
 		transform: f
 	});
+}
+/**
+* Creates a getter that always returns `None`, effectively omitting the value from output.
+*
+* **When to use**
+*
+* Use when you need a schema getter to exclude a field during decoding or
+* encoding.
+*
+* **Details**
+*
+* - Always returns `Option.None` regardless of input.
+* - Never fails.
+*
+* **Example** (Omitting a field during encoding)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const omitField = SchemaGetter.omit<string>()
+* Effect.runSync(SchemaGetter.run(omitField, Option.some("hidden"), {})) // => Option.none()
+* ```
+*
+* @see {@link transformOptional} when you want conditional omission
+* @see {@link forbidden} when you want to fail instead of silently omit
+*
+* @stability stable
+* @category filtering
+* @since 4.0.0
+*/
+function omit() {
+	return transformOptional(() => none$1());
 }
 /**
 * Coerces any value to a `string` using the global `String()` constructor.
@@ -22188,6 +22312,29 @@ function String$4() {
 */
 function Number$3() {
 	return transform$1(globalThis.Number);
+}
+/**
+* Strips whitespace from both ends of a string.
+*
+* **Details**
+*
+* - Pure, delegates to `String.trim`.
+*
+* **Example** (Trimming whitespace)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const trimmed = SchemaGetter.trim<string>()
+* Effect.runSync(SchemaGetter.run(trimmed, Option.some("  hello  "), {})) // => Option.some("hello")
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+function trim$1() {
+	return transform$1(trim$2);
 }
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/BigDecimal.js
 /**
@@ -22682,6 +22829,43 @@ function transformEffect(options) {
 */
 function transform(options) {
 	return new Transformation(transform$1(options.decode), transform$1(options.encode));
+}
+/**
+* Transforms strings by trimming whitespace on decode.
+* Encode is passthrough (no change).
+*
+* **When to use**
+*
+* Use when you need a schema transformation to normalize user input by
+* stripping leading/trailing whitespace.
+*
+* **Details**
+*
+* Decoding applies `String.prototype.trim()`. Encoding is passthrough and
+* returns the string unchanged. This is not round-trippable if the original had
+* whitespace.
+*
+* **Example** (Trimming on decode)
+*
+* ```ts import.meta.vitest
+* import { Schema, SchemaTransformation } from "effect"
+*
+* const Trimmed = Schema.String.pipe(
+*   Schema.decode(SchemaTransformation.trim())
+* )
+* Schema.decodeSync(Trimmed)("  hello  ") // => "hello"
+* ```
+*
+* @see {@link toLowerCase}
+* @see {@link toUpperCase}
+* @see {@link snakeToCamel}
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+function trim() {
+	return new Transformation(trim$1(), passthrough$1());
 }
 const passthrough_ = /*#__PURE__*/ new Transformation(/*#__PURE__*/ passthrough$1(), /*#__PURE__*/ passthrough$1());
 function passthrough() {
@@ -23304,7 +23488,7 @@ function getIndexSignatureKeys(input, parameter, options = defaultParseOptions) 
 			default: return [];
 		}
 	}
-	return go(parameterFromPropertyKey(toEncoded(parameter)));
+	return go(parameterFromPropertyKey(toEncoded$1(parameter)));
 }
 /**
 * Constructs a {@link PropertySignature}.
@@ -23359,7 +23543,7 @@ const IndexSignature = class {
 		if (!isIndexSignatureParameter(parameter)) throw new Error(`Invalid index signature parameter ${parameter._tag}`);
 		this.parameter = parameter;
 		this.type = type;
-		if (isOptional(type) || type.encoding !== void 0 && isOptional(toEncoded(type))) throw new Error("Cannot use `Schema.optionalKey` or `Schema.optional` with index signatures. Index signatures already allow keys to be absent; use `Schema.UndefinedOr` to allow `undefined` values.");
+		if (isOptional(type) || type.encoding !== void 0 && isOptional(toEncoded$1(type))) throw new Error("Cannot use `Schema.optionalKey` or `Schema.optional` with index signatures. Index signatures already allow keys to be absent; use `Schema.UndefinedOr` to allow `undefined` values.");
 	}
 };
 /**
@@ -23887,7 +24071,7 @@ const Union$1 = class extends ASTNodeImpl {
 		if (typeof expected === "string") return expected;
 		if (this.types.length === 0) return "never";
 		const types = this.types.map((type) => {
-			const encoded = toEncoded(type);
+			const encoded = toEncoded$1(type);
 			switch (encoded._tag) {
 				case "Arrays": {
 					const literals = encoded.elements.filter(isLiteral);
@@ -24465,7 +24649,7 @@ function projectType(ast) {
 * @category transforming
 * @since 4.0.0
 */
-const toEncoded = (ast) => toType(flip(ast));
+const toEncoded$1 = (ast) => toType(flip(ast));
 function flipEncoding(ast, encoding) {
 	let from = replaceEncoding(ast, void 0);
 	const reversed = encoding.map((link) => {
@@ -26861,7 +27045,7 @@ function validateCanonicalObjectPropertyNames(ast) {
 }
 function makeReorder(getPriority) {
 	return (types) => {
-		const sortedTypes = [...types].sort((a, b) => getPriority(toEncoded(a)) - getPriority(toEncoded(b)));
+		const sortedTypes = [...types].sort((a, b) => getPriority(toEncoded$1(a)) - getPriority(toEncoded$1(b)));
 		if (!sortedTypes.some((ast, index) => ast !== types[index])) return types;
 		return sortedTypes;
 	};
@@ -26884,7 +27068,7 @@ const toStringTreeReorder = /*#__PURE__*/ makeReorder((ast) => {
 function toCodecStringTreeASTStep(ast, recur, onMissingAnnotation) {
 	switch (ast._tag) {
 		case "Declaration": {
-			const typeParameters = ast.typeParameters.map((tp) => make$8(recur(toEncoded(tp))));
+			const typeParameters = ast.typeParameters.map((tp) => make$8(recur(toEncoded$1(tp))));
 			const getStringTreeLink = ast.annotations?.toCodecStringTree;
 			if (isFunction(getStringTreeLink)) {
 				const link = getStringTreeLink(typeParameters);
@@ -27792,6 +27976,15 @@ function isSchema(u) {
 */
 const optionalKey = /*#__PURE__*/ lambda((schema) => make$6(optionalKey$1(schema.ast), { schema }));
 /**
+* Extracts the encoded-side schema: sets `Type` to equal the `Encoded`,
+* discarding the decoding transformation path.
+*
+* @stability stable
+* @category transforming
+* @since 4.0.0
+*/
+const toEncoded = /*#__PURE__*/ lambda((schema) => make$6(toEncoded$1(schema.ast), { schema }));
+/**
 * Creates a schema for a single literal value (string, number, bigint, boolean, or null).
 *
 * **Example** (Defining a string literal)
@@ -28098,6 +28291,54 @@ function linkDecoding() {
 function withConstructorDefault(defaultValue) {
 	return (schema) => make$6(withConstructorDefault$1(schema.ast, defaultValue), { schema });
 }
+function toIssueEffect(self) {
+	if (effectIsExit(self) && self._tag === "Success") return self;
+	return catchCause(self, (cause) => failCauseSync(() => map$4(cause, (error) => error.issue)));
+}
+/**
+* Makes a struct key optional on the `Encoded` side and provides a default
+* `Encoded` value when the key is missing during decoding.
+*
+* **Details**
+*
+* The key uses `optionalKey` on the encoded side. A present value, including
+* `undefined` when the field's encoded schema accepts it, follows the field's
+* usual decoding. The default is specified as an `Encoded` value and is
+* applied before the field's decoding transformations.
+*
+* Options:
+*
+* - `encodingStrategy`:
+*   - `"passthrough"` (default): include the value in the encoded output.
+*   - `"omit"`: omit the key from the encoded output.
+*
+* **Example** (Providing a default for a missing struct key)
+*
+* ```ts import.meta.vitest
+* import { Effect, Schema } from "effect"
+*
+* const MySchema = Schema.Struct({
+*   name: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("anonymous")))
+* })
+*
+* Schema.decodeUnknownSync(MySchema)({}).name // => "anonymous"
+* ```
+*
+* @see {@link withDecodingDefault} for the value-level variant (key absent **or** `undefined`)
+* @see {@link withDecodingDefaultTypeKey} for the variant where the default is a `Type` value
+* @stability stable
+* @category decoding
+* @since 4.0.0
+*/
+function withDecodingDefaultKey(defaultValue, options) {
+	const fallback = mapEager(toIssueEffect(defaultValue), some);
+	const decode = transformOptionalEffect((input) => isSome(input) ? succeed$1(input) : fallback);
+	const encode = options?.encodingStrategy === "omit" ? omit() : passthrough$1();
+	return (self) => optionalKey(toEncoded(self)).pipe(decodeTo(self, {
+		decode,
+		encode
+	}));
+}
 /**
 * Combines a {@link Literal} schema with {@link withConstructorDefault}, making it ideal
 * for discriminator fields in tagged unions. When constructing via `make`, the
@@ -28249,6 +28490,42 @@ function link$1() {
 * @since 4.0.0
 */
 const makeFilter = makeFilter$1;
+const TRIMMED_PATTERN = "^\\S[\\s\\S]*\\S$|^\\S$|^$";
+/**
+* Validates that a string has no leading or trailing whitespace.
+*
+* **Details**
+*
+* JSON Schema:
+*
+* This check corresponds to a `pattern` constraint in JSON Schema that
+* matches strings without leading or trailing whitespace.
+*
+* Arbitrary:
+*
+* During arbitrary generation, this applies a `patterns`
+* constraint to ensure generated strings match the trimmed pattern.
+*
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function isTrimmed(annotations) {
+	const regExp = new globalThis.RegExp(TRIMMED_PATTERN);
+	return makeFilter((s) => s.trim() === s, {
+		expected: "a string with no leading or trailing whitespace",
+		representation: {
+			id: "effect/schema/isTrimmed",
+			payload: null
+		},
+		toJsonSchema: () => ({ pattern: regExp.source }),
+		arbitraryConstraint: { patterns: [{
+			source: TRIMMED_PATTERN,
+			flags: ""
+		}] },
+		...annotations
+	});
+}
 /**
 * Validates that a string matches the specified regular expression pattern.
 *
@@ -28435,6 +28712,30 @@ globalThis.RegExp;
 globalThis.URL;
 globalThis.File;
 globalThis.URLSearchParams;
+/**
+* Schema for strings that contains no leading or trailing whitespaces.
+*
+* @stability stable
+* @category schemas
+* @since 3.10.0
+*/
+const Trimmed = /*#__PURE__*/ String$2.check(/*#__PURE__*/ isTrimmed());
+/**
+* Schema that trims whitespace from a string.
+*
+* **Details**
+*
+* Decoding:
+* - A `string` is decoded as a string with no leading or trailing whitespaces.
+*
+* Encoding:
+* - The trimmed string is encoded as is.
+*
+* @stability stable
+* @category schemas
+* @since 3.10.0
+*/
+const Trim = /*#__PURE__*/ String$2.annotate({ expected: "a string that will be decoded as a trimmed string" }).pipe(/*#__PURE__*/ decodeTo(Trimmed, /*#__PURE__*/ trim()));
 globalThis.Uint8Array;
 /**
 * Schema for `Option<A>` values.
@@ -29915,7 +30216,7 @@ const toConfigCursorAST = /*#__PURE__*/ memoize((root) => {
 */
 function schema(codec, path) {
 	const codecStringTree = toCodecStringTree(codec);
-	const encodedAst = toEncoded(codecStringTree.ast);
+	const encodedAst = toEncoded$1(codecStringTree.ast);
 	const decodeCursor = decodeUnknownEffect(make$6(toConfigCursorAST(codecStringTree.ast)));
 	const localPath = typeof path === "string" ? [path] : path ?? [];
 	return make$3((provider, pathPrefix) => {
@@ -32395,6 +32696,7 @@ function baseVersion(promoted, initialVersion) {
 function applyBump(base, bump$1) {
 	return bump(base, bump$1 === "major" && base.major === 0 ? "minor" : bump$1);
 }
+// src/configuration.ts
 var ConfigurationError = class extends TaggedError()("ConfigurationError", { message: String$2 }) {};
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
 const OriginSettings = Struct({ branch: NonEmptyString.annotate({ message: branchMessage }).pipe(annotateKey({ messageMissingKey: branchMessage })) }).annotate({
@@ -32414,11 +32716,18 @@ const PlainVersion = String$2.annotate({ message: versionMessage }).pipe(decodeT
 	decode: (text, options) => mapError$2(fromOption(parsePlainVersion(text)), () => new InvalidValue({ message: versionMessage }, text, options)),
 	encode: (version) => succeed$1(format(version))
 })));
+/** What Narazu uses for anything the file leaves out, or when there's no file. */
+const DEFAULT_CONFIGURATION = {
+	origins: [],
+	bumpRules: DEFAULT_BUMP_RULES,
+	tagPrefix: "v",
+	initialVersion: none$1()
+};
 /** The file's shape. Unknown settings are refused, to catch typos. */
 const Settings = Struct({
-	origins: optionalKey(Record(String$2, OriginSettings)),
-	"bump-rules": optionalKey(Record(CommitType, RuleBump).annotate({ messageUnexpectedKey: "isn't a Conventional Commits type" })),
-	"tag-prefix": optionalKey(String$2.annotate({ message: "must be a string, such as `v` or `\"\"`" })),
+	origins: Record(String$2, OriginSettings).pipe(withDecodingDefaultKey(succeed$1({}))),
+	"bump-rules": Record(CommitType, RuleBump).annotate({ messageUnexpectedKey: "isn't a Conventional Commits type" }).pipe(withDecodingDefaultKey(succeed$1({}))),
+	"tag-prefix": String$2.annotate({ message: "must be a string, such as `v` or `\"\"`" }).pipe(withDecodingDefaultKey(succeed$1(DEFAULT_CONFIGURATION.tagPrefix))),
 	"initial-version": optionalKey(PlainVersion),
 	environments: optionalKey(Unknown),
 	backends: optionalKey(Unknown)
@@ -32438,12 +32747,6 @@ const Configuration = Struct({
 	tagPrefix: String$2,
 	initialVersion: Option(SemVer)
 });
-const DEFAULT_CONFIGURATION = {
-	origins: [],
-	bumpRules: DEFAULT_BUMP_RULES,
-	tagPrefix: "v",
-	initialVersion: none$1()
-};
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
 const neverWritten = () => forbidden(() => "Narazu reads its configuration file, but never writes it");
 /** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
@@ -32470,12 +32773,12 @@ const withoutEmptySettings = makeTransformation({
 });
 const decodeConfiguration = decodeUnknownResult(YamlDocument.pipe(decodeTo(Unknown, withoutEmptySettings), decodeTo(Settings), decodeTo(Configuration, makeTransformation({
 	decode: transform$1((settings) => ({
-		origins: collect(settings.origins ?? {}, (name, origin) => ({
+		origins: collect(settings.origins, (name, origin) => ({
 			name,
 			branch: origin.branch
 		})),
-		bumpRules: withDefaultBumpRules(settings["bump-rules"] ?? {}),
-		tagPrefix: settings["tag-prefix"] ?? DEFAULT_CONFIGURATION.tagPrefix,
+		bumpRules: withDefaultBumpRules(settings["bump-rules"]),
+		tagPrefix: settings["tag-prefix"],
 		initialVersion: fromUndefinedOr(settings["initial-version"])
 	})),
 	encode: neverWritten()
@@ -32511,9 +32814,12 @@ const loadConfiguration = fn("loadConfiguration")(function* (workspace, path) {
 // src/runner.ts
 /**
 * An action's input, as the runner passes it: the `INPUT_<NAME>`
-* environment variable, trimmed, or "" if it isn't set.
+* environment variable, trimmed. The runner sets an input that isn't given
+* to "", and Effect's environment `ConfigProvider` reads "" as missing, so
+* `Config.withDefault` and `Config.option` work on it. An input of only
+* spaces is refused: it isn't missing, and it can't name anything.
 */
-const input = (name) => String$1(`INPUT_${toUpperCase(replaceAll(name, " ", "_"))}`).pipe(withDefault(""), map(trim));
+const input = (name) => schema(Trim.check(isNonEmpty({ message: `The \`${name}\` input is blank` })), `INPUT_${toUpperCase(name)}`);
 /** Where the repository is checked out. */
 const workspace = String$1("GITHUB_WORKSPACE");
 /** What the runner says about the workflow run. */
@@ -32614,7 +32920,7 @@ var Git = class Git extends Service()("narazu/Git") {
 				const checkExitCode = gen(function* () {
 					const exitCode = yield* handle.exitCode;
 					if (Number(exitCode) !== 0) {
-						const message = trim(yield* join$1(errorOutput));
+						const message = trim$2(yield* join$1(errorOutput));
 						return yield* new GitError({ message: `\`${command}\` failed with exit code ${exitCode}: ${message}` });
 					}
 				});
@@ -32624,8 +32930,8 @@ var Git = class Git extends Service()("narazu/Git") {
 		const text = (gitArguments) => mkString(output(gitArguments));
 		const lines = (gitArguments) => map$3(text(gitArguments), (all) => filter(split(all, "\n"), isNonEmpty$1));
 		return Git.of({
-			isShallow: map$3(text(["rev-parse", "--is-shallow-repository"]), (all) => trim(all) === "true"),
-			head: map$3(text(["rev-parse", "HEAD"]), trim),
+			isShallow: map$3(text(["rev-parse", "--is-shallow-repository"]), (all) => trim$2(all) === "true"),
+			head: map$3(text(["rev-parse", "HEAD"]), trim$2),
 			tags: lines(["tag", "--list"]),
 			tagsMergedInto: (sha) => lines([
 				"tag",
@@ -32698,17 +33004,21 @@ function branchOf(reference, pullRequestHead) {
 }
 // src/actions/version.ts
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String$2 }) {};
+/** The `config` input: where the configuration file is, from the repository's root. */
+const configurationPath = input("config").pipe(withDefault(".github/narazu.yaml"));
+/** The `origin` input: the origin to report, if it's given. */
+const originName = option(input("origin"));
 /**
 * `narazu/action/version`: prints the projected version of the checked-out
 * commit. It writes nothing.
 */
-const version = fn("version")(function* () {
+const version = gen(function* () {
 	const runner = yield* Runner;
 	const git = yield* Git;
 	const run = yield* workflowRun;
-	const configurationPath = (yield* input("config")) || ".github/narazu.yaml";
-	const configuration = yield* loadConfiguration(run.workspace, configurationPath);
-	if (isNone(configuration)) yield* runner.notice(`There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
+	const path = yield* configurationPath;
+	const configuration = yield* loadConfiguration(run.workspace, path);
+	if (isNone(configuration)) yield* runner.notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
 	const settings = getOrElse(configuration, () => DEFAULT_CONFIGURATION);
 	const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
 	if (yield* git.isShallow) return yield* new ShallowCloneError({ message: "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`)." });
@@ -32742,13 +33052,13 @@ const version = fn("version")(function* () {
 		origin,
 		promoted: false
 	});
-});
+}).pipe(withSpan("version"));
 /** The origin, from the `origin` input or the branch. The version doesn't depend on it. */
 const resolveOrigin = fnUntraced(function* (configuration, reference, pullRequestHead) {
 	const runner = yield* Runner;
-	const named = yield* input("origin");
-	if (named !== "") {
-		const origin = yield* fromResult(originByName(configuration.origins, named));
+	const named = yield* originName;
+	if (isSome(named)) {
+		const origin = yield* fromResult(originByName(configuration.origins, named.value));
 		return some(origin.name);
 	}
 	const branch = branchOf(reference, pullRequestHead);
@@ -32774,5 +33084,5 @@ const report = fnUntraced(function* (result) {
 });
 // src/entries/version.ts
 const live = mergeAll$1(Git.layer, Runner.layer).pipe(provideMerge(layer));
-version().pipe(reportFailure, provide(live), runMain({ disableErrorReporting: true }));
+version.pipe(reportFailure, provide(live), runMain({ disableErrorReporting: true }));
 export {};

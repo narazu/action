@@ -1,10 +1,5 @@
-import { Array, Effect, Option, Schema, SemVer, Stream, String } from "effect";
-import {
-  type Configuration,
-  DEFAULT_CONFIGURATION,
-  DEFAULT_CONFIGURATION_PATH,
-  loadConfiguration,
-} from "../configuration.ts";
+import { Array, Config, Effect, Option, Schema, SemVer, Stream, String } from "effect";
+import { type Configuration, DEFAULT_CONFIGURATION, loadConfiguration } from "../configuration.ts";
 import { addCommit, type Bump, finishBump, startBump } from "../core/bump.ts";
 import {
   applyBump,
@@ -37,20 +32,26 @@ export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
   },
 ) {}
 
+/** The `config` input: where the configuration file is, from the repository's root. */
+const configurationPath = input("config").pipe(Config.withDefault(".github/narazu.yaml"));
+
+/** The `origin` input: the origin to report, if it's given. */
+const originName = Config.option(input("origin"));
+
 /**
  * `narazu/action/version`: prints the projected version of the checked-out
  * commit. It writes nothing.
  */
-export const version = Effect.fn("version")(function* () {
+export const version = Effect.gen(function* () {
   const runner = yield* Runner;
   const git = yield* Git;
   const run = yield* workflowRun;
 
-  const configurationPath = (yield* input("config")) || DEFAULT_CONFIGURATION_PATH;
-  const configuration = yield* loadConfiguration(run.workspace, configurationPath);
+  const path = yield* configurationPath;
+  const configuration = yield* loadConfiguration(run.workspace, path);
   if (Option.isNone(configuration)) {
     yield* runner.notice(
-      `There's no ${configurationPath}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
+      `There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`,
     );
   }
   const settings = Option.getOrElse(configuration, () => DEFAULT_CONFIGURATION);
@@ -121,7 +122,7 @@ export const version = Effect.fn("version")(function* () {
     origin,
     promoted: false,
   });
-});
+}).pipe(Effect.withSpan("version"));
 
 /** The origin, from the `origin` input or the branch. The version doesn't depend on it. */
 const resolveOrigin = Effect.fnUntraced(function* (
@@ -130,9 +131,9 @@ const resolveOrigin = Effect.fnUntraced(function* (
   pullRequestHead: string,
 ) {
   const runner = yield* Runner;
-  const named = yield* input("origin");
-  if (named !== "") {
-    const origin = yield* Effect.fromResult(originByName(configuration.origins, named));
+  const named = yield* originName;
+  if (Option.isSome(named)) {
+    const origin = yield* Effect.fromResult(originByName(configuration.origins, named.value));
     return Option.some(origin.name);
   }
 
