@@ -15,6 +15,12 @@ export default defineConfig({
   hash: false,
   dts: false,
   clean: true,
+  // Maps the bundle's stack traces back to src/. Each entry turns them on,
+  // since the runner can't pass Node `--enable-source-maps`. Stack traces
+  // need only the mappings, so the sources are left out, which keeps the map
+  // small.
+  sourcemap: true,
+  outputOptions: { sourcemapExcludeSources: true },
   deps: {
     alwaysBundle: [/.*/],
     // The output may import nothing but Node's built-in modules.

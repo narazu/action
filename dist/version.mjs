@@ -33178,6 +33178,9 @@ const report = fnUntraced(function* (result) {
 	return result;
 });
 // src/entries/version.ts
+process.setSourceMapsEnabled(true);
 const live = mergeAll$1(Git.layer, Runner.layer).pipe(provideMerge(layer));
 version.pipe(reportFailure, provide(live), runMain({ disableErrorReporting: true }));
 export {};
+
+//# sourceMappingURL=version.mjs.map
