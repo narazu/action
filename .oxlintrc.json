@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+  // Effect's own rules, through `effect-tsgo oxlint` (see the `lint` script).
+  "extends": [
+    "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/effect-native.json"
+  ],
+  "rules": {
+    // Narazu depends on unstable and experimental parts of Effect (SemVer,
+    // FileSystem, Yaml, Glob, @effect/vitest), and its exact version is pinned.
+    "effecttsgo/unstable-api-usage": "off",
+    "effecttsgo/experimental-api-usage": "off",
+    // Each error has its own `_tag`, so no other class matches it already.
+    "effecttsgo/schema-class-missing-brand": "off"
+  },
+  "overrides": [
+    {
+      // Configuration for Stryker and tsdown, which run it outside Effect.
+      "files": ["stryker.*.mjs", "tsdown.config.ts"],
+      "rules": {
+        "effecttsgo/prefer-effect-array": "off",
+        "effecttsgo/prefer-effect-string": "off",
+        "effecttsgo/prefer-effect-record": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist/", "reports/", ".stryker-tmp/"]
+}
