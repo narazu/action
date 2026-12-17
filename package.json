@@ -7,13 +7,16 @@
   "type": "module",
   "scripts": {
     "build": "tsdown",
+    "generate": "graphqlgen",
+    "generate:check": "graphqlgen --check",
+    "linear:schema": "curl -fsSL https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql -o src/backends/linear/schema.graphql && graphqlgen",
     "typecheck": "tsc --noEmit",
     "lint": "effect-tsgo oxlint --type-aware --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "check": "pnpm generate:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "test:mutation": "stryker run"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
     "effect": "^4.2.1"
   },
   "devDependencies": {
+    "@effect/graphql-generator": "^4.2.1",
     "@effect/tsgo": "0.78.0",
     "@effect/vitest": "^4.2.1",
     "@stryker-mutator/core": "10.1.1",

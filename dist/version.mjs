@@ -1140,6 +1140,34 @@ const equalEntries = (self, that) => compareBoth(self[0], that[0]) && compareBot
 * @since 2.0.0
 */
 const isEqual = (u) => hasProperty$1(u, "~effect/Equal") && typeof u["~effect/Equal"] === "function";
+/**
+* Wraps {@link equals} as an `Equivalence<A>`.
+*
+* **When to use**
+*
+* Use when you want to pass `Equal.equals` to APIs that require an
+* `Equivalence`.
+*
+* **Details**
+*
+* - Returns a function `(a: A, b: A) => boolean` that delegates to
+*   {@link equals}.
+* - Pure; allocates a thin wrapper on each call.
+*
+* **Example** (Deduplicating with Equal semantics)
+*
+* ```ts import.meta.vitest
+* import { Array, Equal } from "effect"
+*
+* Array.dedupeWith([1, 2, 2, 3, 1], Equal.asEquivalence<number>()) // => [1, 2, 3]
+* ```
+*
+* @see {@link equals} — the underlying comparison function
+* @stability stable
+* @category instances
+* @since 4.0.0
+*/
+const asEquivalence = () => equals$1;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/record.js
 /**
 * Lists own enumerable string and symbol keys without reading property values.
@@ -3841,7 +3869,7 @@ const getOrUndefined$1 = /*#__PURE__*/ getOrElse(constUndefined);
 * @category mapping
 * @since 2.0.0
 */
-const map$8 = /*#__PURE__*/ dual(2, (self, f) => isNone(self) ? none$1() : some(f(self.value)));
+const map$9 = /*#__PURE__*/ dual(2, (self, f) => isNone(self) ? none$1() : some(f(self.value)));
 /**
 * Applies a function that returns an `Option` to the value of a `Some`,
 * flattening the result. Returns `None` if the input is `None`.
@@ -5477,7 +5505,7 @@ const mapError$4 = /*#__PURE__*/ dual(2, (self, f) => isFailure$1(self) ? fail$8
 * @category mapping
 * @since 2.0.0
 */
-const map$7 = /*#__PURE__*/ dual(2, (self, f) => isSuccess$1(self) ? succeed$5(f(self.success)) : self);
+const map$8 = /*#__PURE__*/ dual(2, (self, f) => isSuccess$1(self) ? succeed$5(f(self.success)) : self);
 /**
 * Folds a `Result` into a single value by applying one of two functions.
 *
@@ -5762,6 +5790,32 @@ const collect = /*#__PURE__*/ dual(2, (self, f) => {
 */
 const get$3 = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key) ? some(self[key]) : none$1());
 /**
+* Maps a record into another record by applying a transformation function to each of its values.
+*
+* **Example** (Mapping record values)
+*
+* ```ts import.meta.vitest
+* import { Record } from "effect"
+*
+* const f = (n: number) => `-${n}`
+*
+* Record.map({ a: 3, b: 5 }, f) // => { a: "-3", b: "-5" }
+*
+* const g = (n: number, key: string) => `${key.toUpperCase()}-${n}`
+*
+* Record.map({ a: 3, b: 5 }, g) // => { a: "A-3", b: "B-5" }
+* ```
+*
+* @stability stable
+* @category mapping
+* @since 2.0.0
+*/
+const map$7 = /*#__PURE__*/ dual(2, (self, f) => {
+	const out = { ...self };
+	for (const key of keys(self)) assignProperty(out, key, f(self[key], key));
+	return out;
+});
+/**
 * Maps the keys of a `ReadonlyRecord` while preserving the corresponding values.
 *
 * **Example** (Mapping record keys)
@@ -5825,6 +5879,18 @@ const filter$1 = /*#__PURE__*/ dual(2, (self, predicate) => {
 */
 const keys = (self) => Object.keys(self);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Array.js
+/**
+* Works with JavaScript arrays, readonly arrays, and non-empty arrays.
+*
+* The helpers cover common collection work such as creating arrays, reading
+* elements, transforming values, sorting, grouping, splitting, combining, and
+* reducing many values to one result. Helpers that change contents return new
+* arrays and preserve non-empty array types when the result is guaranteed to
+* contain values.
+*
+* @stability stable
+* @since 2.0.0
+*/
 /**
 * Exposes the global array constructor.
 *
@@ -6379,6 +6445,69 @@ const sort = /*#__PURE__*/ dual(2, (self, O) => {
 */
 const sortWith = /*#__PURE__*/ dual(3, (self, f, order) => Array$1.from(self).map((a) => [a, f(a)]).sort(([, a], [, b]) => order(a, b)).map(([_]) => _));
 /**
+* Returns a membership-test function using a custom equivalence.
+*
+* **When to use**
+*
+* Use when checking membership with caller-provided equality instead of
+* `Equal.asEquivalence()`.
+*
+* **Example** (Checking with custom equality)
+*
+* ```ts import.meta.vitest
+* import { Array, pipe } from "effect"
+*
+* const containsNumber = Array.containsWith((a: number, b: number) => a === b)
+*
+* pipe([1, 2, 3, 4], containsNumber(3)) // => true
+* ```
+*
+* @see {@link contains} for the `Equal.asEquivalence()` variant
+*
+* @stability stable
+* @category predicates
+* @since 2.0.0
+*/
+const containsWith = (isEquivalent) => dual(2, (self, a) => {
+	for (const i of self) if (isEquivalent(a, i)) return true;
+	return false;
+});
+/**
+* Checks whether an array contains a value, using `Equal.asEquivalence()` for
+* comparison.
+*
+* **When to use**
+*
+* Use to check whether an iterable contains a value using Effect's default
+* equality instead of providing a comparison function.
+*
+* **Example** (Checking membership)
+*
+* ```ts import.meta.vitest
+* import { Array, pipe } from "effect"
+*
+* pipe(["a", "b", "c", "d"], Array.contains("c")) // => true
+* ```
+*
+* @see {@link containsWith} — use custom equality
+*
+* @stability stable
+* @category predicates
+* @since 2.0.0
+*/
+const contains = /*#__PURE__*/ containsWith(/*#__PURE__*/ asEquivalence());
+const hashBucketsAdd = (buckets, value) => {
+	const hash$1 = hash(value);
+	const bucket = buckets.get(hash$1);
+	if (bucket === void 0) {
+		buckets.set(hash$1, [value]);
+		return true;
+	}
+	for (const previous of bucket) if (equals$1(previous, value)) return false;
+	bucket.push(value);
+	return true;
+};
+/**
 * Creates an empty array.
 *
 * **When to use**
@@ -6556,6 +6685,38 @@ const reduce = /*#__PURE__*/ dual(3, (self, b, f) => fromIterable$1(self).reduce
 * @since 2.0.0
 */
 const max = /*#__PURE__*/ dual(2, (self, O) => self.reduce(max$1(O)));
+/**
+* Removes duplicates using `Equal.asEquivalence()`, preserving the order of the
+* first occurrence.
+*
+* **When to use**
+*
+* Use to remove repeated values from an iterable when Effect's default equality
+* is the right comparison, preserving the first occurrence.
+*
+* **Example** (Removing duplicates)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.dedupe([1, 2, 1, 3, 2, 4]) // => [1, 2, 3, 4]
+* ```
+*
+* @see {@link dedupeWith} — use custom equality
+* @see {@link dedupeAdjacent} — only dedupes consecutive elements
+*
+* @stability stable
+* @category deduplication
+* @since 2.0.0
+*/
+const dedupe = (self) => {
+	const input = fromIterable$1(self);
+	if (input.length < 2) return [...input];
+	const buckets = /* @__PURE__ */ new Map();
+	const out = [];
+	for (const value of input) if (hashBucketsAdd(buckets, value)) out.push(value);
+	return out;
+};
 /**
 * Joins string elements with a separator.
 *
@@ -27734,6 +27895,20 @@ const bump = /*#__PURE__*/ dual(isSemVerArgs, (self, releaseType, identifier) =>
 	}
 });
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Schema.js
+/**
+* Describes data shapes and how unknown input becomes trusted values.
+*
+* A schema can validate input, decode it into an application type, and encode
+* that value back to another representation. This module contains the main
+* schema, codec, decoder, and encoder APIs, together with schemas for common
+* JavaScript values and Effect data types. It also supports refinements,
+* transformations, defaults, classes, JSON Schema generation, test data
+* generation, formatting, equivalence, optics, and differs derived from schema
+* definitions.
+*
+* @stability stable
+* @since 4.0.0
+*/
 const TypeId$4 = TypeId$6;
 /**
 * Creates a schema for a **parametric** type (a generic container such as
@@ -28778,6 +28953,34 @@ function makeIsMinLength(minLength, minCodePoints, annotations) {
 */
 function isNonEmpty(annotations) {
 	return makeIsMinLength(1, 1, annotations);
+}
+/**
+* Validates that all items in an array are unique according to Effect equality.
+*
+* **Details**
+*
+* JSON Schema:
+* This check corresponds to the `uniqueItems: true` constraint in JSON Schema.
+*
+* Arbitrary:
+* During arbitrary generation, this applies a node-local identity selector
+* for constructive uniqueness using Effect equality.
+*
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function isUnique(annotations) {
+	return makeFilter((input) => dedupe(input).length === input.length, {
+		expected: "an array with unique items",
+		representation: {
+			id: "effect/schema/isUnique",
+			payload: null
+		},
+		toJsonSchema: () => ({ uniqueItems: true }),
+		arbitraryConstraint: { uniqueBy: identity },
+		...annotations
+	});
 }
 /**
 * Schema for non-empty strings. Validates that a string has at least one
@@ -30008,7 +30211,7 @@ const evaluateAt = (self, provider, pathPrefix) => self.evaluator(provider, path
 * @since 2.0.0
 */
 const map = /*#__PURE__*/ dual(2, (self, f) => {
-	return make$3((provider, pathPrefix) => map$3(evaluateAt(self, provider, pathPrefix), map$7(f)));
+	return make$3((provider, pathPrefix) => map$3(evaluateAt(self, provider, pathPrefix), map$8(f)));
 });
 /**
 * Combines multiple configs into a single config that parses all of them.
@@ -30364,7 +30567,7 @@ const bigintToNumber = (value, field) => {
 };
 const bigintToNumberOption = (value) => flatMap$4(fromNullishOr(value), toNumber);
 const toUint64 = (value) => BigInt.asUintN(64, value);
-const toUint64Option = (value) => map$8(fromNullishOr(value), toUint64);
+const toUint64Option = (value) => map$9(fromNullishOr(value), toUint64);
 const positionToNumber = (position, method) => try_({
 	try: () => bigintToNumber(position, "position"),
 	catch: handleBadArgument(method)
@@ -31474,6 +31677,256 @@ const make = (pattern, options) => {
 * @since 4.0.0
 */
 const match = /*#__PURE__*/ dual(2, (self, path) => match$2(self.compiled, path));
+// src/core/commits.ts
+const SUBJECT = /^(?<type>[A-Za-z][\w-]*)(?:\([^()\r\n]*\))?(?<bang>!)?: \S/;
+const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m;
+const REVERTS = /^This reverts commit (?<sha>[0-9a-f]{7,40})\b/gm;
+function parseCommit(commit) {
+	const subject = match$3(commit.message, SUBJECT);
+	return {
+		sha: commit.sha,
+		type: subject.pipe(flatMap$4((match) => fromNullishOr(match.groups?.type)), map$9(toLowerCase)),
+		breaking: exists(subject, (match) => match.groups?.bang !== void 0) || BREAKING_FOOTER.test(commit.message),
+		reverts: last(fromIterable$1(matchAll(commit.message, REVERTS))).pipe(flatMap$4((match) => fromNullishOr(match.groups?.sha)))
+	};
+}
+// src/core/bump.ts
+const DEFAULT_BUMP_RULES = {
+	fix: "patch",
+	feat: "minor"
+};
+/** The default bump rules, with the configured ones on top. */
+function withDefaultBumpRules(configured) {
+	return {
+		...DEFAULT_BUMP_RULES,
+		...mapKeys(configured, toLowerCase)
+	};
+}
+const ORDER = {
+	none: 0,
+	patch: 1,
+	minor: 2,
+	major: 3
+};
+function largerBump(first, second) {
+	return ORDER[first] >= ORDER[second] ? first : second;
+}
+function startBump(rules) {
+	return {
+		rules,
+		contributions: [],
+		unmatchedReverts: /* @__PURE__ */ new Map()
+	};
+}
+/**
+* Adds the next commit to a release's bump. Commits must come newest first,
+* as `git log` lists them, so a revert is always seen before its target.
+*
+* - A breaking change is a major, whatever the rules say.
+* - A revert of a commit in the same release cancels that commit's bump.
+*   Reverting the revert brings it back.
+* - A revert is a patch, for a commit outside the release (already
+*   promoted), until its target turns up in the release.
+* - Other commits bump what the rules say for their type.
+*/
+function addCommit(progress, commit) {
+	const parsed = parseCommit({
+		...commit,
+		sha: flatCopy(commit.sha)
+	});
+	const add = (bump, reason) => progress.contributions.push({
+		sha: parsed.sha,
+		bump,
+		reason
+	});
+	const revert = takeRevertOf(progress, parsed.sha);
+	if (isSome(revert)) {
+		progress.contributions[revert.value.index] = {
+			sha: revert.value.sha,
+			bump: "none",
+			reason: `reverts ${short(parsed.sha)} in this release`
+		};
+		add("none", `reverted by ${short(revert.value.sha)}`);
+	} else if (isSome(parsed.reverts)) {
+		progress.unmatchedReverts.set(flatCopy(parsed.reverts.value), {
+			sha: parsed.sha,
+			index: progress.contributions.length
+		});
+		add("patch", `reverts ${short(parsed.reverts.value)}, already promoted`);
+	} else if (parsed.breaking) add("major", "breaking change");
+	else if (isNone(parsed.type)) add("none", "no type");
+	else {
+		const type = parsed.type.value;
+		add(getOrElse(get$3(progress.rules, type), () => "none"), `type ${type}`);
+	}
+	return progress;
+}
+/**
+* The release's bump, once every commit is added: the largest of its
+* commits' bumps, or a patch if none bumps.
+*/
+function finishBump(progress) {
+	const contributions = [...progress.contributions];
+	const largest = reduce(contributions, "none", (bump, contribution) => largerBump(bump, contribution.bump));
+	return {
+		bump: largest === "none" ? "patch" : largest,
+		contributions
+	};
+}
+/** Finds and removes the unmatched revert of the commit with this SHA, if there is one. */
+function takeRevertOf(progress, sha) {
+	for (const [target, revert] of progress.unmatchedReverts) if (startsWith(sha, target)) {
+		progress.unmatchedReverts.delete(target);
+		return some(revert);
+	}
+	return none$1();
+}
+/**
+* A copy of a string that doesn't share memory with the one it was cut from.
+* JavaScript engines may keep a substring as a view of the whole original
+* string, so keeping a SHA cut out of `git log`'s output would keep that
+* output in memory too, however long the history.
+*/
+function flatCopy(text) {
+	return join$2(fromIterable$1(text), "");
+}
+function short(sha) {
+	return slice(sha, 0, 7);
+}
+// src/core/version.ts
+/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
+function parsePlainVersion(value) {
+	return getSuccess(parse$1(value)).pipe(filter$2((version) => !isPrerelease(version) && !hasBuild(version)));
+}
+/**
+* Reads a tag as a promoted version: the prefix, then a plain
+* MAJOR.MINOR.PATCH. Tags with prerelease or build suffixes are valid
+* SemVer, but aren't promoted versions, so they're none, as tags in any
+* other format are.
+*/
+function promotedVersion(tag, prefix) {
+	return startsWith(tag, prefix) ? parsePlainVersion(slice(tag, prefix.length)) : none$1();
+}
+function tagFor(version, prefix) {
+	return `${prefix}${format(version)}`;
+}
+/**
+* The item with the highest version, by SemVer precedence, if there are any.
+* `versionOf` gives each item's version, such as a tag's.
+*/
+function highestBy(items, versionOf) {
+	return match$5(items, {
+		onEmpty: () => none$1(),
+		onNonEmpty: (nonEmpty) => some(max(nonEmpty, mapInput(Order, versionOf)))
+	});
+}
+const ZERO = make$7({
+	major: 0,
+	minor: 0,
+	patch: 0
+});
+/**
+* The base version: the highest promoted version across all origins, or the
+* initial version if that's higher (or there's nothing promoted yet), or 0.0.0.
+*/
+function baseVersion(promoted, initialVersion) {
+	return highestBy([...promoted, getOrElse(initialVersion, () => ZERO)], identity).pipe(getOrElse(() => ZERO));
+}
+/** Applies a bump to the base version. While the major version is 0, a major bump is a minor. */
+function applyBump(base, bump$1) {
+	return bump(base, bump$1 === "major" && base.major === 0 ? "minor" : bump$1);
+}
+// src/runner.ts
+/**
+* An action's input, as the runner passes it: the `INPUT_<NAME>`
+* environment variable, trimmed. The runner sets an input that isn't given
+* to "", and Effect's environment `ConfigProvider` reads "" as missing, so
+* `Config.withDefault` and `Config.option` work on it. An input of only
+* spaces is refused: it isn't missing, and it can't name anything.
+*/
+const input = (name) => schema(Trim.check(isNonEmpty({ message: `The \`${name}\` input is blank` })), `INPUT_${toUpperCase(name)}`);
+/** Where the repository is checked out. */
+const workspace = String$1("GITHUB_WORKSPACE");
+/** What the runner says about the workflow run. */
+const workflowRun = all({
+	workspace,
+	/** The ref the run is on, such as `refs/heads/main`. */
+	reference: String$1("GITHUB_REF"),
+	/** A pull request's head branch, or "" outside pull requests. */
+	pullRequestHead: String$1("GITHUB_HEAD_REF").pipe(withDefault(""))
+});
+var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
+/** Escapes a message for a workflow command such as `::notice::`. */
+function escapeCommandMessage(message) {
+	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
+}
+/** What `Runner.layerTest` recorded. */
+var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
+	static layer = effect(RunnerRecord, make$12({
+		outputs: {},
+		logs: [],
+		notices: [],
+		errors: []
+	}));
+};
+/**
+* A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
+* digits, like the runner's own. It comes from Effect's `Random`, so tests
+* can fix it with `Random.withSeed`. That isn't cryptographically random,
+* which is fine: the delimiter only has to differ from the value, and
+* `output` refuses a value that contains it.
+*/
+const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${join$2(map$6(parts, (part) => padStart(part.toString(16), 8, "0")), "")}`);
+/** What an action tells the GitHub Actions runner. */
+var Runner = class Runner extends Service()("narazu/Runner") {
+	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
+	static layer = effect(Runner, gen(function* () {
+		const fileSystem = yield* FileSystem;
+		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
+		const output = fn("Runner.output")(function* (name, value) {
+			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
+			const delimiter = yield* outputDelimiter;
+			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
+			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
+		});
+		return Runner.of({
+			output,
+			info: (message) => log(message),
+			notice: (message) => log(`::notice::${escapeCommandMessage(message)}`),
+			error: (message) => log(`::error::${escapeCommandMessage(message)}`)
+		});
+	}));
+	/** Records everything, for tests to inspect with {@link RunnerRecord}. */
+	static layerTest = effect(Runner, gen(function* () {
+		const record = yield* RunnerRecord;
+		const append = (key, message) => update(record, (current) => ({
+			...current,
+			[key]: [...current[key], message]
+		}));
+		return Runner.of({
+			output: (name, value) => update(record, (current) => ({
+				...current,
+				outputs: {
+					...current.outputs,
+					[name]: value
+				}
+			})),
+			info: (message) => append("logs", message),
+			notice: (message) => append("notices", message),
+			error: (message) => append("errors", message)
+		});
+	})).pipe(provideMerge(RunnerRecord.layer));
+};
+/**
+* Reports an action's failure the way GitHub shows it: an expected error's
+* own message, or the whole cause for anything unexpected.
+*/
+const reportFailure = (self) => tapCause(self, (cause) => gen(function* () {
+	yield* (yield* Runner).error(findErrorOption(cause).pipe(filter$2(hasProperty("message")), match$8({
+		onNone: () => pretty(cause),
+		onSome: (error) => globalThis.String(error.message)
+	})));
+}));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/encoding/Yaml.js
 /**
 * Parses and prints YAML configuration files.
@@ -32621,256 +33074,303 @@ const decode = (input, f) => {
 * @since 4.0.0
 */
 const parse = (input) => decode(input, (parser) => parser.parseStream(1)[0] ?? null);
-// src/core/commits.ts
-const SUBJECT = /^(?<type>[A-Za-z][\w-]*)(?:\([^()\r\n]*\))?(?<bang>!)?: \S/;
-const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m;
-const REVERTS = /^This reverts commit (?<sha>[0-9a-f]{7,40})\b/gm;
-function parseCommit(commit) {
-	const subject = match$3(commit.message, SUBJECT);
-	return {
-		sha: commit.sha,
-		type: subject.pipe(flatMap$4((match) => fromNullishOr(match.groups?.type)), map$8(toLowerCase)),
-		breaking: exists(subject, (match) => match.groups?.bang !== void 0) || BREAKING_FOOTER.test(commit.message),
-		reverts: last(fromIterable$1(matchAll(commit.message, REVERTS))).pipe(flatMap$4((match) => fromNullishOr(match.groups?.sha)))
-	};
-}
-// src/core/bump.ts
-const DEFAULT_BUMP_RULES = {
-	fix: "patch",
-	feat: "minor"
-};
-/** The default bump rules, with the configured ones on top. */
-function withDefaultBumpRules(configured) {
-	return {
-		...DEFAULT_BUMP_RULES,
-		...mapKeys(configured, toLowerCase)
-	};
-}
-const ORDER = {
-	none: 0,
-	patch: 1,
-	minor: 2,
-	major: 3
-};
-function largerBump(first, second) {
-	return ORDER[first] >= ORDER[second] ? first : second;
-}
-function startBump(rules) {
-	return {
-		rules,
-		contributions: [],
-		unmatchedReverts: /* @__PURE__ */ new Map()
-	};
-}
-/**
-* Adds the next commit to a release's bump. Commits must come newest first,
-* as `git log` lists them, so a revert is always seen before its target.
-*
-* - A breaking change is a major, whatever the rules say.
-* - A revert of a commit in the same release cancels that commit's bump.
-*   Reverting the revert brings it back.
-* - A revert is a patch, for a commit outside the release (already
-*   promoted), until its target turns up in the release.
-* - Other commits bump what the rules say for their type.
-*/
-function addCommit(progress, commit) {
-	const parsed = parseCommit({
-		...commit,
-		sha: flatCopy(commit.sha)
-	});
-	const add = (bump, reason) => progress.contributions.push({
-		sha: parsed.sha,
-		bump,
-		reason
-	});
-	const revert = takeRevertOf(progress, parsed.sha);
-	if (isSome(revert)) {
-		progress.contributions[revert.value.index] = {
-			sha: revert.value.sha,
-			bump: "none",
-			reason: `reverts ${short(parsed.sha)} in this release`
-		};
-		add("none", `reverted by ${short(revert.value.sha)}`);
-	} else if (isSome(parsed.reverts)) {
-		progress.unmatchedReverts.set(flatCopy(parsed.reverts.value), {
-			sha: parsed.sha,
-			index: progress.contributions.length
-		});
-		add("patch", `reverts ${short(parsed.reverts.value)}, already promoted`);
-	} else if (parsed.breaking) add("major", "breaking change");
-	else if (isNone(parsed.type)) add("none", "no type");
-	else {
-		const type = parsed.type.value;
-		add(getOrElse(get$3(progress.rules, type), () => "none"), `type ${type}`);
+const isNonPrintableCode = (code) => code < 32 && code !== 9 && code !== 10 && code !== 13 || code >= 127 && code <= 159 || code === 8232 || code === 8233 || code === 65279 || code === 65534 || code === 65535;
+const hasNonPrintable = (text) => {
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		if (isNonPrintableCode(code)) return true;
+		if (code >= 55296 && code <= 57343) {
+			const next = text.charCodeAt(index + 1);
+			if (code > 56319 || !(next >= 56320 && next <= 57343)) return true;
+			index++;
+		}
 	}
-	return progress;
-}
-/**
-* The release's bump, once every commit is added: the largest of its
-* commits' bumps, or a patch if none bumps.
-*/
-function finishBump(progress) {
-	const contributions = [...progress.contributions];
-	const largest = reduce(contributions, "none", (bump, contribution) => largerBump(bump, contribution.bump));
-	return {
-		bump: largest === "none" ? "patch" : largest,
-		contributions
-	};
-}
-/** Finds and removes the unmatched revert of the commit with this SHA, if there is one. */
-function takeRevertOf(progress, sha) {
-	for (const [target, revert] of progress.unmatchedReverts) if (startsWith(sha, target)) {
-		progress.unmatchedReverts.delete(target);
-		return some(revert);
-	}
-	return none$1();
-}
-/**
-* A copy of a string that doesn't share memory with the one it was cut from.
-* JavaScript engines may keep a substring as a view of the whole original
-* string, so keeping a SHA cut out of `git log`'s output would keep that
-* output in memory too, however long the history.
-*/
-function flatCopy(text) {
-	return join$2(fromIterable$1(text), "");
-}
-function short(sha) {
-	return slice(sha, 0, 7);
-}
-// src/core/version.ts
-/** Parses exactly MAJOR.MINOR.PATCH, with no prefix or suffix. */
-function parsePlainVersion(value) {
-	return getSuccess(parse$1(value)).pipe(filter$2((version) => !isPrerelease(version) && !hasBuild(version)));
-}
-/**
-* Reads a tag as a promoted version: the prefix, then a plain
-* MAJOR.MINOR.PATCH. Tags with prerelease or build suffixes are valid
-* SemVer, but aren't promoted versions, so they're none, as tags in any
-* other format are.
-*/
-function promotedVersion(tag, prefix) {
-	return startsWith(tag, prefix) ? parsePlainVersion(slice(tag, prefix.length)) : none$1();
-}
-function tagFor(version, prefix) {
-	return `${prefix}${format(version)}`;
-}
-/**
-* The item with the highest version, by SemVer precedence, if there are any.
-* `versionOf` gives each item's version, such as a tag's.
-*/
-function highestBy(items, versionOf) {
-	return match$5(items, {
-		onEmpty: () => none$1(),
-		onNonEmpty: (nonEmpty) => some(max(nonEmpty, mapInput(Order, versionOf)))
-	});
-}
-const ZERO = make$7({
-	major: 0,
-	minor: 0,
-	patch: 0
-});
-/**
-* The base version: the highest promoted version across all origins, or the
-* initial version if that's higher (or there's nothing promoted yet), or 0.0.0.
-*/
-function baseVersion(promoted, initialVersion) {
-	return highestBy([...promoted, getOrElse(initialVersion, () => ZERO)], identity).pipe(getOrElse(() => ZERO));
-}
-/** Applies a bump to the base version. While the major version is 0, a major bump is a minor. */
-function applyBump(base, bump$1) {
-	return bump(base, bump$1 === "major" && base.major === 0 ? "minor" : bump$1);
-}
-// src/runner.ts
-/**
-* An action's input, as the runner passes it: the `INPUT_<NAME>`
-* environment variable, trimmed. The runner sets an input that isn't given
-* to "", and Effect's environment `ConfigProvider` reads "" as missing, so
-* `Config.withDefault` and `Config.option` work on it. An input of only
-* spaces is refused: it isn't missing, and it can't name anything.
-*/
-const input = (name) => schema(Trim.check(isNonEmpty({ message: `The \`${name}\` input is blank` })), `INPUT_${toUpperCase(name)}`);
-/** Where the repository is checked out. */
-const workspace = String$1("GITHUB_WORKSPACE");
-/** What the runner says about the workflow run. */
-const workflowRun = all({
-	workspace,
-	/** The ref the run is on, such as `refs/heads/main`. */
-	reference: String$1("GITHUB_REF"),
-	/** A pull request's head branch, or "" outside pull requests. */
-	pullRequestHead: String$1("GITHUB_HEAD_REF").pipe(withDefault(""))
-});
-var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
-/** Escapes a message for a workflow command such as `::notice::`. */
-function escapeCommandMessage(message) {
-	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
-}
-/** What `Runner.layerTest` recorded. */
-var RunnerRecord = class RunnerRecord extends Service()("narazu/RunnerRecord") {
-	static layer = effect(RunnerRecord, make$12({
-		outputs: {},
-		logs: [],
-		notices: [],
-		errors: []
-	}));
+	return false;
 };
-/**
-* A delimiter for a multiline output: `ghadelimiter_` and 32 random hex
-* digits, like the runner's own. It comes from Effect's `Random`, so tests
-* can fix it with `Random.withSeed`. That isn't cryptographically random,
-* which is fine: the delimiter only has to differ from the value, and
-* `output` refuses a value that contains it.
-*/
-const outputDelimiter = map$3(all$1(makeBy(4, () => nextIntBetween(0, 0xffffffff))), (parts) => `ghadelimiter_${join$2(map$6(parts, (part) => padStart(part.toString(16), 8, "0")), "")}`);
-/** What an action tells the GitHub Actions runner. */
-var Runner = class Runner extends Service()("narazu/Runner") {
-	/** Writes outputs to the `GITHUB_OUTPUT` file, and workflow commands to standard output. */
-	static layer = effect(Runner, gen(function* () {
-		const fileSystem = yield* FileSystem;
-		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
-		const output = fn("Runner.output")(function* (name, value) {
-			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
-			const delimiter = yield* outputDelimiter;
-			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
-			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
-		});
-		return Runner.of({
-			output,
-			info: (message) => log(message),
-			notice: (message) => log(`::notice::${escapeCommandMessage(message)}`),
-			error: (message) => log(`::error::${escapeCommandMessage(message)}`)
-		});
-	}));
-	/** Records everything, for tests to inspect with {@link RunnerRecord}. */
-	static layerTest = effect(Runner, gen(function* () {
-		const record = yield* RunnerRecord;
-		const append = (key, message) => update(record, (current) => ({
-			...current,
-			[key]: [...current[key], message]
-		}));
-		return Runner.of({
-			output: (name, value) => update(record, (current) => ({
-				...current,
-				outputs: {
-					...current.outputs,
-					[name]: value
+const lenientNonString = /^(?:null|~|true|false|y|n|yes|no|on|off|[-+]?\.inf|\.nan)$/i;
+const lenientTimestamp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:(?:[Tt]|[ \t]+)[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?)?$/;
+const lenientNumber = /^[-+]?(?:0x[0-9a-f]+|0o[0-7]+|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?)$/i;
+const isLenientNonString = (text) => lenientNonString.test(text) || lenientTimestamp.test(text) || lenientNumber.test(text.replace(/_/g, ""));
+const mayBeLenientNonString = (code) => mayBeCoreNonString(code) || code === 95 || code === 121 || code === 89 || code === 111 || code === 79;
+const isSpaceCode = (code) => code === 32 || code >= 9 && code <= 13 || code === 160 || code === 5760 || code >= 8192 && code <= 8202 || code === 8232 || code === 8233 || code === 8239 || code === 8287 || code === 12288 || code === 65279;
+const isPlainSafe = (text) => {
+	if (text.length === 0 || text.trim() !== text) return false;
+	if (/^[,[\]{}#&*!|>'"%@`]/.test(text) || /^[-?:](?:\s|$)/.test(text)) return false;
+	if (/^(?:---|\.\.\.)/.test(text) || hasNonPrintable(text)) return false;
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		if (code === 9 || code === 10 || code === 13) return false;
+		if (code === 58) {
+			if (index + 1 === text.length || isSpaceCode(text.charCodeAt(index + 1))) return false;
+		} else if (code === 35 && index > 0 && isSpaceCode(text.charCodeAt(index - 1))) return false;
+	}
+	const first = text.charCodeAt(0);
+	if (!mayBeLenientNonString(first)) return true;
+	return typeof resolvePlain(text) === "string" && !isLenientNonString(text);
+};
+const doubleQuoteEscapes = {
+	"\0": "\\0",
+	"\x07": "\\a",
+	"\b": "\\b",
+	"	": "\\t",
+	"\n": "\\n",
+	"\v": "\\v",
+	"\f": "\\f",
+	"\r": "\\r",
+	"\x1B": "\\e",
+	"\"": "\\\"",
+	"\\": "\\\\",
+	"": "\\N",
+	"\u2028": "\\L",
+	"\u2029": "\\P"
+};
+const escapeCode = (code) => code < 256 ? `\\x${code.toString(16).padStart(2, "0")}` : `\\u${code.toString(16).padStart(4, "0")}`;
+const doubleQuote = (text) => {
+	let output = "";
+	let start = 0;
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		let escape;
+		if (code === 34 || code === 92 || code < 32 || code >= 127 && code <= 159 || code >= 8232) {
+			if (code >= 55296 && code <= 57343) {
+				const next = text.charCodeAt(index + 1);
+				if (code <= 56319 && next >= 56320 && next <= 57343) {
+					index++;
+					continue;
 				}
-			})),
-			info: (message) => append("logs", message),
-			notice: (message) => append("notices", message),
-			error: (message) => append("errors", message)
-		});
-	})).pipe(provideMerge(RunnerRecord.layer));
+				escape = escapeCode(code);
+			} else if (code === 8232 || code === 8233 || code === 65279 || code === 65534 || code === 65535) escape = code === 8232 ? "\\L" : code === 8233 ? "\\P" : escapeCode(code);
+			else if (code < 8232) {
+				const character = text[index];
+				escape = hasOwn.call(doubleQuoteEscapes, character) ? doubleQuoteEscapes[character] : escapeCode(code);
+			}
+		}
+		if (escape !== void 0) {
+			output += text.slice(start, index) + escape;
+			start = index + 1;
+		}
+	}
+	return `"${output}${text.slice(start)}"`;
+};
+var PrintError = class extends Error {};
+const printSingleLine = (text) => isPlainSafe(text) ? text : doubleQuote(text);
+const implicitKeyLimit = 1024;
+const printKey = (key, path) => {
+	const printed = key === "<<" ? doubleQuote(key) : printSingleLine(key);
+	if (printed.length > implicitKeyLimit) throw new PrintError(`Cannot print a mapping key of ${printed.length} characters (implicit keys are limited to ${implicitKeyLimit}) at ${path()}`);
+	return printed;
+};
+const pads = [];
+const pad = (width) => pads[width] ?? (pads[width] = " ".repeat(width));
+const printNumber = (value) => {
+	if (Number.isNaN(value)) return ".nan";
+	if (value === Number.POSITIVE_INFINITY) return ".inf";
+	if (value === Number.NEGATIVE_INFINITY) return "-.inf";
+	if (Object.is(value, -0)) return "-0.0";
+	return String(value);
+};
+const literalBlock = (text) => {
+	let end = text.length;
+	while (end > 0 && text[end - 1] === "\n") end--;
+	const body = text.slice(0, end);
+	if (body.length === 0 || /\r/.test(body) || hasNonPrintable(body)) return void 0;
+	const lines = body.split("\n");
+	if (lines.some((line) => line.trim() !== line)) return void 0;
+	const trailing = text.length - body.length;
+	for (let index = 1; index < trailing; index++) lines.push("");
+	return {
+		header: trailing === 0 ? "|-" : trailing === 1 ? "|" : "|+",
+		lines
+	};
+};
+const isIdentifier = (key) => /^[A-Za-z_$][\w$]*$/.test(key);
+var Printer = class {
+	lines = [];
+	ancestors = /*#__PURE__*/ new Set();
+	step;
+	root;
+	trail = [];
+	depth = 0;
+	constructor(step, root) {
+		this.step = step;
+		this.root = root;
+	}
+	path() {
+		let output = this.root;
+		for (const segment of this.trail) output += typeof segment === "number" ? `[${segment}]` : isIdentifier(segment) ? `.${segment}` : `[${JSON.stringify(segment)}]`;
+		return output;
+	}
+	fail(message) {
+		throw new PrintError(`${message} at ${this.path()}`);
+	}
+	node(value, indentation, prefix) {
+		switch (typeof value) {
+			case "string": return this.scalar(value, indentation, prefix);
+			case "number": return this.line(indentation, prefix, printNumber(value));
+			case "boolean": return this.line(indentation, prefix, value ? "true" : "false");
+			case "undefined": return this.fail("Cannot print undefined");
+			case "object": break;
+			default: return this.fail(`Cannot print a ${typeof value}`);
+		}
+		if (value === null) return this.line(indentation, prefix, "null");
+		if (this.ancestors.has(value)) this.fail("Circular reference");
+		if (this.depth === maxDepth) this.fail(depthError);
+		this.depth++;
+		this.collection(value, indentation, prefix);
+		this.depth--;
+	}
+	collection(value, indentation, prefix) {
+		if (Array.isArray(value)) {
+			if (value.length === 0) return this.line(indentation, prefix, "[]");
+			this.ancestors.add(value);
+			const column = prefix === "" ? indentation : indentation + this.step;
+			if (prefix !== "") this.line(indentation, prefix, "");
+			for (let index = 0, length = value.length; index < length; index++) {
+				this.trail.push(index);
+				this.node(applyToJson(value[index], String(index)) ?? null, column, "-");
+				this.trail.pop();
+			}
+			this.ancestors.delete(value);
+			return;
+		}
+		const prototype = Object.getPrototypeOf(value);
+		if (prototype !== Object.prototype && prototype !== null) {
+			const name = prototype.constructor?.name;
+			const label = typeof name === "string" && name.length > 0 ? name : "object";
+			this.fail(`Cannot print a ${label} instance without toJSON`);
+		}
+		this.ancestors.add(value);
+		const item = prefix === "-";
+		const column = prefix === "" ? indentation : item ? indentation + 2 : indentation + this.step;
+		const start = this.lines.length;
+		const path = () => this.path();
+		for (const key of Object.keys(value)) {
+			const entry = applyToJson(value[key], key);
+			if (entry === void 0) continue;
+			if (this.lines.length === start && !item && prefix !== "") this.line(indentation, prefix, "");
+			const printed = printKey(key, path);
+			this.trail.push(key);
+			this.node(entry, column, `${printed}:`);
+			this.trail.pop();
+		}
+		this.ancestors.delete(value);
+		if (this.lines.length === start) return this.line(indentation, prefix, "{}");
+		if (item) this.lines[start] = `${pad(indentation)}- ${this.lines[start].slice(column)}`;
+	}
+	scalar(text, indentation, prefix) {
+		const block = text.includes("\n") ? literalBlock(text) : void 0;
+		if (block === void 0) return this.line(indentation, prefix, printSingleLine(text));
+		this.line(indentation, prefix, block.header);
+		const indent = pad(indentation + this.step);
+		for (const line of block.lines) this.lines.push(line.length === 0 ? "" : indent + line);
+	}
+	line(indentation, prefix, text) {
+		const content = prefix === "" ? text : text === "" ? prefix : `${prefix} ${text}`;
+		this.lines.push(indentation === 0 ? content : pad(indentation) + content);
+	}
+};
+const applyToJson = (value, key) => {
+	if (typeof value === "object" && value !== null || typeof value === "bigint") {
+		const toJSON = value.toJSON;
+		if (typeof toJSON === "function") return Reflect.apply(toJSON, value, [key]);
+	}
+	return value;
+};
+const indentStep = (options) => {
+	const indent = options?.indent ?? 2;
+	if (!Number.isInteger(indent) || indent < 1) throw new PrintError(`Indent must be a positive integer, got ${indent}`);
+	return indent;
+};
+const printDocument = (value, path, step) => {
+	const printer = new Printer(step, path);
+	printer.node(applyToJson(value, ""), 0, "");
+	return `${printer.lines.join("\n")}\n`;
+};
+const printResult = (input, print) => {
+	try {
+		return succeed$5(print());
+	} catch (e) {
+		return fail$8(new EncodingError({
+			module: "Yaml",
+			kind: "Encode",
+			input,
+			message: e instanceof Error ? e.message : "Invalid input"
+		}));
+	}
 };
 /**
-* Reports an action's failure the way GitHub shows it: an expected error's
-* own message, or the whole cause for anything unexpected.
+* Prints a JavaScript value as a YAML document.
+*
+* **Details**
+*
+* `null`, booleans, numbers, strings, arrays, and plain objects are supported.
+* Collections print in block style with keys in insertion order, empty ones
+* as `{}` and `[]`. Strings print plain when `parse` would read them back
+* unchanged and double-quoted otherwise, so `"true"`, `"1"`, `"a: b"`, and
+* the merge key `"<<"` stay strings. As a convenience for YAML 1.1 readers, a
+* fixed list of spellings they read as other types is quoted too: any letter
+* case of `null`, `true`, `false`, `yes`, `no`, `on`, `off`, `y` and `n`,
+* numbers such as `1_000` and `0X1F`, and dates such as `2024-01-01`. This is
+* not a guarantee about every other parser. Strings that start with `---` or
+* `...` are quoted. Non-printable characters are escaped.
+* Multiline strings print as literal block scalars when their lines have no
+* surrounding whitespace. Non-finite numbers print as `.inf`, `-.inf`, and
+* `.nan`.
+*
+* Like `JSON.stringify`, applies `toJSON` (so dates print as ISO strings),
+* omits `undefined` properties, prints `undefined` array items as `null`, and
+* ignores symbol keys. Each value's `toJSON` is called once with its key;
+* sibling callback order and visibility of sibling mutations are unspecified.
+* Unsupported values (bigints, functions, symbols and class instances without
+* `toJSON`), cycles, and nesting beyond 1000 collections (including empty
+* ones, as in {@link parse}) fail with an `EncodingError` naming the value's
+* path. Implicit keys are limited to 1024 characters including quotes; longer
+* keys fail with their mapping's path. Shared references print in full,
+* without anchors. Output ends with a line break.
+*
+* **Example** (Printing a configuration object)
+*
+* ```ts import.meta.vitest
+* import { Result } from "effect"
+* import { Yaml } from "effect/encoding"
+*
+* const yaml = Yaml.stringify({ name: "effect", ports: [3000, 3001], version: "1" })
+*
+* yaml // => Result.succeed("name: effect\nports:\n  - 3000\n  - 3001\nversion: \"1\"\n")
+* Result.isFailure(Yaml.stringify({ id: 1n })) // => true
+* ```
+*
+* @see {@link stringifyAll} for printing a stream of documents
+*
+* @stability unstable
+* @category encoding
+* @since 4.0.0
 */
-const reportFailure = (self) => tapCause(self, (cause) => gen(function* () {
-	yield* (yield* Runner).error(findErrorOption(cause).pipe(filter$2(hasProperty("message")), match$8({
-		onNone: () => pretty(cause),
-		onSome: (error) => globalThis.String(error.message)
-	})));
-}));
+const stringify = (value, options) => printResult(value, () => printDocument(value, "value", indentStep(options)));
+// src/yaml.ts
+/** A YAML document, parsed and printed: like `Schema.fromJsonString`, for YAML. */
+const YamlDocument = String$2.pipe(decodeTo(Unknown, makeTransformation({
+	decode: transformEffect$1((text, options) => {
+		const document = parse(text);
+		return isSuccess$1(document) ? succeed$1(document.success) : fail$3(new InvalidValue({ message: `isn't valid YAML: ${document.failure.message}` }, text, options));
+	}),
+	encode: transformEffect$1((value, options) => {
+		const text = stringify(value);
+		return isSuccess$1(text) ? succeed$1(text.success) : fail$3(new InvalidValue({ message: `can't be written as YAML: ${text.failure.message}` }, value, options));
+	})
+})));
+const formatIssue = makeFormatterStandardSchemaV1();
+/**
+* What's wrong with a YAML document, one line per problem, each starting
+* with the setting it's about, such as `origins.main.branch`.
+*/
+function describeIssue(issue) {
+	const lines = map$6(formatIssue(issue).issues, (problem) => {
+		const path = join$2(map$6(problem.path ?? [], globalThis.String), ".");
+		return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
+	});
+	return join$2(lines, "\n");
+}
 // src/configuration.ts
 var ConfigurationError = class extends TaggedError()("ConfigurationError", { message: String$2 }) {};
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
@@ -32896,42 +33396,114 @@ const DEFAULT_CONFIGURATION = {
 	origins: [],
 	bumpRules: DEFAULT_BUMP_RULES,
 	tagPrefix: "v",
-	initialVersion: none$1()
+	initialVersion: none$1(),
+	environments: [],
+	ledger: none$1(),
+	backends: { linear: none$1() }
 };
-/** The file's shape. Unknown settings are refused, to catch typos. */
+/** The stage Linear moves a roadblocked release to, unless the file names another. */
+const DEFAULT_ROADBLOCKED_STAGE = "Roadblocked";
+const pipelineMessage = "must be a Linear release pipeline's slug or ID";
+const stageMessage = "must be the name of a stage in the origins' pipelines";
+const LinearEnvironmentSettings = Struct({ stage: NonEmptyString.annotate({ message: stageMessage }).pipe(annotateKey({ messageMissingKey: stageMessage })) }).annotate({
+	message: "must be a mapping with a `stage`",
+	messageUnexpectedKey: "isn't an environment setting. An environment has a `stage`"
+});
+const LinearSettings = Struct({
+	/** Origin → the scheduled pipeline that holds its releases. */
+	pipelines: Record(String$2, NonEmptyString.annotate({ message: pipelineMessage })).pipe(withDecodingDefaultKey(succeed$1({}))),
+	/** Environment → how Linear shows it. */
+	environments: Record(String$2, LinearEnvironmentSettings).pipe(withDecodingDefaultKey(succeed$1({}))),
+	roadblocked: NonEmptyString.annotate({ message: stageMessage }).pipe(withDecodingDefaultKey(succeed$1(DEFAULT_ROADBLOCKED_STAGE)))
+}).annotate({
+	message: "must be a mapping of Linear settings",
+	messageUnexpectedKey: "isn't a Linear setting. Linear has `pipelines`, `environments` and `roadblocked`"
+});
+const environmentsMessage = "must be a list of names without repeats, such as `[dev, staging]`";
+const BackendName = Literals(["linear"]).annotate({ message: "must name a backend under `backends`, such as `linear`" });
+const quotedNames = (names) => join$2(map$6(names, (name) => `\`${name}\``), ", ");
+/**
+* Every origin and every environment needs its Linear mapping, and Linear
+* maps nothing else. The ledger has to be one of the backends.
+*/
+const settingsAgree = makeFilter((settings) => {
+	const issues = [];
+	if (settings.ledger !== void 0 && settings.backends[settings.ledger] === void 0) issues.push({
+		path: ["ledger"],
+		issue: `names \`${settings.ledger}\`, which isn't under \`backends\``
+	});
+	const linear = settings.backends.linear;
+	if (linear !== void 0) {
+		const mapping = (setting, kind, mapped, declared) => {
+			for (const name of declared) if (!contains(mapped, name)) issues.push({
+				path: [
+					"backends",
+					"linear",
+					setting
+				],
+				issue: `has nothing for the ${kind} \`${name}\``
+			});
+			for (const name of mapped) if (!contains(declared, name)) {
+				const known = declared.length === 0 ? `There are no ${kind}s.` : `They're ${quotedNames(declared)}.`;
+				issues.push({
+					path: [
+						"backends",
+						"linear",
+						setting,
+						name
+					],
+					issue: `isn't one of the ${kind}s declared at the top of the file. ${known}`
+				});
+			}
+		};
+		mapping("pipelines", "origin", keys(linear.pipelines), keys(settings.origins));
+		mapping("environments", "environment", keys(linear.environments), settings.environments);
+	}
+	return issues;
+});
 const Settings = Struct({
 	origins: Record(String$2, OriginSettings).pipe(withDecodingDefaultKey(succeed$1({}))),
 	"bump-rules": Record(CommitType, RuleBump).annotate({ messageUnexpectedKey: "isn't a Conventional Commits type" }).pipe(withDecodingDefaultKey(succeed$1({}))),
 	"tag-prefix": String$2.annotate({ message: "must be a string, such as `v` or `\"\"`" }).pipe(withDecodingDefaultKey(succeed$1(DEFAULT_CONFIGURATION.tagPrefix))),
 	"initial-version": optionalKey(PlainVersion),
-	environments: optionalKey(Unknown),
-	backends: optionalKey(Unknown)
+	environments: ArraySchema(NonEmptyString.annotate({ message: "must be an environment's name, such as `staging`" })).annotate({ message: environmentsMessage }).check(isUnique({ message: environmentsMessage })).pipe(withDecodingDefaultKey(succeed$1([]))),
+	ledger: optionalKey(BackendName),
+	backends: Struct({ linear: optionalKey(LinearSettings) }).annotate({
+		message: "must be a mapping of backends",
+		messageUnexpectedKey: "isn't a backend Narazu knows. The backends are `linear`"
+	}).pipe(withDecodingDefaultKey(succeed$1({})))
 }).annotate({
 	message: "must be a mapping of settings",
 	messageUnexpectedKey: "isn't a setting Narazu knows"
+}).check(settingsAgree);
+const Origin = Struct({
+	name: String$2,
+	/** A branch name, or a glob pattern such as `hotfix/*`. */
+	branch: String$2
+});
+/** How the Linear backend maps Narazu's terms onto Linear. */
+const LinearConfiguration = Struct({
+	/** Origin → the slug or ID of its scheduled release pipeline. */
+	pipelines: Record(String$2, String$2),
+	/** Environment → the name of its stage, the same in every pipeline. */
+	stages: Record(String$2, String$2),
+	/** The name of the stage of a roadblocked release. */
+	roadblockedStage: String$2
 });
 /** The parts of `.github/narazu.yaml` Narazu reads so far, with defaults for what the file leaves out. */
 const Configuration = Struct({
-	origins: ArraySchema(Struct({
-		name: String$2,
-		/** A branch name, or a glob pattern such as `hotfix/*`. */
-		branch: String$2
-	})),
+	origins: ArraySchema(Origin),
 	/** The default rules, with the file's rules on top. */
 	bumpRules: Record(String$2, RuleBump),
 	tagPrefix: String$2,
-	initialVersion: Option(SemVer)
+	initialVersion: Option(SemVer),
+	environments: ArraySchema(String$2),
+	/** The backend that's the ledger, if the file names one. */
+	ledger: Option(BackendName),
+	backends: Struct({ linear: Option(LinearConfiguration) })
 });
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
 const neverWritten = () => forbidden(() => "Narazu reads its configuration file, but never writes it");
-/** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
-const YamlDocument = String$2.pipe(decodeTo(Unknown, makeTransformation({
-	decode: transformEffect$1((text, options) => {
-		const document = parse(text);
-		return isSuccess$1(document) ? succeed$1(document.success) : fail$3(new InvalidValue({ message: `isn't valid YAML: ${document.failure.message}` }, text, options));
-	}),
-	encode: neverWritten()
-})));
 /**
 * YAML reads an empty file, and a setting left empty (`origins:` with
 * nothing under it), as null. Both mean "not set", so this drops them before
@@ -32954,19 +33526,17 @@ const decodeConfiguration = decodeUnknownResult(YamlDocument.pipe(decodeTo(Unkno
 		})),
 		bumpRules: withDefaultBumpRules(settings["bump-rules"]),
 		tagPrefix: settings["tag-prefix"],
-		initialVersion: fromUndefinedOr(settings["initial-version"])
+		initialVersion: fromUndefinedOr(settings["initial-version"]),
+		environments: settings.environments,
+		ledger: fromUndefinedOr(settings.ledger),
+		backends: { linear: map$9(fromUndefinedOr(settings.backends.linear), (linear) => ({
+			pipelines: linear.pipelines,
+			stages: map$7(linear.environments, (environment) => environment.stage),
+			roadblockedStage: linear.roadblocked
+		})) }
 	})),
 	encode: neverWritten()
 }))));
-const formatIssue = makeFormatterStandardSchemaV1();
-/** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
-function describeIssue(issue) {
-	const lines = map$6(formatIssue(issue).issues, (problem) => {
-		const path = join$2(map$6(problem.path ?? [], globalThis.String), ".");
-		return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
-	});
-	return join$2(lines, "\n");
-}
 /** Parses and checks the configuration file. `source` names it in error messages. */
 function parseConfiguration(text, source) {
 	return mapError$4(decodeConfiguration(text, {
@@ -33118,7 +33688,7 @@ const version = gen(function* () {
 	const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
 	yield* git.requireFullHistory;
 	const head = yield* git.head;
-	const promotedTags = (tags) => getSomes(map$6(tags, (tag) => map$8(promotedVersion(tag, settings.tagPrefix), (version) => ({
+	const promotedTags = (tags) => getSomes(map$6(tags, (tag) => map$9(promotedVersion(tag, settings.tagPrefix), (version) => ({
 		tag,
 		version
 	}))));
@@ -33133,7 +33703,7 @@ const version = gen(function* () {
 	});
 	const allPromoted = promotedTags(yield* git.tags);
 	const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-	const nearestTag = map$8(highestBy(ancestors, (tag) => tag.version), (nearest) => nearest.tag);
+	const nearestTag = map$9(highestBy(ancestors, (tag) => tag.version), (nearest) => nearest.tag);
 	const { bump, contributions } = finishBump(yield* runFold(git.commits(nearestTag, head), () => startBump(settings.bumpRules), addCommit));
 	const base = baseVersion(map$6(allPromoted, (tag) => tag.version), settings.initialVersion);
 	const projected = applyBump(base, bump);
@@ -33163,7 +33733,7 @@ const resolveOrigin = fnUntraced(function* (configuration, reference, pullReques
 	}
 	const origin = yield* fromResult(matchOrigin(configuration.origins, branch.value));
 	if (isNone(origin)) yield* runner.notice(`The branch \`${branch.value}\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.`);
-	return map$8(origin, (match) => match.name);
+	return map$9(origin, (match) => match.name);
 });
 const report = fnUntraced(function* (result) {
 	const runner = yield* Runner;

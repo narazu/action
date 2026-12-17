@@ -15,6 +15,9 @@ importers:
         specifier: ^4.2.1
         version: 4.2.1
     devDependencies:
+      '@effect/graphql-generator':
+        specifier: ^4.2.1
+        version: 4.2.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)
       '@effect/tsgo':
         specifier: 0.78.0
         version: 0.78.0
@@ -248,6 +251,13 @@ packages:
   '@babel/types@8.1.6':
     resolution: {integrity: sha512-lEAb30uuZWs3Ws32qKeh6nWBFz5j9z+Ek8U64bNGkK1VDfd262tjPEFd6c11N9nHFvFGEnAEDTgYcM5VV+AQdA==}
     engines: {node: ^22.18.0 || >=24.11.0}
+
+  '@effect/graphql-generator@4.2.1':
+    resolution: {integrity: sha512-AC7daJ4Ysfv056IGgpTZb76n5FfWdfxpCsA/rIekpE/TzPdDnPmeFfm08szY9Xv3KsRkIShp5bz6QMSgH3JCjQ==}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node': ^4.2.1
+      effect: ^4.2.1
 
   '@effect/platform-node-shared@4.2.1':
     resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
@@ -2403,6 +2413,11 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 8.1.5
       '@babel/helper-validator-identifier': 8.1.5
+
+  '@effect/graphql-generator@4.2.1(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)':
+    dependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
+      effect: 4.2.1
 
   '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:

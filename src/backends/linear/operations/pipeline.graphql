@@ -1,0 +1,17 @@
+# A pipeline and its stages, to check it's set up the way the configuration says.
+query Pipeline($id: String!) {
+  releasePipeline(id: $id) {
+    id
+    name
+    type
+    url
+    stages(first: 50) {
+      nodes {
+        id
+        name
+        type
+        position
+      }
+    }
+  }
+}
