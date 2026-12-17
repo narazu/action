@@ -14,10 +14,10 @@ import {
   SchemaTransformation,
   SemVer,
 } from "effect";
-import { Yaml } from "effect/encoding";
 import { DEFAULT_BUMP_RULES, withDefaultBumpRules } from "./core/bump.ts";
 import { parsePlainVersion } from "./core/version.ts";
 import { input, Runner, workspace } from "./runner.ts";
+import { describeIssue, YamlDocument } from "./yaml.ts";
 
 export class ConfigurationError extends Schema.TaggedError<ConfigurationError>()(
   "ConfigurationError",
@@ -66,10 +66,103 @@ export const DEFAULT_CONFIGURATION: Configuration = {
   bumpRules: DEFAULT_BUMP_RULES,
   tagPrefix: "v",
   initialVersion: Option.none(),
+  environments: [],
+  ledger: Option.none(),
+  backends: { linear: Option.none() },
 };
 
+/** The stage Linear moves a roadblocked release to, unless the file names another. */
+export const DEFAULT_ROADBLOCKED_STAGE = "Roadblocked";
+
+const pipelineMessage = "must be a Linear release pipeline's slug or ID";
+const stageMessage = "must be the name of a stage in the origins' pipelines";
+const LinearEnvironmentSettings = Schema.Struct({
+  stage: Schema.NonEmptyString.annotate({ message: stageMessage }).pipe(
+    Schema.annotateKey({ messageMissingKey: stageMessage }),
+  ),
+}).annotate({
+  message: "must be a mapping with a `stage`",
+  messageUnexpectedKey: "isn't an environment setting. An environment has a `stage`",
+});
+
+const LinearSettings = Schema.Struct({
+  /** Origin → the scheduled pipeline that holds its releases. */
+  pipelines: Schema.Record(
+    Schema.String,
+    Schema.NonEmptyString.annotate({ message: pipelineMessage }),
+  ).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  /** Environment → how Linear shows it. */
+  environments: Schema.Record(Schema.String, LinearEnvironmentSettings).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed({})),
+  ),
+  roadblocked: Schema.NonEmptyString.annotate({ message: stageMessage }).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_ROADBLOCKED_STAGE)),
+  ),
+}).annotate({
+  message: "must be a mapping of Linear settings",
+  messageUnexpectedKey:
+    "isn't a Linear setting. Linear has `pipelines`, `environments` and `roadblocked`",
+});
+
+const environmentsMessage = "must be a list of names without repeats, such as `[dev, staging]`";
+
+const BackendName = Schema.Literals(["linear"]).annotate({
+  message: "must name a backend under `backends`, such as `linear`",
+});
+
+const quotedNames = (names: ReadonlyArray<string>) =>
+  Array.join(
+    Array.map(names, (name) => `\`${name}\``),
+    ", ",
+  );
+
+/**
+ * Every origin and every environment needs its Linear mapping, and Linear
+ * maps nothing else. The ledger has to be one of the backends.
+ */
+const settingsAgree = Schema.makeFilter((settings: typeof SettingsShape.Type) => {
+  const issues: Array<Schema.FilterIssue> = [];
+  if (settings.ledger !== undefined && settings.backends[settings.ledger] === undefined) {
+    issues.push({
+      path: ["ledger"],
+      issue: `names \`${settings.ledger}\`, which isn't under \`backends\``,
+    });
+  }
+  const linear = settings.backends.linear;
+  if (linear !== undefined) {
+    const mapping = (
+      setting: "pipelines" | "environments",
+      kind: "origin" | "environment",
+      mapped: ReadonlyArray<string>,
+      declared: ReadonlyArray<string>,
+    ) => {
+      for (const name of declared) {
+        if (!Array.contains(mapped, name)) {
+          issues.push({
+            path: ["backends", "linear", setting],
+            issue: `has nothing for the ${kind} \`${name}\``,
+          });
+        }
+      }
+      for (const name of mapped) {
+        if (!Array.contains(declared, name)) {
+          const known =
+            declared.length === 0 ? `There are no ${kind}s.` : `They're ${quotedNames(declared)}.`;
+          issues.push({
+            path: ["backends", "linear", setting, name],
+            issue: `isn't one of the ${kind}s declared at the top of the file. ${known}`,
+          });
+        }
+      }
+    };
+    mapping("pipelines", "origin", Record.keys(linear.pipelines), Record.keys(settings.origins));
+    mapping("environments", "environment", Record.keys(linear.environments), settings.environments);
+  }
+  return issues;
+});
+
 /** The file's shape. Unknown settings are refused, to catch typos. */
-const Settings = Schema.Struct({
+const SettingsShape = Schema.Struct({
   origins: Schema.Record(Schema.String, OriginSettings).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
@@ -80,14 +173,25 @@ const Settings = Schema.Struct({
     Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONFIGURATION.tagPrefix)),
   ),
   "initial-version": Schema.optionalKey(PlainVersion),
-  // Declared in the glossary, but read by actions that don't exist yet.
-  // They're accepted, and not checked, until those actions do.
-  environments: Schema.optionalKey(Schema.Unknown),
-  backends: Schema.optionalKey(Schema.Unknown),
+  environments: Schema.Array(
+    Schema.NonEmptyString.annotate({ message: "must be an environment's name, such as `staging`" }),
+  )
+    .annotate({ message: environmentsMessage })
+    .check(Schema.isUnique({ message: environmentsMessage }))
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  ledger: Schema.optionalKey(BackendName),
+  backends: Schema.Struct({ linear: Schema.optionalKey(LinearSettings) })
+    .annotate({
+      message: "must be a mapping of backends",
+      messageUnexpectedKey: "isn't a backend Narazu knows. The backends are `linear`",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
 }).annotate({
   message: "must be a mapping of settings",
   messageUnexpectedKey: "isn't a setting Narazu knows",
 });
+
+const Settings = SettingsShape.check(settingsAgree);
 
 // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
 export const Origin = Schema.Struct({
@@ -97,6 +201,18 @@ export const Origin = Schema.Struct({
 });
 export type Origin = typeof Origin.Type;
 
+/** How the Linear backend maps Narazu's terms onto Linear. */
+// Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
+export const LinearConfiguration = Schema.Struct({
+  /** Origin → the slug or ID of its scheduled release pipeline. */
+  pipelines: Schema.Record(Schema.String, Schema.String),
+  /** Environment → the name of its stage, the same in every pipeline. */
+  stages: Schema.Record(Schema.String, Schema.String),
+  /** The name of the stage of a roadblocked release. */
+  roadblockedStage: Schema.String,
+});
+export type LinearConfiguration = typeof LinearConfiguration.Type;
+
 /** The parts of `.github/narazu.yaml` Narazu reads so far, with defaults for what the file leaves out. */
 // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
 export const Configuration = Schema.Struct({
@@ -105,6 +221,11 @@ export const Configuration = Schema.Struct({
   bumpRules: Schema.Record(Schema.String, RuleBump),
   tagPrefix: Schema.String,
   initialVersion: Schema.Option(Schema.SemVer),
+  environments: Schema.Array(Schema.String),
+  /** The backend that's the ledger, if the file names one. */
+  ledger: Schema.Option(BackendName),
+  // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
+  backends: Schema.Struct({ linear: Schema.Option(LinearConfiguration) }),
 });
 export type Configuration = typeof Configuration.Type;
 
@@ -116,28 +237,6 @@ const neverWritten = <Encoded, Decoded>() =>
   );
 
 // Stryker restore all
-/** A YAML document, parsed: like `Schema.fromJsonString`, for YAML. */
-const YamlDocument = Schema.String.pipe(
-  Schema.decodeTo(
-    Schema.Unknown,
-    SchemaTransformation.makeTransformation({
-      decode: SchemaGetter.transformEffect((text: string, options) => {
-        const document = Yaml.parse(text);
-        return Result.isSuccess(document)
-          ? Effect.succeed(document.success)
-          : Effect.fail(
-              new SchemaIssue.InvalidValue(
-                { message: `isn't valid YAML: ${document.failure.message}` },
-                text,
-                options,
-              ),
-            );
-      }),
-      encode: neverWritten(),
-    }),
-  ),
-);
-
 /**
  * YAML reads an empty file, and a setting left empty (`origins:` with
  * nothing under it), as null. Both mean "not set", so this drops them before
@@ -168,6 +267,15 @@ const ConfigurationFromYaml = YamlDocument.pipe(
         bumpRules: withDefaultBumpRules(settings["bump-rules"]),
         tagPrefix: settings["tag-prefix"],
         initialVersion: Option.fromUndefinedOr(settings["initial-version"]),
+        environments: settings.environments,
+        ledger: Option.fromUndefinedOr(settings.ledger),
+        backends: {
+          linear: Option.map(Option.fromUndefinedOr(settings.backends.linear), (linear) => ({
+            pipelines: linear.pipelines,
+            stages: Record.map(linear.environments, (environment) => environment.stage),
+            roadblockedStage: linear.roadblocked,
+          })),
+        },
       })),
       encode: neverWritten(),
     }),
@@ -175,18 +283,6 @@ const ConfigurationFromYaml = YamlDocument.pipe(
 );
 
 const decodeConfiguration = Schema.decodeUnknownResult(ConfigurationFromYaml);
-const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
-
-/** One line per problem, each starting with the setting it's about, such as `origins.main.branch`. */
-function describeIssue(issue: SchemaIssue.Issue): string {
-  const lines = Array.map(formatIssue(issue).issues, (problem) => {
-    // Stryker disable next-line ArrayDeclaration: every problem has a path, if only an empty one
-    const path = Array.join(Array.map(problem.path ?? [], globalThis.String), ".");
-    return path === "" ? problem.message : `\`${path}\` ${problem.message}`;
-  });
-  return Array.join(lines, "\n");
-}
-
 /** Parses and checks the configuration file. `source` names it in error messages. */
 export function parseConfiguration(
   text: string,

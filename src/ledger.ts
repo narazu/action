@@ -1,0 +1,41 @@
+import { Context, type Effect, type Option, Schema, type SemVer } from "effect";
+import type { Snapshot, Tip, UnpromotedRelease } from "./core/release.ts";
+
+/**
+ * The ledger couldn't be read or written, refused a change, or holds
+ * something Narazu can't make sense of. The message says which, and what to
+ * do about it.
+ */
+export class LedgerError extends Schema.TaggedError<LedgerError>()("LedgerError", {
+  message: Schema.String,
+}) {}
+
+/**
+ * The ledger: the one backend that holds the unpromoted releases. Narazu
+ * reads the state from it, and keeps none of its own between runs. The
+ * configuration's `ledger` picks the backend that provides it.
+ *
+ * Origins are named as in the configuration.
+ */
+export class Ledger extends Context.Service<
+  Ledger,
+  {
+    /** The origin's tip, if it has one. */
+    readonly tip: (origin: string) => Effect.Effect<Option.Option<Tip>, LedgerError>;
+    /** Opens a release as its origin's tip. Fails if the origin has one already. */
+    readonly open: (release: UnpromotedRelease) => Effect.Effect<Tip, LedgerError>;
+    /** Replaces what the ledger holds about a tip. */
+    readonly update: (tip: Tip) => Effect.Effect<void, LedgerError>;
+    /**
+     * Marks the release promoted, with its snapshot, so that it's no longer
+     * its origin's tip. The snapshot is written once: marking a release
+     * promoted again keeps the first one.
+     */
+    readonly markPromoted: (snapshot: Snapshot) => Effect.Effect<void, LedgerError>;
+    /** The snapshot of the origin's promoted release with that version, if the ledger has it. */
+    readonly snapshot: (
+      origin: string,
+      version: SemVer.SemVer,
+    ) => Effect.Effect<Option.Option<Snapshot>, LedgerError>;
+  }
+>()("narazu/Ledger") {}

@@ -20,6 +20,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check that the generated GraphQL operations are up to date
+        run: pnpm generate:check
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check

@@ -1,0 +1,241 @@
+import { describe, expect, it } from "@effect/vitest";
+import { DateTime, Effect, type Layer, Option, Result, SemVer, String } from "effect";
+import type {
+  Deployment,
+  Roadblock,
+  Snapshot,
+  Tip,
+  UnpromotedRelease,
+} from "../../src/core/release.ts";
+import { Ledger, type LedgerError } from "../../src/ledger.ts";
+
+/** A commit SHA made of one repeated character. */
+export const sha = (character: string): string => String.repeat(character, 40);
+
+export const version = (text: string): SemVer.SemVer => Result.getOrThrow(SemVer.parse(text));
+export const at = (iso: string): DateTime.Utc => DateTime.makeUnsafe(iso);
+
+export const deployment = (environment: string, commit: string, time: string): Deployment => ({
+  environment,
+  commit,
+  at: at(time),
+  run: `https://github.com/narazu/example/actions/runs/${String.slice(commit, 0, 4)}`,
+});
+
+/** A release with one deployment to `staging`. */
+export const release = (origin: string, projected = "1.3.0"): UnpromotedRelease => ({
+  origin,
+  projectedVersion: version(projected),
+  baseVersion: version("1.2.0"),
+  deployments: [deployment("staging", sha("a"), "2026-12-16T16:00:00Z")],
+  roadblocks: [],
+});
+
+/** Roadblocks of every kind, with text that Markdown would mangle. */
+export const roadblocks: ReadonlyArray<Roadblock> = [
+  {
+    reason: Option.some(
+      "The login page is broken: `500` on *submit*, see https://example.com/a_b?c=1&d=2 [NAR-12]",
+    ),
+    issues: ["NAR-12", "NAR-13"],
+    raisedAt: at("2026-12-16T16:05:00Z"),
+    cleared: Option.some({
+      _tag: "Resolved",
+      at: at("2026-12-16T17:00:00Z"),
+      commit: sha("b"),
+    }),
+  },
+  {
+    reason: Option.some("Waiting for legal:\nthe new terms aren't signed off."),
+    issues: [],
+    raisedAt: at("2026-12-16T16:10:00Z"),
+    cleared: Option.some({
+      _tag: "Dismissed",
+      at: at("2026-12-16T16:30:00Z"),
+      note: Option.some("Signed off on the phone."),
+    }),
+  },
+  {
+    reason: Option.none(),
+    issues: [],
+    raisedAt: at("2026-12-16T16:20:00Z"),
+    cleared: Option.some({
+      _tag: "Dismissed",
+      at: at("2026-12-16T16:25:00Z"),
+      note: Option.none(),
+    }),
+  },
+  {
+    reason: Option.some("Checkout is slow."),
+    issues: ["NAR-14"],
+    raisedAt: at("2026-12-16T17:10:00Z"),
+    cleared: Option.none(),
+  },
+];
+
+/** A release with several deployments and every kind of roadblock. */
+export const fullRelease = (origin: string): UnpromotedRelease => ({
+  ...release(origin),
+  deployments: [
+    deployment("dev", sha("a"), "2026-12-16T15:00:00Z"),
+    deployment("staging", sha("a"), "2026-12-16T16:00:00Z"),
+    deployment("staging", sha("b"), "2026-12-16T17:00:00Z"),
+  ],
+  roadblocks,
+});
+
+export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({
+  origin: tip.release.origin,
+  id: tip.id,
+  finalVersion: version(final),
+  baseVersion: tip.release.baseVersion,
+  commits: [
+    {
+      sha: sha("a"),
+      message: "feat: add checkout\n\nWith a `cart` and *two* steps.",
+      author: "Ada Lovelace",
+      bump: "minor",
+    },
+    {
+      sha: sha("b"),
+      message: "fix: speed up checkout",
+      author: "Ada Lovelace",
+      bump: "patch",
+    },
+    { sha: sha("c"), message: "chore: tidy up", author: "Grace Hopper", bump: "none" },
+    { sha: sha("d"), message: "feat!: drop the old cart", author: "Grace Hopper", bump: "major" },
+  ],
+  deployments: tip.release.deployments,
+  roadblocks: tip.release.roadblocks,
+  promotion: {
+    at: at("2026-12-17T09:00:00Z"),
+    commit: sha("b"),
+    tag: `v${final}`,
+    run: "https://github.com/narazu/example/actions/runs/9",
+  },
+});
+
+/** The error a ledger refuses with. Dies if it doesn't refuse. */
+const refusal = <A>(effect: Effect.Effect<A, LedgerError>) =>
+  Effect.flip(Effect.flatMap(effect, () => Effect.die("expected the ledger to refuse")));
+
+/**
+ * What every ledger has to do, whatever backend it is. The suite runs
+ * against the fake ledger and against each real one: if the fake passes and
+ * a real one fails, the fake is wrong.
+ *
+ * `layer` must give each test an empty ledger, with the origins `main` and
+ * `hotfix`.
+ */
+export function ledgerContract<E>(name: string, layer: Layer.Layer<Ledger, E>) {
+  const test = (
+    title: string,
+    body: (ledger: Ledger["Service"]) => Effect.Effect<void, LedgerError>,
+  ) =>
+    it.effect(title, () =>
+      Effect.gen(function* () {
+        yield* body(yield* Ledger);
+      }).pipe(Effect.provide(layer)),
+    );
+
+  describe(`${name}: the ledger contract`, () => {
+    test("has no tip for an origin with no releases", (ledger) =>
+      Effect.gen(function* () {
+        expect(yield* ledger.tip("main")).toEqual(Option.none());
+      }));
+
+    test("opens a tip, and reads it back as it was", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(fullRelease("main"));
+        expect(tip.release).toEqual(fullRelease("main"));
+        expect(yield* ledger.tip("main")).toEqual(Option.some(tip));
+      }));
+
+    test("refuses to open a second tip for an origin", (ledger) =>
+      Effect.gen(function* () {
+        yield* ledger.open(release("main"));
+        const error = yield* refusal(ledger.open(release("main", "1.4.0")));
+        expect(error._tag).toBe("LedgerError");
+        expect(error.message).toMatch(/`main` already has a tip/);
+      }));
+
+    test("keeps each origin's tip apart", (ledger) =>
+      Effect.gen(function* () {
+        const main = yield* ledger.open(release("main"));
+        const hotfix = yield* ledger.open(release("hotfix", "1.2.1"));
+        expect(main.id).not.toBe(hotfix.id);
+        expect(yield* ledger.tip("main")).toEqual(Option.some(main));
+        expect(yield* ledger.tip("hotfix")).toEqual(Option.some(hotfix));
+      }));
+
+    test("updates a tip", (ledger) =>
+      Effect.gen(function* () {
+        const opened = yield* ledger.open(release("main"));
+        const updated: Tip = { id: opened.id, release: fullRelease("main") };
+        yield* ledger.update(updated);
+        expect(yield* ledger.tip("main")).toEqual(Option.some(updated));
+      }));
+
+    test("refuses to update a release that isn't the tip", (ledger) =>
+      Effect.gen(function* () {
+        const main = yield* ledger.open(release("main"));
+        yield* ledger.open(release("hotfix", "1.2.1"));
+        const error = yield* refusal(
+          ledger.update({ id: main.id, release: release("hotfix", "1.2.2") }),
+        );
+        expect(error._tag).toBe("LedgerError");
+        expect(yield* ledger.tip("hotfix")).not.toEqual(
+          Option.some({ id: main.id, release: release("hotfix", "1.2.2") }),
+        );
+      }));
+
+    test("marks a tip promoted: it isn't the tip any more, and its snapshot is kept", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(fullRelease("main"));
+        const hotfix = yield* ledger.open(release("hotfix", "1.2.1"));
+        yield* ledger.markPromoted(snapshotOf(tip));
+        expect(yield* ledger.tip("main")).toEqual(Option.none());
+        expect(yield* ledger.tip("hotfix")).toEqual(Option.some(hotfix));
+        expect(yield* ledger.snapshot("main", version("1.3.0"))).toEqual(
+          Option.some(snapshotOf(tip)),
+        );
+      }));
+
+    test("keeps the first snapshot when a release is marked promoted again", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        yield* ledger.markPromoted(snapshotOf(tip));
+        yield* ledger.markPromoted({ ...snapshotOf(tip), commits: [] });
+        expect(yield* ledger.snapshot("main", version("1.3.0"))).toEqual(
+          Option.some(snapshotOf(tip)),
+        );
+      }));
+
+    test("opens a new tip once the last one is promoted", (ledger) =>
+      Effect.gen(function* () {
+        const first = yield* ledger.open(release("main"));
+        yield* ledger.markPromoted(snapshotOf(first));
+        const second = yield* ledger.open(release("main", "1.4.0"));
+        expect(second.id).not.toBe(first.id);
+        expect(yield* ledger.tip("main")).toEqual(Option.some(second));
+      }));
+
+    test("refuses to mark promoted a release that isn't the tip", (ledger) =>
+      Effect.gen(function* () {
+        const main = yield* ledger.open(release("main"));
+        const error = yield* refusal(
+          ledger.markPromoted({ ...snapshotOf(main), origin: "hotfix" }),
+        );
+        expect(error._tag).toBe("LedgerError");
+        expect(yield* ledger.tip("main")).toEqual(Option.some(main));
+      }));
+
+    test("has no snapshot for a version that wasn't promoted", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        yield* ledger.markPromoted(snapshotOf(tip));
+        expect(yield* ledger.snapshot("main", version("1.3.1"))).toEqual(Option.none());
+        expect(yield* ledger.snapshot("hotfix", version("1.3.0"))).toEqual(Option.none());
+      }));
+  });
+}

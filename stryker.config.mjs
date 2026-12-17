@@ -5,8 +5,9 @@ export default {
   plugins: ["@stryker-mutator/vitest-runner", "./stryker.ignorers.mjs"],
   // Names of spans, services and errors, which can't change what Narazu does.
   ignorers: ["effect-names"],
-  // The entrypoints only wire the services together.
-  mutate: ["src/**/*.ts", "!src/entries/**"],
+  // The entrypoints only wire the services together, and graphqlgen writes
+  // the *.graphql.ts files.
+  mutate: ["src/**/*.ts", "!src/entries/**", "!src/**/*.graphql.ts"],
   reporters: ["progress", "clear-text", "html", "json"],
   // Every change should be caught (TESTING.md), so a survivor fails the run.
   thresholds: { high: 100, low: 100, break: 100 },
