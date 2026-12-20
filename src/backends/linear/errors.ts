@@ -16,7 +16,7 @@ function describeLinearError(error: GraphQLClientError.GraphQLClientError): stri
       (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR",
     );
     return authentication
-      ? `${messages}. Check the \`linear-api-key\` input: it must be a Linear API key that can read and write releases.`
+      ? `${messages}. Check the \`linear-api-key\` input: it must be a Linear API key that can read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.`
       : messages;
   }
   if (reason._tag === "DecodeError") {

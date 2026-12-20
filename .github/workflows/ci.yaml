@@ -14,18 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Check that the generated GraphQL operations are up to date
-        run: pnpm generate:check
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm test
+      # Installs, then runs every check in pnpm-workspace.yaml's default
+      # pipeline, the generated GraphQL operations included.
+      - run: pnpm pipeline
       - run: pnpm build
       - name: Check that dist/ is up to date
         run: |

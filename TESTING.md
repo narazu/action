@@ -28,7 +28,7 @@ A rule from the glossary belongs in the core, where a unit test can reach it. Th
 
 ### Mutation tests
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm check`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm pipeline`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
 
 Every change should be caught, so the score stays at 100%, and a run with a survivor fails. When one survives, write the test that catches it. If it really can't make a difference, mark it in the source, with the reason:
 
