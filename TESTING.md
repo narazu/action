@@ -9,7 +9,7 @@ How Narazu is tested, from the fastest tests to the most realistic. The terms us
 | --------------------------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
 | [Unit](#unit-tests)               | The core's rules                             | Nothing external                         | Every pull request                         |
 | [Integration](#integration-tests) | The core, actions and Git together           | Fake backends, real Git                  | Every pull request                         |
-| [Contract](#contract-tests)       | Each backend against the `Backend` interface | The fake, and real Linear and GitHub     | Pushes to `main`, and on demand            |
+| [Contract](#contract-tests)       | Each backend against its service's interface | The fake, and real Linear and GitHub     | Pushes to `main`, and on demand            |
 | [End to end](#end-to-end-tests)   | Narazu in a real repository's workflows      | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand |
 
 ## How the code is split
@@ -18,7 +18,8 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
 
 - **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `narazu/action/promote`. It takes data and returns decisions.
 - **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
-  - `Backend`, with the capabilities `ledger` (read and write unpromoted releases) and `publisher` (publish a snapshot).
+  - `Ledger`: reads and writes the origins' tips, marks a tip promoted, and keeps its snapshot. Each backend that can be the ledger is a layer of it, such as Linear's. Its test layer is a fake, in memory.
+  - A publisher service, to publish a snapshot, once there is one.
   - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
   - Effect's own clock and random numbers, so tests control time and identity.
@@ -27,7 +28,7 @@ A rule from the glossary belongs in the core, where a unit test can reach it. Th
 
 ### Mutation tests
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm check`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm pipeline`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
 
 Every change should be caught, so the score stays at 100%, and a run with a survivor fails. When one survives, write the test that catches it. If it really can't make a difference, mark it in the source, with the reason:
 
@@ -51,7 +52,7 @@ Fast and deterministic, with nothing external.
   - A revert of a commit in the same release cancels its bump. A revert of a promoted commit is a patch.
 - **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
 - **Stages:** a deployment to a roadblocked release resolves the roadblock. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
-- **Configuration:** parsing and validating `.github/narazu.yaml`. Exactly one ledger, and that backend has to declare the capability.
+- **Configuration:** parsing and validating `.github/narazu.yaml`. One ledger at most, which names a backend that's set up under `backends`.
 
 ## Integration tests
 
@@ -65,9 +66,10 @@ The core, the actions and Git together, with fake backends.
 
 ## Contract tests
 
-A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Backend` interface, runs against the fake and against each real backend.** If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
+A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Ledger` interface, runs against the fake and against each real backend** (`test/helpers/ledger-contract.ts`). If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
 
-- **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the Linear backend is tested only against the fake, and pull requests say so.
+- **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the suite runs against the Linear backend over a fake Linear API (`test/helpers/linear.ts`), which answers each GraphQL operation from memory, and pull requests say so. That checks the backend's own logic, but not that Linear answers the way the fake does.
+- **The Linear backend's own tests** (`test/linear-ledger.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, and Linear's errors.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and archive it afterwards.
 

@@ -1,0 +1,18 @@
+# The documents and links Narazu adds to a release.
+mutation DocumentCreate($input: DocumentCreateInput!) {
+  documentCreate(input: $input) {
+    success
+  }
+}
+
+mutation DocumentUpdate($id: String!, $input: DocumentUpdateInput!) {
+  documentUpdate(id: $id, input: $input) {
+    success
+  }
+}
+
+mutation LinkCreate($input: EntityExternalLinkCreateInput!) {
+  entityExternalLinkCreate(input: $input) {
+    success
+  }
+}

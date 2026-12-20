@@ -22,7 +22,7 @@ The [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md) de
 
 ## Before you commit
 
-- `pnpm check` passes: typecheck, lint, formatting and tests. `pnpm format` fixes formatting.
+- `pnpm pipeline` passes: typecheck, lint, formatting, tests and the generated code. `pnpm format` fixes formatting.
 - `pnpm build` is run, and `dist/` committed with it. GitHub runs the actions from `dist/`, and CI fails if it's out of date.
 
 ## Pull requests

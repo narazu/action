@@ -1,0 +1,30 @@
+# pnpm's settings for this repository. It's one package, not a workspace:
+# pnpm 12 keeps its settings, and `pnpm pipeline`'s, in this file.
+
+# `pnpm pipeline` runs the default pipeline: these tasks are package.json's
+# scripts, run at once, and all of them run even when one fails. A task
+# with no `outputs` isn't cached, so each runs every time.
+tasks:
+  generate:check:
+    outputs: []
+  typecheck:
+    outputs: []
+  lint:
+    outputs: []
+  format:check:
+    outputs: []
+  test:
+    outputs: []
+
+pipelines:
+  default: [generate:check, typecheck, lint, format:check, test]
+
+# What dependencies may do. None of these is needed: esbuild's binary
+# comes from its platform package, and tsdown's agent skills are for
+# projects that want them.
+permissions:
+  esbuild:
+    build: false
+    skills: false
+  tsdown:
+    skills: false

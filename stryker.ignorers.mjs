@@ -17,6 +17,12 @@ const NAMING_CALLS = [
     reason: "only names the span in traces",
   },
   { module: "Context", function: "Service", curried: true, reason: "only names the service" },
+  {
+    module: "GraphQLMiddleware",
+    function: "Service",
+    curried: true,
+    reason: "only names the middleware",
+  },
   { module: "Schema", function: "TaggedError", curried: true, reason: "only names the error" },
 ];
 

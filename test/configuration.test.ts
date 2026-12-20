@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Array, Effect, FileSystem, Option, Path, Result, SemVer } from "effect";
+import { Array, Effect, FileSystem, Option, Path, Result, SemVer, String } from "effect";
 import {
   ConfigurationError,
   DEFAULT_CONFIGURATION,
@@ -43,6 +43,9 @@ initial-version: 1.4.0
       bumpRules: { fix: "patch", feat: "none", build: "patch", perf: "minor", refactor: "major" },
       tagPrefix: "release-",
       initialVersion: Option.some("1.4.0"),
+      environments: [],
+      ledger: Option.none(),
+      backends: { linear: Option.none() },
     });
   });
 
@@ -69,8 +72,56 @@ initial-version: 1.4.0
     expect(parsed('tag-prefix: ""').tagPrefix).toBe("");
   });
 
-  it("accepts the settings later actions will read", () => {
-    assert.isTrue(Result.isSuccess(parse("environments:\n  staging: {}\nbackends:\n  linear: {}")));
+  const linearFile = `
+origins:
+  main:
+    branch: main
+  hotfix:
+    branch: "hotfix/*"
+environments: [dev, staging]
+ledger: linear
+backends:
+  linear:
+    pipelines:
+      main: web
+      hotfix: web-hotfixes
+    environments:
+      dev:
+        stage: Dev
+      staging:
+        stage: Staging
+`;
+
+  it("reads the environments, the ledger and Linear's mapping", () => {
+    const configuration = parsed(linearFile);
+    expect(configuration.environments).toEqual(["dev", "staging"]);
+    expect(configuration.ledger).toEqual(Option.some("linear"));
+    expect(configuration.backends.linear).toEqual(
+      Option.some({
+        pipelines: { main: "web", hotfix: "web-hotfixes" },
+        stages: { dev: "Dev", staging: "Staging" },
+        roadblockedStage: "Roadblocked",
+      }),
+    );
+  });
+
+  it("reads the name of Linear's roadblocked stage", () => {
+    const configuration = parsed(`${linearFile}    roadblocked: Blocked\n`);
+    expect(Option.map(configuration.backends.linear, (linear) => linear.roadblockedStage)).toEqual(
+      Option.some("Blocked"),
+    );
+  });
+
+  it("reads a backend that isn't the ledger", () => {
+    const configuration = parsed(String.replace(linearFile, "ledger: linear\n", ""));
+    expect(configuration.ledger).toEqual(Option.none());
+    assert.isTrue(Option.isSome(configuration.backends.linear));
+  });
+
+  it("maps nothing in Linear when there are no origins or environments", () => {
+    expect(parsed("backends:\n  linear: {}").backends.linear).toEqual(
+      Option.some({ pipelines: {}, stages: {}, roadblockedStage: "Roadblocked" }),
+    );
   });
 
   it("reports every problem, not just the first", () => {
@@ -127,6 +178,101 @@ initial-version: 1.4.0
       "an initial version with a suffix",
       "initial-version: 1.4.0-beta.1",
       /`initial-version` must be a version/,
+    ],
+    [
+      "environments given as a mapping",
+      "environments:\n  staging: {}",
+      /`environments` must be a list/,
+    ],
+    [
+      "an environment repeated",
+      "environments: [dev, dev]",
+      /`environments` must be a list of names without repeats/,
+    ],
+    [
+      "an empty environment name",
+      "environments: ['']",
+      /`environments.0` must be an environment's name/,
+    ],
+    ["an unknown backend", "backends:\n  jira: {}", /`backends.jira` isn't a backend Narazu knows/],
+    ["an unknown ledger", "ledger: jira", /`ledger` must name a backend under `backends`/],
+    [
+      "a ledger that isn't configured",
+      "ledger: linear",
+      /`ledger` names `linear`, which isn't under `backends`/,
+    ],
+    [
+      "an unknown Linear setting",
+      "backends:\n  linear:\n    pipeline: web",
+      /`backends.linear.pipeline` isn't a Linear setting/,
+    ],
+    [
+      "an origin with no pipeline",
+      String.replace(linearFile, "      hotfix: web-hotfixes\n", ""),
+      /`backends.linear.pipelines` has nothing for the origin `hotfix`$/,
+    ],
+    [
+      "a pipeline for an origin that isn't declared",
+      String.replace(
+        linearFile,
+        "      hotfix: web-hotfixes\n",
+        "      hotfix: web-hotfixes\n      beta: web-beta\n",
+      ),
+      /`backends.linear.pipelines.beta` isn't one of the origins declared at the top of the file. They're `main`, `hotfix`.$/,
+    ],
+    [
+      "an empty pipeline",
+      String.replace(linearFile, "main: web", "main: ''"),
+      /`backends.linear.pipelines.main` must be a Linear release pipeline's slug or ID/,
+    ],
+    [
+      "an environment with no stage mapping",
+      String.replace(linearFile, "      staging:\n        stage: Staging\n", ""),
+      /`backends.linear.environments` has nothing for the environment `staging`$/,
+    ],
+    [
+      "a stage for an environment when there are none",
+      "backends:\n  linear:\n    environments:\n      dev:\n        stage: Dev",
+      /`backends.linear.environments.dev` isn't one of the environments declared at the top of the file. There are no environments.$/,
+    ],
+    [
+      "an environment given as a stage name",
+      String.replace(linearFile, "dev:\n        stage: Dev", "dev: Dev"),
+      /`backends.linear.environments.dev` must be a mapping with a `stage`/,
+    ],
+    [
+      "an environment with no stage",
+      String.replace(linearFile, "dev:\n        stage: Dev", "dev: {}"),
+      /`backends.linear.environments.dev.stage` must be the name of a stage/,
+    ],
+    [
+      "an unknown environment setting",
+      String.replace(
+        linearFile,
+        "dev:\n        stage: Dev",
+        "dev:\n        stage: Dev\n        color: red",
+      ),
+      /`backends.linear.environments.dev.color` isn't an environment setting/,
+    ],
+    [
+      "an empty roadblocked stage",
+      `${linearFile}    roadblocked: ''\n`,
+      /`backends.linear.roadblocked` must be the name of a stage/,
+    ],
+    [
+      "an empty stage",
+      String.replace(linearFile, "dev:\n        stage: Dev", "dev:\n        stage: ''"),
+      /`backends.linear.environments.dev.stage` must be the name of a stage in the origins' pipelines/,
+    ],
+    [
+      "Linear's settings given as a list",
+      "backends:\n  linear: [web]\n",
+      /`backends.linear` must be a mapping of Linear settings/,
+    ],
+    [
+      "backends given as a list",
+      "backends: [linear]\n",
+      /`backends` must be a mapping of backends/,
     ],
   ])("refuses %s", (_, text, message) => {
     const error = problem(text);

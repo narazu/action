@@ -1,0 +1,77 @@
+# What Narazu reads of a release: its stage, its documents and its links.
+fragment LedgerRelease on Release {
+  id
+  url
+  version
+  commitSha
+  updatedAt
+  stage {
+    id
+    type
+  }
+  documents(first: 50) {
+    nodes {
+      id
+      title
+      content
+    }
+  }
+  links(first: 250) {
+    nodes {
+      url
+    }
+  }
+}
+
+# A release, wherever it is, and the pipeline it's in.
+query Release($id: String!) {
+  release(id: $id) {
+    pipeline {
+      id
+    }
+    ...LedgerRelease
+  }
+}
+
+# A pipeline's open releases: the ones in a started stage. Narazu's tip is one of them.
+query OpenReleases($pipeline: ID!) {
+  releases(
+    filter: { pipeline: { id: { eq: $pipeline } }, stage: { type: { eq: started } } }
+    first: 50
+  ) {
+    nodes {
+      ...LedgerRelease
+    }
+  }
+}
+
+# A pipeline's promoted release with the given version.
+query PromotedRelease($pipeline: ID!, $version: String!) {
+  releases(
+    filter: {
+      pipeline: { id: { eq: $pipeline } }
+      stage: { type: { eq: completed } }
+      version: { eq: $version }
+    }
+    first: 2
+  ) {
+    nodes {
+      ...LedgerRelease
+    }
+  }
+}
+
+mutation ReleaseCreate($input: ReleaseCreateInput!) {
+  releaseCreate(input: $input) {
+    success
+    release {
+      id
+    }
+  }
+}
+
+mutation ReleaseUpdate($id: String!, $input: ReleaseUpdateInput!) {
+  releaseUpdate(id: $id, input: $input) {
+    success
+  }
+}

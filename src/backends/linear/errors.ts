@@ -1,0 +1,44 @@
+/** Turning what goes wrong in a call to Linear into a `LedgerError` that says what Narazu was doing. */
+import { Array, Effect } from "effect";
+import type { GraphQLClientError } from "effect/graphql";
+import { LedgerError } from "../../ledger.ts";
+
+/** What went wrong in a call to Linear, in words. */
+function describeLinearError(error: GraphQLClientError.GraphQLClientError): string {
+  const reason = error.reason;
+  if (reason._tag === "ResponseError") {
+    const messages = Array.join(
+      Array.map(reason.errors, (graphQLError) => graphQLError.message),
+      "; ",
+    );
+    const authentication = Array.some(
+      reason.errors,
+      (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR",
+    );
+    return authentication
+      ? `${messages}. Check the \`linear-api-key\` input: it must be a Linear API key that can read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.`
+      : messages;
+  }
+  if (reason._tag === "DecodeError") {
+    return `Linear's answer isn't what Narazu expects (${reason.message}). Linear may have changed its API.`;
+  }
+  return reason.message;
+}
+
+/** Runs a call to Linear, turning its errors into a `LedgerError` that says what Narazu was doing. */
+export const calling =
+  (doing: string) =>
+  <A, R>(effect: Effect.Effect<A, GraphQLClientError.GraphQLClientError, R>) =>
+    Effect.mapError(
+      effect,
+      (error) =>
+        new LedgerError({ message: `Linear failed while ${doing}: ${describeLinearError(error)}` }),
+    );
+
+/** Fails if Linear answered a mutation with `success: false`, which it does without an error. */
+export const succeeded =
+  (doing: string) =>
+  (success: boolean): Effect.Effect<void, LedgerError> =>
+    success
+      ? Effect.void
+      : Effect.fail(new LedgerError({ message: `Linear refused ${doing}, without saying why.` }));

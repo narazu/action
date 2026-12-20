@@ -1,0 +1,336 @@
+import { Array, DateTime, Effect, Layer, Number, Option, Ref } from "effect";
+import { GraphQLClientError } from "effect/graphql";
+import { LinearClient } from "../../src/backends/linear/client.ts";
+import { linearLedger } from "../../src/backends/linear/ledger.ts";
+import type { LinearConfiguration } from "../../src/configuration.ts";
+
+type StageType = "planned" | "started" | "completed" | "canceled";
+
+export interface FakeStage {
+  readonly id: string;
+  readonly name: string;
+  readonly type: StageType;
+  readonly position: number;
+}
+
+export interface FakePipeline {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly type: "scheduled" | "continuous";
+  readonly stages: ReadonlyArray<FakeStage>;
+}
+
+export interface FakeDocument {
+  readonly id: string;
+  readonly title: string;
+  /** Null when it's empty, as Linear answers. */
+  readonly content: string | null;
+}
+
+export interface FakeRelease {
+  readonly id: string;
+  readonly pipelineId: string;
+  readonly name: string;
+  readonly version: string | null;
+  readonly commitSha: string | null;
+  readonly stageId: string;
+  readonly documents: ReadonlyArray<FakeDocument>;
+  readonly links: ReadonlyArray<{ readonly url: string; readonly label: string }>;
+}
+
+/** Everything in the fake Linear workspace, for tests to set up and inspect. */
+export interface FakeLinearState {
+  readonly pipelines: ReadonlyArray<FakePipeline>;
+  /** Oldest first. */
+  readonly releases: ReadonlyArray<FakeRelease>;
+  /** Operations that answer `success: false`. */
+  readonly refusing: ReadonlyArray<string>;
+  /** Operations that fail, and why. */
+  readonly failing: ReadonlyArray<{
+    readonly operation: string;
+    readonly reason: GraphQLClientError.GraphQLClientError["reason"];
+  }>;
+}
+
+/** A scheduled pipeline set up the way Narazu needs, with Linear's default stages too. */
+export const pipeline = (slug: string, overrides: Partial<FakePipeline> = {}): FakePipeline => ({
+  id: `pipeline-${slug}`,
+  slug,
+  name: `Pipeline ${slug}`,
+  type: "scheduled",
+  stages: [
+    { id: `${slug}-planned`, name: "Planned", type: "planned", position: 0 },
+    { id: `${slug}-in-progress`, name: "In Progress", type: "started", position: 1 },
+    { id: `${slug}-dev`, name: "Dev", type: "started", position: 2 },
+    { id: `${slug}-staging`, name: "Staging", type: "started", position: 3 },
+    { id: `${slug}-roadblocked`, name: "Roadblocked", type: "started", position: 4 },
+    { id: `${slug}-released`, name: "Released", type: "completed", position: 6 },
+    { id: `${slug}-shipped`, name: "Shipped", type: "completed", position: 5 },
+    { id: `${slug}-canceled`, name: "Canceled", type: "canceled", position: 7 },
+  ],
+  ...overrides,
+});
+
+/** The configuration the contract tests use: `main` and `hotfix`, deployed to `dev` and `staging`. */
+export const linearConfiguration: LinearConfiguration = {
+  pipelines: { main: "web", hotfix: "web-hotfixes" },
+  stages: { dev: "Dev", staging: "Staging" },
+  roadblockedStage: "Roadblocked",
+};
+
+export const initialLinearState: FakeLinearState = {
+  pipelines: [pipeline("web"), pipeline("web-hotfixes")],
+  releases: [],
+  refusing: [],
+  failing: [],
+};
+
+/** A GraphQL error answer, as Linear gives it, with its `extensions.code`. */
+export const responseError = (message: string, code: string) =>
+  new GraphQLClientError.ResponseError({ errors: [{ message, extensions: { code } }] });
+
+const notFound = (operation: string, what: string) =>
+  new GraphQLClientError.GraphQLClientError({
+    operation,
+    reason: responseError(`Entity not found: ${what}`, "INPUT_ERROR"),
+  });
+
+/**
+ * A Linear workspace in memory, behind the real `LinearClient` interface.
+ * It answers each operation the way Linear does, as far as Narazu uses it.
+ */
+export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
+  Effect.gen(function* () {
+    const state = yield* Ref.make(initial);
+    const nextId = yield* Ref.make(1);
+    const newId = (prefix: string) =>
+      Effect.map(Ref.getAndUpdate(nextId, Number.increment), (id) => `${prefix}-${id}`);
+
+    /** Fails or refuses as the test asked, and otherwise runs `answer`. */
+    const operation =
+      <V, A>(
+        name: string,
+        answer: (variables: V) => Effect.Effect<A, GraphQLClientError.GraphQLClientError>,
+      ) =>
+      (variables: V) =>
+        Effect.gen(function* () {
+          const current = yield* Ref.get(state);
+          const failure = Array.findFirst(current.failing, (failing) => failing.operation === name);
+          if (Option.isSome(failure)) {
+            return yield* new GraphQLClientError.GraphQLClientError({
+              operation: name,
+              reason: failure.value.reason,
+            });
+          }
+          return yield* answer(variables);
+        });
+    const success = (name: string) =>
+      Effect.map(Ref.get(state), (current) => !Array.contains(current.refusing, name));
+
+    const stageOf = (release: FakeRelease) =>
+      Effect.map(Ref.get(state), (current) =>
+        Option.getOrThrow(
+          Array.findFirst(
+            Array.flatMap(current.pipelines, (candidate) => candidate.stages),
+            (stage) => stage.id === release.stageId,
+          ),
+        ),
+      );
+
+    const asLedgerRelease = (release: FakeRelease) =>
+      Effect.map(stageOf(release), (stage) => ({
+        id: release.id,
+        url: `https://linear.app/narazu/release/${release.id}`,
+        version: release.version,
+        commitSha: release.commitSha,
+        updatedAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
+        stage: { id: stage.id, type: stage.type },
+        documents: { nodes: release.documents },
+        links: { nodes: Array.map(release.links, (link) => ({ url: link.url })) },
+      }));
+
+    const releasesWhere = (keep: (release: FakeRelease, stage: FakeStage) => boolean) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(state);
+        const nodes = [];
+        for (const release of current.releases) {
+          if (keep(release, yield* stageOf(release))) nodes.push(yield* asLedgerRelease(release));
+        }
+        return { releases: { nodes } };
+      });
+
+    const changeRelease = (id: string, change: (release: FakeRelease) => FakeRelease) =>
+      Ref.update(state, (current) => ({
+        ...current,
+        releases: Array.map(current.releases, (release) =>
+          release.id === id ? change(release) : release,
+        ),
+      }));
+
+    const findRelease = (operationName: string, id: string) =>
+      Effect.flatMap(Ref.get(state), (current) =>
+        Effect.mapError(
+          Effect.fromOption(Array.findFirst(current.releases, (release) => release.id === id)),
+          () => notFound(operationName, `Release ${id}`),
+        ),
+      );
+
+    const client = LinearClient.layerTest({
+      Pipeline: operation("Pipeline", ({ id }: { readonly id: string }) =>
+        Effect.gen(function* () {
+          const current = yield* Ref.get(state);
+          const found = yield* Effect.mapError(
+            Effect.fromOption(
+              Array.findFirst(
+                current.pipelines,
+                (candidate) => candidate.id === id || candidate.slug === id,
+              ),
+            ),
+            () => notFound("Pipeline", `ReleasePipeline ${id}`),
+          );
+          return {
+            releasePipeline: {
+              id: found.id,
+              name: found.name,
+              type: found.type,
+              url: `https://linear.app/narazu/pipeline/${found.slug}`,
+              stages: { nodes: found.stages },
+            },
+          };
+        }),
+      ),
+
+      Release: operation("Release", ({ id }: { readonly id: string }) =>
+        Effect.gen(function* () {
+          const release = yield* findRelease("Release", id);
+          return {
+            release: { pipeline: { id: release.pipelineId }, ...(yield* asLedgerRelease(release)) },
+          };
+        }),
+      ),
+
+      OpenReleases: operation("OpenReleases", ({ pipeline: id }: { readonly pipeline: string }) =>
+        releasesWhere((release, stage) => release.pipelineId === id && stage.type === "started"),
+      ),
+
+      PromotedRelease: operation(
+        "PromotedRelease",
+        ({ pipeline: id, version }: { readonly pipeline: string; readonly version: string }) =>
+          releasesWhere(
+            (release, stage) =>
+              release.pipelineId === id &&
+              stage.type === "completed" &&
+              release.version === version,
+          ),
+      ),
+
+      ReleaseCreate: operation("ReleaseCreate", ({ input }) =>
+        Effect.gen(function* () {
+          const id = yield* newId("release");
+          const succeeded = yield* success("ReleaseCreate");
+          if (succeeded) {
+            yield* Ref.update(state, (current) => ({
+              ...current,
+              releases: Array.append(current.releases, {
+                id,
+                pipelineId: input.pipelineId,
+                name: input.name,
+                version: input.version ?? null,
+                commitSha: input.commitSha ?? null,
+                stageId: input.stageId ?? "",
+                documents: [],
+                links: [],
+              }),
+            }));
+          }
+          return { releaseCreate: { success: succeeded, release: { id } } };
+        }),
+      ),
+
+      ReleaseUpdate: operation("ReleaseUpdate", ({ id, input }) =>
+        Effect.gen(function* () {
+          yield* findRelease("ReleaseUpdate", id);
+          const succeeded = yield* success("ReleaseUpdate");
+          if (succeeded) {
+            yield* changeRelease(id, (release) => ({
+              ...release,
+              name: input.name ?? release.name,
+              version: input.version ?? release.version,
+              commitSha: input.commitSha ?? release.commitSha,
+              stageId: input.stageId ?? release.stageId,
+            }));
+          }
+          return { releaseUpdate: { success: succeeded } };
+        }),
+      ),
+
+      DocumentCreate: operation("DocumentCreate", ({ input }) =>
+        Effect.gen(function* () {
+          const id = yield* newId("document");
+          const succeeded = yield* success("DocumentCreate");
+          if (succeeded) {
+            yield* changeRelease(input.releaseId ?? "", (release) => ({
+              ...release,
+              documents: Array.append(release.documents, {
+                id,
+                title: input.title,
+                content: input.content ?? "",
+              }),
+            }));
+          }
+          return { documentCreate: { success: succeeded } };
+        }),
+      ),
+
+      DocumentUpdate: operation("DocumentUpdate", ({ id, input }) =>
+        Effect.gen(function* () {
+          const succeeded = yield* success("DocumentUpdate");
+          if (succeeded) {
+            yield* Ref.update(state, (current) => ({
+              ...current,
+              releases: Array.map(current.releases, (release) => ({
+                ...release,
+                documents: Array.map(release.documents, (document) =>
+                  document.id === id
+                    ? { ...document, content: input.content ?? document.content }
+                    : document,
+                ),
+              })),
+            }));
+          }
+          return { documentUpdate: { success: succeeded } };
+        }),
+      ),
+
+      LinkCreate: operation("LinkCreate", ({ input }) =>
+        Effect.gen(function* () {
+          const succeeded = yield* success("LinkCreate");
+          if (succeeded) {
+            yield* changeRelease(input.releaseId ?? "", (release) => ({
+              ...release,
+              links: Array.append(release.links, { url: input.url, label: input.label }),
+            }));
+          }
+          return { entityExternalLinkCreate: { success: succeeded } };
+        }),
+      ),
+    });
+
+    return { client, state };
+  });
+
+/** The Linear ledger over a fake Linear workspace, and the workspace's state, for tests to inspect. */
+export const fakeLinearLedger = (
+  initial: FakeLinearState = initialLinearState,
+  configuration: LinearConfiguration = linearConfiguration,
+) =>
+  Effect.map(makeFakeLinear(initial), ({ client, state }) => ({
+    layer: linearLedger(configuration).pipe(Layer.provide(client)),
+    state,
+  }));
+
+/** The Linear ledger over a fresh fake Linear workspace, for the contract tests. */
+export const fakeLinearLedgerLayer = Layer.unwrap(
+  Effect.map(fakeLinearLedger(), ({ layer }) => layer),
+);
