@@ -78,7 +78,7 @@ export const makeFakeLedger = Effect.gen(function* () {
         Array.findFirst(
           current.promoted,
           (promoted) =>
-            promoted.origin === origin && SemVer.Equivalence(promoted.finalVersion, version),
+            promoted.origin === origin && SemVer.Equivalence(promoted.versions.final, version),
         ),
       ),
   });

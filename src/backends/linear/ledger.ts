@@ -8,8 +8,7 @@
  * projected version, then the final one), its commit, and links to the
  * workflow runs that deployed it. The rest is in its documents.
  */
-import { Array, DateTime, Effect, Layer, Option, Order, Record, SemVer, String } from "effect";
-import type { GraphQLClientError } from "effect/graphql";
+import { Array, DateTime, Effect, Layer, Option, Record, SemVer, String } from "effect";
 import type { LinearConfiguration } from "../../configuration.ts";
 import {
   type Deployment,
@@ -22,6 +21,8 @@ import {
 } from "../../core/release.ts";
 import { Ledger, LedgerError } from "../../ledger.ts";
 import { LinearClient } from "./client.ts";
+import { calling, succeeded } from "./errors.ts";
+import { checkPipeline, type Pipeline } from "./pipeline.ts";
 import {
   readSnapshot,
   readState,
@@ -31,58 +32,6 @@ import {
   stateDocument,
 } from "./documents.ts";
 import type { LedgerRelease } from "./operations/releases.graphql.ts";
-
-/** What Narazu needs to know about an origin's pipeline, checked when the ledger starts. */
-interface Pipeline {
-  readonly origin: string;
-  /** The slug or ID the configuration gives. */
-  readonly name: string;
-  readonly id: string;
-  /** Environment → stage ID. */
-  readonly environmentStages: Record.ReadonlyRecord<string, string>;
-  readonly roadblockedStage: string;
-  readonly completedStage: string;
-}
-
-/** What went wrong in a call to Linear, in words. */
-function describeLinearError(error: GraphQLClientError.GraphQLClientError): string {
-  const reason = error.reason;
-  if (reason._tag === "ResponseError") {
-    const messages = Array.join(
-      Array.map(reason.errors, (graphQLError) => graphQLError.message),
-      "; ",
-    );
-    const authentication = Array.some(
-      reason.errors,
-      (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR",
-    );
-    return authentication
-      ? `${messages}. Check the \`linear-api-key\` input: it must be a Linear API key that can read and write releases.`
-      : messages;
-  }
-  if (reason._tag === "DecodeError") {
-    return `Linear's answer isn't what Narazu expects (${reason.message}). Linear may have changed its API.`;
-  }
-  return reason.message;
-}
-
-/** Runs a call to Linear, turning its errors into a `LedgerError` that says what Narazu was doing. */
-const calling =
-  (doing: string) =>
-  <A, R>(effect: Effect.Effect<A, GraphQLClientError.GraphQLClientError, R>) =>
-    Effect.mapError(
-      effect,
-      (error) =>
-        new LedgerError({ message: `Linear failed while ${doing}: ${describeLinearError(error)}` }),
-    );
-
-/** Fails if Linear answered a mutation with `success: false`, which it does without an error. */
-const succeeded =
-  (doing: string) =>
-  (success: boolean): Effect.Effect<void, LedgerError> =>
-    success
-      ? Effect.void
-      : Effect.fail(new LedgerError({ message: `Linear refused ${doing}, without saying why.` }));
 
 const documentTitled = (release: LedgerRelease, title: string) =>
   Array.findFirst(release.documents.nodes, (document) => document.title === title);
@@ -95,79 +44,6 @@ const narazusState = (release: LedgerRelease) =>
   Option.isSome(documentTitled(release, SNAPSHOT_TITLE))
     ? Option.none()
     : documentTitled(release, STATE_TITLE);
-
-/** Checks an origin's pipeline, and finds the stages Narazu moves its releases between. */
-const checkPipeline = (
-  linear: LinearClient["Service"],
-  configuration: LinearConfiguration,
-  origin: string,
-  name: string,
-) =>
-  Effect.gen(function* () {
-    const { releasePipeline: pipeline } = yield* linear
-      .Pipeline({ id: name })
-      .pipe(calling(`reading the release pipeline \`${name}\` of the origin \`${origin}\``));
-    const stages = pipeline.stages.nodes;
-    const problems: Array<string> = [];
-
-    if (pipeline.type !== "scheduled") {
-      problems.push(
-        "It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.",
-      );
-    }
-    const startedStage = (stageName: string, purpose: string) => {
-      const stage = Array.findFirst(stages, (candidate) => candidate.name === stageName);
-      if (Option.isNone(stage)) {
-        problems.push(`It has no stage called \`${stageName}\`, which ${purpose}.`);
-        // Stryker disable next-line StringLiteral: the problem above fails the ledger, so this ID is never used
-        return "";
-      }
-      if (stage.value.type !== "started") {
-        problems.push(
-          `Its stage \`${stageName}\` is a ${stage.value.type} stage. It must be a started stage, since ${purpose}.`,
-        );
-      }
-      return stage.value.id;
-    };
-    const environmentStages = Record.map(configuration.stages, (stageName, environment) =>
-      startedStage(stageName, `releases deployed to \`${environment}\` move to`),
-    );
-    const roadblockedStage = startedStage(
-      configuration.roadblockedStage,
-      "roadblocked releases move to",
-    );
-    // The first completed stage, in the pipeline's order.
-    const completedStage = Array.head(
-      Array.sort(
-        Array.filter(stages, (stage) => stage.type === "completed"),
-        Order.mapInput(Order.Number, (stage: (typeof stages)[number]) => stage.position),
-      ),
-    );
-    if (Option.isNone(completedStage)) {
-      problems.push("It has no completed stage, which promoted releases move to.");
-    }
-
-    if (Array.isReadonlyArrayNonEmpty(problems)) {
-      return yield* new LedgerError({
-        message: `The Linear release pipeline \`${pipeline.name}\` (${pipeline.url}), for the origin \`${origin}\`, isn't set up for Narazu:\n${Array.join(
-          Array.map(problems, (problem) => `- ${problem}`),
-          "\n",
-        )}`,
-      });
-    }
-    return {
-      origin,
-      name,
-      id: pipeline.id,
-      environmentStages,
-      roadblockedStage,
-      completedStage: Option.match(completedStage, {
-        // Stryker disable next-line ArrowFunction,StringLiteral: never called, since a pipeline with no completed stage fails above
-        onNone: () => "",
-        onSome: (stage) => stage.id,
-      }),
-    } satisfies Pipeline;
-  });
 
 /**
  * The Linear ledger, for the pipelines and stages the configuration names.
@@ -329,7 +205,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 input: {
                   pipelineId: pipeline.id,
                   stageId: yield* stageIdOf(pipeline, release),
-                  ...releaseFields(release, release.projectedVersion),
+                  ...releaseFields(release, release.versions.projected),
                 },
               })
               .pipe(calling("opening a release"));
@@ -364,7 +240,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 id,
                 input: {
                   stageId: yield* stageIdOf(pipeline, release),
-                  ...releaseFields(release, release.projectedVersion),
+                  ...releaseFields(release, release.versions.projected),
                 },
               })
               .pipe(calling("updating the release"));
@@ -412,8 +288,8 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                   id: snapshot.id,
                   input: {
                     stageId: pipeline.completedStage,
-                    name: SemVer.format(snapshot.finalVersion),
-                    version: SemVer.format(snapshot.finalVersion),
+                    name: SemVer.format(snapshot.versions.final),
+                    version: SemVer.format(snapshot.versions.final),
                     commitSha: snapshot.promotion.commit,
                   },
                 })

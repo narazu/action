@@ -2,11 +2,11 @@ name: Linear schema
 
 # Linear's bot commits its API's schema to linear/linear every week. This
 # copies it, regenerates the operations Narazu sends to Linear, and opens a
-# pull request if anything changed, or updates the one that's open.
+# pull request if anything changed, or pushes to the one that's open.
 #
 # The pull request is opened with a token from the narazu GitHub App, since
-# one opened with GITHUB_TOKEN doesn't start CI. If `pnpm check` fails here,
-# Linear changed something Narazu uses, and the pull request says so.
+# one opened with GITHUB_TOKEN doesn't start CI. If CI fails on it, Linear
+# changed something Narazu uses.
 on:
   schedule:
     - cron: "0 6 * * 3"
@@ -33,7 +33,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm linear:schema
@@ -46,15 +46,10 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - id: check
-        if: steps.changes.outputs.changed == 'true'
-        continue-on-error: true
-        run: pnpm check
       - name: Open or update the pull request
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-          CHECK: ${{ steps.check.outcome }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -63,20 +58,13 @@ jobs:
           git commit -m "Update Linear's schema"
           git push --force origin linear-schema
 
-          if [ "$CHECK" = "success" ]; then
-            result="\`pnpm check\` passes, so nothing Narazu uses changed."
-          else
-            result="> [!WARNING]
-          > \`pnpm check\` fails with the new schema: Linear changed something Narazu uses. Look at the failing check, and fix the operations in \`src/backends/linear/operations/\` or the code that uses them, on this branch."
-          fi
           body="Linear's schema changed. This copies it from [linear/linear](https://github.com/linear/linear/blob/master/packages/sdk/src/schema.graphql), and regenerates the operations Narazu sends to Linear.
 
-          $result
+          If CI fails, Linear changed something Narazu uses: fix the operations in \`src/backends/linear/operations/\`, or the code that uses them, on this branch.
 
           Opened by the [Linear schema](https://github.com/${{ github.repository }}/actions/workflows/linear-schema.yaml) workflow."
 
-          if [ "$(gh pr view linear-schema --json state --jq .state 2>/dev/null)" = "OPEN" ]; then
-            gh pr edit linear-schema --body "$body"
-          else
+          # An open pull request already has the push.
+          if [ "$(gh pr view linear-schema --json state --jq .state 2>/dev/null)" != "OPEN" ]; then
             gh pr create --head linear-schema --base main --title "Update Linear's schema" --body "$body"
           fi

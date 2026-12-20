@@ -25,8 +25,7 @@ export const deployment = (environment: string, commit: string, time: string): D
 /** A release with one deployment to `staging`. */
 export const release = (origin: string, projected = "1.3.0"): UnpromotedRelease => ({
   origin,
-  projectedVersion: version(projected),
-  baseVersion: version("1.2.0"),
+  versions: { projected: version(projected), base: version("1.2.0") },
   deployments: [deployment("staging", sha("a"), "2026-12-16T16:00:00Z")],
   roadblocks: [],
 });
@@ -38,7 +37,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
       "The login page is broken: `500` on *submit*, see https://example.com/a_b?c=1&d=2 [NAR-12]",
     ),
     issues: ["NAR-12", "NAR-13"],
-    raisedAt: at("2026-12-16T16:05:00Z"),
+    raised: at("2026-12-16T16:05:00Z"),
     cleared: Option.some({
       _tag: "Resolved",
       at: at("2026-12-16T17:00:00Z"),
@@ -48,7 +47,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
   {
     reason: Option.some("Waiting for legal:\nthe new terms aren't signed off."),
     issues: [],
-    raisedAt: at("2026-12-16T16:10:00Z"),
+    raised: at("2026-12-16T16:10:00Z"),
     cleared: Option.some({
       _tag: "Dismissed",
       at: at("2026-12-16T16:30:00Z"),
@@ -58,7 +57,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
   {
     reason: Option.none(),
     issues: [],
-    raisedAt: at("2026-12-16T16:20:00Z"),
+    raised: at("2026-12-16T16:20:00Z"),
     cleared: Option.some({
       _tag: "Dismissed",
       at: at("2026-12-16T16:25:00Z"),
@@ -68,7 +67,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
   {
     reason: Option.some("Checkout is slow."),
     issues: ["NAR-14"],
-    raisedAt: at("2026-12-16T17:10:00Z"),
+    raised: at("2026-12-16T17:10:00Z"),
     cleared: Option.none(),
   },
 ];
@@ -87,8 +86,7 @@ export const fullRelease = (origin: string): UnpromotedRelease => ({
 export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({
   origin: tip.release.origin,
   id: tip.id,
-  finalVersion: version(final),
-  baseVersion: tip.release.baseVersion,
+  versions: { final: version(final), base: tip.release.versions.base },
   commits: [
     {
       sha: sha("a"),

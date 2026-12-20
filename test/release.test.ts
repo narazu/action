@@ -13,7 +13,7 @@ import { at, deployment, release, sha } from "./helpers/ledger-contract.ts";
 const open = (reason: string): Roadblock => ({
   reason: Option.some(reason),
   issues: [],
-  raisedAt: at("2026-12-16T16:05:00Z"),
+  raised: at("2026-12-16T16:05:00Z"),
   cleared: Option.none(),
 });
 const resolved = (reason: string): Roadblock => ({
@@ -77,7 +77,7 @@ describe("withLedgerStage", () => {
       ...before,
       roadblocks: [
         resolved("a"),
-        { reason: Option.none(), issues: [], raisedAt: now, cleared: Option.none() },
+        { reason: Option.none(), issues: [], raised: now, cleared: Option.none() },
       ],
     });
   });

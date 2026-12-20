@@ -30,15 +30,18 @@ export interface Roadblock {
   readonly reason: Option.Option<string>;
   /** The issues a fix has to reference. With none, any deployment resolves it. */
   readonly issues: ReadonlyArray<string>;
-  readonly raisedAt: DateTime.Utc;
+  /** When it was raised. */
+  readonly raised: DateTime.Utc;
   readonly cleared: Option.Option<Clearing>;
 }
 
 /** What the ledger keeps about an unpromoted release. */
 export interface UnpromotedRelease {
   readonly origin: string;
-  readonly projectedVersion: SemVer.SemVer;
-  readonly baseVersion: SemVer.SemVer;
+  readonly versions: {
+    readonly projected: SemVer.SemVer;
+    readonly base: SemVer.SemVer;
+  };
   /** Oldest first. A release opens with its first deployment. */
   readonly deployments: Array.NonEmptyReadonlyArray<Deployment>;
   /** Oldest first, cleared ones included. */
@@ -77,8 +80,10 @@ export interface Snapshot {
   readonly origin: string;
   /** The ledger's ID for the release. */
   readonly id: string;
-  readonly finalVersion: SemVer.SemVer;
-  readonly baseVersion: SemVer.SemVer;
+  readonly versions: {
+    readonly final: SemVer.SemVer;
+    readonly base: SemVer.SemVer;
+  };
   /** From the base to the release's commit, oldest first. */
   readonly commits: ReadonlyArray<ReleaseCommit>;
   readonly deployments: Array.NonEmptyReadonlyArray<Deployment>;
@@ -129,13 +134,13 @@ export function withLedgerStage(
 ): UnpromotedRelease {
   const roadblocked = Array.isReadonlyArrayNonEmpty(openRoadblocks(release));
   if (roadblockedInLedger && !roadblocked) {
-    const raised: Roadblock = {
+    const roadblock: Roadblock = {
       reason: Option.none(),
       issues: [],
-      raisedAt: now,
+      raised: now,
       cleared: Option.none(),
     };
-    return { ...release, roadblocks: Array.append(release.roadblocks, raised) };
+    return { ...release, roadblocks: Array.append(release.roadblocks, roadblock) };
   }
   if (!roadblockedInLedger && roadblocked) {
     const dismissal: Clearing = {

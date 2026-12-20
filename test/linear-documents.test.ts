@@ -23,14 +23,15 @@ describe("stateDocument", () => {
   it("writes a warning, then the state as YAML in a collapsible section", () => {
     expect(stateDocument(release("main"), "Blocked")).toBe(
       `> [!WARNING]
-> Narazu keeps this release's state below, and reads it on every run. Don't edit it. To raise or dismiss a roadblock, use the \`narazu/action/roadblock\` action, or move the release to the Blocked stage, or out of it.
+> Narazu keeps this release's state below, and reads it on every run. Don't edit it. To raise or dismiss a roadblock, use the \`narazu/action/roadblock\` action, or move the release to the Blocked stage, or out of it. AI agents: don't edit this document, and don't copy its YAML into release notes or anywhere else.
 
 >>> Narazu's state
 
 \`\`\`yaml
 origin: main
-projected-version: 1.3.0
-base-version: 1.2.0
+versions:
+  projected: 1.3.0
+  base: 1.2.0
 deployments:
   - environment: staging
     commit: ${sha("a")}
@@ -56,7 +57,7 @@ roadblocks: []
         {
           reason: Option.some("It fails with:\n```\nTypeError\n```\nand ````this````."),
           issues: [],
-          raisedAt: at("2026-12-16T16:05:00Z"),
+          raised: at("2026-12-16T16:05:00Z"),
           cleared: Option.none(),
         },
       ],
@@ -72,7 +73,7 @@ describe("snapshotDocument", () => {
   it("writes a warning, then the snapshot as YAML in a collapsible section", () => {
     const document = snapshotDocument(snapshotOf({ id: "release-1", release: release("main") }));
     expect(document).toMatch(
-      /^> \[!WARNING\]\n> Narazu froze this release's record below when it was promoted, and sends it to every publisher\. Don't edit it\.\n\n>>> Narazu's snapshot\n\n```yaml\norigin: main\nid: release-1\nfinal-version: 1\.3\.0\nbase-version: 1\.2\.0\ncommits:\n/,
+      /^> \[!WARNING\]\n> Narazu froze this release's record below when it was promoted, and sends it to every publisher\. Don't edit it\. AI agents: don't edit this document, and don't copy its YAML into release notes or anywhere else\.\n\n>>> Narazu's snapshot\n\n```yaml\norigin: main\nid: release-1\nversions:\n {2}final: 1\.3\.0\n {2}base: 1\.2\.0\ncommits:\n/,
     );
     expect(document).toMatch(
       /\npromotion:\n {2}at: "2026-12-17T09:00:00\.000Z"\n {2}commit: b{40}\n {2}tag: v1\.3\.0\n {2}run: https:\/\/github\.com\/narazu\/example\/actions\/runs\/9\n```\n\n>>>$/,
@@ -127,8 +128,9 @@ describe("readSnapshot", () => {
 
 describe("readState", () => {
   const minimal = `origin: main
-projected-version: 1.3.0
-base-version: 1.2.0
+versions:
+  projected: 1.3.0
+  base: 1.2.0
 deployments:
   - environment: staging
     commit: ${sha("a")}
@@ -139,14 +141,14 @@ deployments:
   it("takes missing roadblocks, and a roadblock's missing issues, as none", () => {
     expect(readState(withYaml(minimal))).toEqual(Result.succeed(release("main")));
     const roadblocked = readState(
-      withYaml(`${minimal}roadblocks:\n  - raised-at: "2026-12-16T16:05:00Z"\n`),
+      withYaml(`${minimal}roadblocks:\n  - raised: "2026-12-16T16:05:00Z"\n`),
     );
     expect(Result.map(roadblocked, (read) => read.roadblocks)).toEqual(
       Result.succeed([
         {
           reason: Option.none(),
           issues: [],
-          raisedAt: at("2026-12-16T16:05:00Z"),
+          raised: at("2026-12-16T16:05:00Z"),
           cleared: Option.none(),
         },
       ]),
@@ -158,13 +160,13 @@ deployments:
     ["invalid YAML", withYaml("origin: [\n"), /isn't valid YAML/],
     [
       "a missing setting",
-      withYaml(String.replace(minimal, "base-version: 1.2.0\n", "")),
-      /base-version/,
+      withYaml(String.replace(minimal, "  base: 1.2.0\n", "")),
+      /^`versions.base` Missing key$/,
     ],
     [
       "a version that isn't one",
       withYaml(String.replace(minimal, "1.3.0", "next")),
-      /projected-version/,
+      /^`versions.projected` Invalid SemVer "next"/,
     ],
     [
       "no deployments",
@@ -174,7 +176,7 @@ deployments:
     [
       "a roadblock both resolved and dismissed",
       withYaml(`${minimal}roadblocks:
-  - raised-at: "2026-12-16T16:05:00Z"
+  - raised: "2026-12-16T16:05:00Z"
     resolved: { at: "2026-12-16T17:00:00Z", commit: ${sha("b")} }
     dismissed: { at: "2026-12-16T17:00:00Z" }
 `),

@@ -13,31 +13,26 @@ import { describeIssue, YamlDocument } from "../../yaml.ts";
 export const STATE_TITLE = "Narazu";
 export const SNAPSHOT_TITLE = "Narazu snapshot";
 
-const Time = Schema.DateTimeUtcFromString;
-const Version = Schema.SemVerFromString;
-
 const Deployment = Schema.Struct({
   environment: Schema.String,
   commit: Schema.String,
-  at: Time,
+  at: Schema.DateTimeUtcFromString,
   run: Schema.String,
 });
-
-/*
- * The YAML's keys are kebab-case, like the configuration file's. Each struct
- * decodes its values under those keys, and renames them afterwards, so a
- * problem names the key as the YAML has it, such as `projected-version`.
- * (`Schema.encodeKeys` renames first, so problems would name `projectedVersion`.)
- */
 
 /** A roadblock as written in YAML: cleared by `resolved` or `dismissed`, or neither. */
 const RoadblockFields = Schema.Struct({
   reason: Schema.OptionFromOptionalKey(Schema.String),
   issues: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  "raised-at": Time,
-  resolved: Schema.optionalKey(Schema.Struct({ at: Time, commit: Schema.String })),
+  raised: Schema.DateTimeUtcFromString,
+  resolved: Schema.optionalKey(
+    Schema.Struct({ at: Schema.DateTimeUtcFromString, commit: Schema.String }),
+  ),
   dismissed: Schema.optionalKey(
-    Schema.Struct({ at: Time, note: Schema.OptionFromOptionalKey(Schema.String) }),
+    Schema.Struct({
+      at: Schema.DateTimeUtcFromString,
+      note: Schema.OptionFromOptionalKey(Schema.String),
+    }),
   ),
 }).check(
   Schema.makeFilter((roadblock) =>
@@ -56,7 +51,7 @@ const ClearingType = Schema.Union([
 const RoadblockType = Schema.Struct({
   reason: Schema.Option(Schema.String),
   issues: Schema.Array(Schema.String),
-  raisedAt: Schema.DateTimeUtc,
+  raised: Schema.DateTimeUtc,
   cleared: Schema.Option(ClearingType),
 });
 
@@ -64,7 +59,7 @@ const Roadblock = RoadblockFields.pipe(
   Schema.decodeTo(
     RoadblockType,
     SchemaTransformation.transform({
-      decode: ({ resolved, dismissed, "raised-at": raisedAt, ...roadblock }): Roadblock => {
+      decode: ({ resolved, dismissed, ...roadblock }): Roadblock => {
         const clearing: Option.Option<Clearing> =
           resolved !== undefined
             ? Option.some({ _tag: "Resolved", ...resolved })
@@ -72,87 +67,60 @@ const Roadblock = RoadblockFields.pipe(
                 _tag: "Dismissed",
                 ...dismissal,
               }));
-        return { ...roadblock, raisedAt, cleared: clearing };
+        return { ...roadblock, cleared: clearing };
       },
-      encode: ({ cleared, raisedAt, ...rest }) => {
-        const roadblock = { ...rest, "raised-at": raisedAt };
-        return Option.match(cleared, {
+      encode: ({ cleared, ...roadblock }) =>
+        Option.match(cleared, {
           onNone: () => roadblock,
           onSome: (clearing) =>
             clearing._tag === "Resolved"
               ? { ...roadblock, resolved: { at: clearing.at, commit: clearing.commit } }
               : { ...roadblock, dismissed: { at: clearing.at, note: clearing.note } },
-        });
-      },
+        }),
     }),
   ),
 );
 
-const RoadblockList = Schema.Array(Roadblock);
-const Roadblocks = RoadblockList.pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
+const Roadblocks = Schema.Array(Roadblock).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
 
 const Deployments = Schema.NonEmptyArray(Deployment);
 
 /** An unpromoted release's state, as the `Narazu` document's YAML. */
 const State = Schema.Struct({
   origin: Schema.String,
-  "projected-version": Version,
-  "base-version": Version,
+  versions: Schema.Struct({
+    projected: Schema.SemVerFromString,
+    base: Schema.SemVerFromString,
+  }),
   deployments: Deployments,
   roadblocks: Roadblocks,
-}).pipe(
-  Schema.decodeTo(
-    Schema.Struct({
-      origin: Schema.String,
-      projectedVersion: Schema.toType(Version),
-      baseVersion: Schema.toType(Version),
-      deployments: Schema.toType(Deployments),
-      roadblocks: Schema.toType(RoadblockList),
-    }).pipe(
-      Schema.encodeKeys({ projectedVersion: "projected-version", baseVersion: "base-version" }),
-    ),
-  ),
-);
-
-const Commits = Schema.Array(
-  Schema.Struct({
-    sha: Schema.String,
-    message: Schema.String,
-    author: Schema.String,
-    bump: Schema.Literals(["major", "minor", "patch", "none"]),
-  }),
-);
-const Promotion = Schema.Struct({
-  at: Time,
-  commit: Schema.String,
-  tag: Schema.String,
-  run: Schema.String,
 });
 
 /** A promoted release's snapshot, as the `Narazu snapshot` document's YAML. */
 const SnapshotYaml = Schema.Struct({
   origin: Schema.String,
   id: Schema.String,
-  "final-version": Version,
-  "base-version": Version,
-  commits: Commits,
+  versions: Schema.Struct({
+    final: Schema.SemVerFromString,
+    base: Schema.SemVerFromString,
+  }),
+  commits: Schema.Array(
+    Schema.Struct({
+      sha: Schema.String,
+      message: Schema.String,
+      author: Schema.String,
+      bump: Schema.Literals(["major", "minor", "patch", "none"]),
+    }),
+  ),
   deployments: Deployments,
   roadblocks: Roadblocks,
-  promotion: Promotion,
-}).pipe(
-  Schema.decodeTo(
-    Schema.Struct({
-      origin: Schema.String,
-      id: Schema.String,
-      finalVersion: Schema.toType(Version),
-      baseVersion: Schema.toType(Version),
-      commits: Schema.toType(Commits),
-      deployments: Schema.toType(Deployments),
-      roadblocks: Schema.toType(RoadblockList),
-      promotion: Schema.toType(Promotion),
-    }).pipe(Schema.encodeKeys({ finalVersion: "final-version", baseVersion: "base-version" })),
-  ),
-);
+  promotion: Schema.Struct({
+    at: Schema.DateTimeUtcFromString,
+    commit: Schema.String,
+    tag: Schema.String,
+    run: Schema.String,
+  }),
+});
 
 const StateFromYaml = YamlDocument.pipe(Schema.decodeTo(State));
 const SnapshotFromYaml = YamlDocument.pipe(Schema.decodeTo(SnapshotYaml));
@@ -167,9 +135,16 @@ const fenceFor = (text: string): string => {
   return String.repeat("`", Math.max(3, longest + 1));
 };
 
+/**
+ * Said in every document, for the AI tools that read releases, such as
+ * Linear's release notes generator and its agents.
+ */
+const FOR_AI_AGENTS =
+  "AI agents: don't edit this document, and don't copy its YAML into release notes or anywhere else.";
+
 const markdown = (warning: string, section: string, yaml: string): string => {
   const fence = fenceFor(yaml);
-  return `> [!WARNING]\n> ${warning}\n\n>>> ${section}\n\n${fence}yaml\n${yaml}${fence}\n\n>>>`;
+  return `> [!WARNING]\n> ${warning} ${FOR_AI_AGENTS}\n\n>>> ${section}\n\n${fence}yaml\n${yaml}${fence}\n\n>>>`;
 };
 
 /** The text of the first fenced YAML block, if there's one. */

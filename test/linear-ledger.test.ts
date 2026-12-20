@@ -280,7 +280,7 @@ describe("The Linear ledger's releases", () => {
         yield* Ref.update(state, (current) => ({ ...current, refusing: [] }));
         yield* ledger.markPromoted({ ...snapshotOf(tip), commits: [] });
         expect((yield* onlyRelease(state)).stageId).toBe("web-shipped");
-        expect(yield* ledger.snapshot("main", snapshotOf(tip).finalVersion)).toEqual(
+        expect(yield* ledger.snapshot("main", snapshotOf(tip).versions.final)).toEqual(
           Option.some(snapshotOf(tip)),
         );
       }),
@@ -314,7 +314,7 @@ describe("The Linear ledger, when people change releases in Linear", () => {
             release: {
               ...release("main"),
               roadblocks: [
-                { reason: Option.none(), issues: [], raisedAt: now, cleared: Option.none() },
+                { reason: Option.none(), issues: [], raised: now, cleared: Option.none() },
               ],
             },
           }),
@@ -441,7 +441,7 @@ describe("The Linear ledger, when people change releases in Linear", () => {
             document.title === SNAPSHOT_TITLE ? { ...document, content } : document,
           ),
         }));
-        const error = yield* refusal(ledger.snapshot("main", snapshotOf(tip).finalVersion));
+        const error = yield* refusal(ledger.snapshot("main", snapshotOf(tip).versions.final));
         expect(error.message).toBe(
           `Narazu can't read the Narazu snapshot document of the release https://linear.app/narazu/release/${tip.id}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
         );
