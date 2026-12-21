@@ -3,7 +3,7 @@
 // with no node_modules, so every dependency is inlined.
 import { defineConfig } from "tsdown";
 
-const actions = ["version"];
+const actions = ["version", "deploy"];
 
 export default defineConfig({
   entry: Object.fromEntries(actions.map((name) => [name, `src/entries/${name}.ts`])),

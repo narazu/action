@@ -1,4 +1,4 @@
-name: Narazu version
+name: Narazu Version
 description: Prints the projected version of the checked-out commit, worked out from its Conventional Commits. Writes nothing.
 author: Narazu contributors
 

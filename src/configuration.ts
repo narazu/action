@@ -68,6 +68,7 @@ export const DEFAULT_CONFIGURATION: Configuration = {
   initialVersion: Option.none(),
   environments: [],
   ledger: Option.none(),
+  issueTracker: Option.none(),
   backends: { linear: Option.none() },
 };
 
@@ -118,15 +119,19 @@ const quotedNames = (names: ReadonlyArray<string>) =>
 
 /**
  * Every origin and every environment needs its Linear mapping, and Linear
- * maps nothing else. The ledger has to be one of the backends.
+ * maps nothing else. The ledger and the issue tracker have to be among the
+ * backends.
  */
 const settingsAgree = Schema.makeFilter((settings: typeof SettingsShape.Type) => {
   const issues: Array<Schema.FilterIssue> = [];
-  if (settings.ledger !== undefined && settings.backends[settings.ledger] === undefined) {
-    issues.push({
-      path: ["ledger"],
-      issue: `names \`${settings.ledger}\`, which isn't under \`backends\``,
-    });
+  for (const role of ["ledger", "issues"] as const) {
+    const backend = settings[role];
+    if (backend !== undefined && settings.backends[backend] === undefined) {
+      issues.push({
+        path: [role],
+        issue: `names \`${backend}\`, which isn't under \`backends\``,
+      });
+    }
   }
   const linear = settings.backends.linear;
   if (linear !== undefined) {
@@ -180,6 +185,7 @@ const SettingsShape = Schema.Struct({
     .check(Schema.isUnique({ message: environmentsMessage }))
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   ledger: Schema.optionalKey(BackendName),
+  issues: Schema.optionalKey(BackendName),
   backends: Schema.Struct({ linear: Schema.optionalKey(LinearSettings) })
     .annotate({
       message: "must be a mapping of backends",
@@ -224,6 +230,8 @@ export const Configuration = Schema.Struct({
   environments: Schema.Array(Schema.String),
   /** The backend that's the ledger, if the file names one. */
   ledger: Schema.Option(BackendName),
+  /** The backend that's the issue tracker, from the file's `issues`, if it names one. */
+  issueTracker: Schema.Option(BackendName),
   // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
   backends: Schema.Struct({ linear: Schema.Option(LinearConfiguration) }),
 });
@@ -269,6 +277,7 @@ const ConfigurationFromYaml = YamlDocument.pipe(
         initialVersion: Option.fromUndefinedOr(settings["initial-version"]),
         environments: settings.environments,
         ledger: Option.fromUndefinedOr(settings.ledger),
+        issueTracker: Option.fromUndefinedOr(settings.issues),
         backends: {
           linear: Option.map(Option.fromUndefinedOr(settings.backends.linear), (linear) => ({
             pipelines: linear.pipelines,

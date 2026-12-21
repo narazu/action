@@ -28,6 +28,7 @@ export const release = (origin: string, projected = "1.3.0"): UnpromotedRelease 
   versions: { projected: version(projected), base: version("1.2.0") },
   deployments: [deployment("staging", sha("a"), "2026-12-16T16:00:00Z")],
   roadblocks: [],
+  issues: [],
 });
 
 /** Roadblocks of every kind, with text that Markdown would mangle. */
@@ -72,7 +73,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
   },
 ];
 
-/** A release with several deployments and every kind of roadblock. */
+/** A release with several deployments, every kind of roadblock, and the issues it ships. */
 export const fullRelease = (origin: string): UnpromotedRelease => ({
   ...release(origin),
   deployments: [
@@ -81,6 +82,7 @@ export const fullRelease = (origin: string): UnpromotedRelease => ({
     deployment("staging", sha("b"), "2026-12-16T17:00:00Z"),
   ],
   roadblocks,
+  issues: ["NAR-12", "NAR-15"],
 });
 
 export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({

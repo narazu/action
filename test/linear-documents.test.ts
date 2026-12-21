@@ -38,6 +38,7 @@ deployments:
     at: "2026-12-16T16:00:00.000Z"
     run: https://github.com/narazu/example/actions/runs/aaaa
 roadblocks: []
+issues: []
 \`\`\`
 
 >>>`,
@@ -138,7 +139,7 @@ deployments:
     run: https://github.com/narazu/example/actions/runs/aaaa
 `;
 
-  it("takes missing roadblocks, and a roadblock's missing issues, as none", () => {
+  it("takes missing roadblocks and issues, and a roadblock's missing issues, as none", () => {
     expect(readState(withYaml(minimal))).toEqual(Result.succeed(release("main")));
     const roadblocked = readState(
       withYaml(`${minimal}roadblocks:\n  - raised: "2026-12-16T16:05:00Z"\n`),

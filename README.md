@@ -21,7 +21,7 @@
 </p>
 
 > [!NOTE]
-> Narazu is in early development. `narazu/action/version` works, and Linear can be its ledger. The other actions aren't written yet.
+> Narazu is in early development. `narazu/action/version` and `narazu/action/deploy` work, and Linear can be its ledger and its issue tracker. The other actions aren't written yet.
 
 Using Narazu (the actions, their inputs and outputs, setting up Linear) will be documented in the
 **[documentation repository](https://github.com/narazu/documentation)**. This repository's READMEs are about the code.
@@ -51,8 +51,8 @@ pnpm linear:schema  # download Linear's latest schema, and regenerate
 
 - `src/core/` holds the rules from the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md), with nothing about GitHub or Linear in it.
 - `src/git.ts`, `src/runner.ts` and `src/configuration.ts` reach outside: Git, the GitHub Actions runner and the configuration file. `Git` and `Runner` are Effect services.
-- `src/ledger.ts` is the `Ledger` service: the origins' tips, and the snapshots of promoted releases. `src/backends/` holds each backend that can be the ledger, as a layer of that service.
-- `src/backends/linear/` keeps the ledger in Linear's releases, with [`effect/graphql`](https://effect.website). Each operation is written in a `.graphql` file under `operations/`, and `@effect/graphql-generator` turns it into the `.graphql.ts` beside it, checked against Linear's schema in `schema.graphql`. Don't edit the generated files: change the `.graphql` file and run `pnpm generate`. CI fails if they're out of date. The [Linear schema](.github/workflows/linear-schema.yaml) workflow downloads the schema every week, and opens a pull request when it changes.
+- `src/ledger.ts` is the `Ledger` service: the origins' tips, and the snapshots of promoted releases. `src/issue-tracker.ts` is the `IssueTracker` service: the issues a deployment ships, which tell which roadblocks it fixes. `src/backends/` holds each backend, as a layer of each service it can provide, and `src/backends.ts` picks them from the configuration.
+- `src/backends/linear/` keeps the ledger in Linear's releases, and finds the issues a deployment ships, with [`effect/graphql`](https://effect.website). Each operation is written in a `.graphql` file under `operations/`, and `@effect/graphql-generator` turns it into the `.graphql.ts` beside it, checked against Linear's schema in `schema.graphql`. Don't edit the generated files: change the `.graphql` file and run `pnpm generate`. CI fails if they're out of date. The [Linear schema](.github/workflows/linear-schema.yaml) workflow downloads the schema every week, and opens a pull request when it changes.
 - `src/actions/` holds each action, as an Effect program that uses those services. `src/entries/` provides their live layers and runs it.
 - Each action has a folder with its `action.yaml`, which runs its bundle from `dist/`. `dist/` is committed, because GitHub runs actions straight from the repository: rebuild it with every change, and CI checks that you did.
 

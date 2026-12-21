@@ -1,6 +1,7 @@
 import { Array, DateTime, Effect, Layer, Number, Option, Ref } from "effect";
 import { GraphQLClientError } from "effect/graphql";
 import { LinearClient } from "../../src/backends/linear/client.ts";
+import { linearIssueTracker } from "../../src/backends/linear/issue-tracker.ts";
 import { linearLedger } from "../../src/backends/linear/ledger.ts";
 import type { LinearConfiguration } from "../../src/configuration.ts";
 
@@ -37,6 +38,14 @@ export interface FakeRelease {
   readonly stageId: string;
   readonly documents: ReadonlyArray<FakeDocument>;
   readonly links: ReadonlyArray<{ readonly url: string; readonly label: string }>;
+  /** The identifiers of the issues added to it. */
+  readonly issues: ReadonlyArray<string>;
+}
+
+/** An attachment that links an issue to a URL, as Linear's GitHub integration links a pull request. */
+export interface FakeAttachment {
+  readonly url: string;
+  readonly issue: string;
 }
 
 /** Everything in the fake Linear workspace, for tests to set up and inspect. */
@@ -44,6 +53,9 @@ export interface FakeLinearState {
   readonly pipelines: ReadonlyArray<FakePipeline>;
   /** Oldest first. */
   readonly releases: ReadonlyArray<FakeRelease>;
+  /** The identifiers of the workspace's issues, such as `NAR-12`. */
+  readonly issues: ReadonlyArray<string>;
+  readonly attachments: ReadonlyArray<FakeAttachment>;
   /** Operations that answer `success: false`. */
   readonly refusing: ReadonlyArray<string>;
   /** Operations that fail, and why. */
@@ -82,6 +94,8 @@ export const linearConfiguration: LinearConfiguration = {
 export const initialLinearState: FakeLinearState = {
   pipelines: [pipeline("web"), pipeline("web-hotfixes")],
   releases: [],
+  issues: ["NAR-12", "NAR-13", "NAR-14", "NAR-15"],
+  attachments: [],
   refusing: [],
   failing: [],
 };
@@ -148,6 +162,7 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
         stage: { id: stage.id, type: stage.type },
         documents: { nodes: release.documents },
         links: { nodes: Array.map(release.links, (link) => ({ url: link.url })) },
+        issues: { nodes: Array.map(release.issues, (identifier) => ({ identifier })) },
       }));
 
     const releasesWhere = (keep: (release: FakeRelease, stage: FakeStage) => boolean) =>
@@ -241,6 +256,7 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
                 stageId: input.stageId ?? "",
                 documents: [],
                 links: [],
+                issues: [],
               }),
             }));
           }
@@ -303,6 +319,48 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
         }),
       ),
 
+      IssueByNumber: operation(
+        "IssueByNumber",
+        ({ team, number }: { readonly team: string; readonly number: number }) =>
+          Effect.map(Ref.get(state), (current) => ({
+            issues: {
+              nodes: Array.map(
+                Array.filter(current.issues, (identifier) => identifier === `${team}-${number}`),
+                (identifier) => ({ identifier }),
+              ),
+            },
+          })),
+      ),
+
+      AttachmentsForUrl: operation("AttachmentsForUrl", ({ url }: { readonly url: string }) =>
+        Effect.map(Ref.get(state), (current) => ({
+          attachmentsForURL: {
+            nodes: Array.map(
+              Array.filter(current.attachments, (attachment) => attachment.url === url),
+              (attachment) => ({ issue: { identifier: attachment.issue } }),
+            ),
+          },
+        })),
+      ),
+
+      IssueToReleaseCreate: operation("IssueToReleaseCreate", ({ input }) =>
+        Effect.gen(function* () {
+          yield* findRelease("IssueToReleaseCreate", input.releaseId);
+          const current = yield* Ref.get(state);
+          if (!Array.contains(current.issues, input.issueId)) {
+            return yield* notFound("IssueToReleaseCreate", `Issue ${input.issueId}`);
+          }
+          const succeeded = yield* success("IssueToReleaseCreate");
+          if (succeeded) {
+            yield* changeRelease(input.releaseId, (release) => ({
+              ...release,
+              issues: Array.append(release.issues, input.issueId),
+            }));
+          }
+          return { issueToReleaseCreate: { success: succeeded } };
+        }),
+      ),
+
       LinkCreate: operation("LinkCreate", ({ input }) =>
         Effect.gen(function* () {
           const succeeded = yield* success("LinkCreate");
@@ -334,3 +392,10 @@ export const fakeLinearLedger = (
 export const fakeLinearLedgerLayer = Layer.unwrap(
   Effect.map(fakeLinearLedger(), ({ layer }) => layer),
 );
+
+/** The Linear issue tracker over a fake Linear workspace, and the workspace's state. */
+export const fakeLinearIssueTracker = (initial: FakeLinearState = initialLinearState) =>
+  Effect.map(makeFakeLinear(initial), ({ client, state }) => ({
+    layer: linearIssueTracker.pipe(Layer.provide(client)),
+    state,
+  }));

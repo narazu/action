@@ -20,12 +20,21 @@ const inRepository = <A, E>(repository: TestRepository, use: Effect.Effect<A, E,
     ),
   );
 
-const commits = (repository: TestRepository, fromTag: Option.Option<string>, to: string) =>
+const commits = (repository: TestRepository, from: Option.Option<string>, to: string) =>
   inRepository(
     repository,
     Effect.gen(function* () {
       const git = yield* Git;
-      return yield* Stream.runCollect(git.commits(fromTag, to));
+      return yield* Stream.runCollect(git.commits(from, to));
+    }),
+  );
+
+const hasCommit = (repository: TestRepository, sha: string) =>
+  inRepository(
+    repository,
+    Effect.gen(function* () {
+      const git = yield* Git;
+      return yield* git.hasCommit(sha);
     }),
   );
 
@@ -85,6 +94,18 @@ describe("Git.commits", () => {
     }),
   );
 
+  it.effect("gives only the commits after another commit", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const deployed = yield* repository.commit("feat: a");
+      const after = yield* repository.commit("fix: b");
+      expect(yield* commits(repository, Option.some(deployed), after)).toEqual([
+        { sha: after, message: "fix: b" },
+      ]);
+      expect(yield* commits(repository, Option.some(after), deployed)).toEqual([]);
+    }),
+  );
+
   it.effect("keeps a commit whole when `git log`'s output cuts it into pieces", () =>
     Effect.gen(function* () {
       const repository = yield* makeTestRepository;
@@ -107,6 +128,19 @@ describe("Git.commits", () => {
       const error = yield* Effect.flip(commits(repository, Option.some("v9.9.9"), head));
       expect(error._tag).toBe("GitError");
       expect(error.message).toMatch(/^`git log .*` failed with exit code 128: .*v9\.9\.9.*\S$/s);
+    }),
+  );
+});
+
+describe("Git.hasCommit", () => {
+  it.effect("tells whether the repository has a commit", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const head = yield* repository.commit("feat: a");
+      expect(yield* hasCommit(repository, head)).toBe(true);
+      expect(yield* hasCommit(repository, String.repeat("0", 40))).toBe(false);
+      // Not read as `git rev-list --all`.
+      expect(yield* hasCommit(repository, "--all")).toBe(false);
     }),
   );
 });

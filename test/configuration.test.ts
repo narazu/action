@@ -45,6 +45,7 @@ initial-version: 1.4.0
       initialVersion: Option.some("1.4.0"),
       environments: [],
       ledger: Option.none(),
+      issueTracker: Option.none(),
       backends: { linear: Option.none() },
     });
   });
@@ -80,6 +81,7 @@ origins:
     branch: "hotfix/*"
 environments: [dev, staging]
 ledger: linear
+issues: linear
 backends:
   linear:
     pipelines:
@@ -96,6 +98,7 @@ backends:
     const configuration = parsed(linearFile);
     expect(configuration.environments).toEqual(["dev", "staging"]);
     expect(configuration.ledger).toEqual(Option.some("linear"));
+    expect(configuration.issueTracker).toEqual(Option.some("linear"));
     expect(configuration.backends.linear).toEqual(
       Option.some({
         pipelines: { main: "web", hotfix: "web-hotfixes" },
@@ -116,6 +119,12 @@ backends:
     const configuration = parsed(String.replace(linearFile, "ledger: linear\n", ""));
     expect(configuration.ledger).toEqual(Option.none());
     assert.isTrue(Option.isSome(configuration.backends.linear));
+  });
+
+  it("reads a ledger with no issue tracker", () => {
+    const configuration = parsed(String.replace(linearFile, "issues: linear\n", ""));
+    expect(configuration.ledger).toEqual(Option.some("linear"));
+    expect(configuration.issueTracker).toEqual(Option.none());
   });
 
   it("maps nothing in Linear when there are no origins or environments", () => {
@@ -200,6 +209,12 @@ backends:
       "a ledger that isn't configured",
       "ledger: linear",
       /`ledger` names `linear`, which isn't under `backends`/,
+    ],
+    ["an unknown issue tracker", "issues: jira", /`issues` must name a backend under `backends`/],
+    [
+      "an issue tracker that isn't configured",
+      "issues: linear",
+      /`issues` names `linear`, which isn't under `backends`/,
     ],
     [
       "an unknown Linear setting",
