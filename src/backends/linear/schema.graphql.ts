@@ -138,6 +138,17 @@ export const EntityExternalLinkCreateInput = Schema.Struct({
 })
 export interface EntityExternalLinkCreateInput extends Schema.Struct.Type<typeof EntityExternalLinkCreateInput.fields> {}
 
+/** The issue and release to connect. Supply an issue UUID or human-readable identifier and the release UUID. Each pair can have only one active association. */
+export const IssueToReleaseCreateInput = Schema.Struct({
+  /** The identifier in UUID v4 format. If none is provided, the backend will generate one. */
+  id: Schema.optional(Schema.NullOr(Schema.String)),
+  /** The identifier of the issue. Can be a UUID or issue identifier (e.g., 'LIN-123'). */
+  issueId: Schema.String,
+  /** UUID of the release. */
+  releaseId: Schema.String
+})
+export interface IssueToReleaseCreateInput extends Schema.Struct.Type<typeof IssueToReleaseCreateInput.fields> {}
+
 /** Details for a new release in an existing pipeline. Provide its name and pipeline; if stageId is omitted, continuous pipelines use their first completed stage and scheduled pipelines use their first started stage. Version labels must be unique within the pipeline. */
 export const ReleaseCreateInput = Schema.Struct({
   /** The commit SHA associated with this release. */

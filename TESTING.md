@@ -3,7 +3,7 @@
 How Narazu is tested, from the fastest tests to the most realistic. The terms used here (release, origin, ledger, publisher, promote, ...) are defined in the [glossary](https://github.com/narazu/documentation/blob/main/GLOSSARY.md).
 
 > [!NOTE]
-> This is the plan: the actions aren't written yet. Narazu is written in TypeScript, as JavaScript actions.
+> This is the plan: not every action is written yet. Narazu is written in TypeScript, as JavaScript actions.
 
 | Layer                             | What it tests                                | Against                                  | When it runs                               |
 | --------------------------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
@@ -19,6 +19,7 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
 - **The core** knows nothing about GitHub or Linear. It works out versions (bumps, the base, projected and final versions), applies deployments and roadblocks to a release record, decides the stage a release can move to, and plans the steps of `narazu/action/promote`. It takes data and returns decisions.
 - **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
   - `Ledger`: reads and writes the origins' tips, marks a tip promoted, and keeps its snapshot. Each backend that can be the ledger is a layer of it, such as Linear's. Its test layer is a fake, in memory.
+  - `IssueTracker`: the issues a deployment ships, from its commits and their pull requests. Each backend that can be the issue tracker is a layer of it, such as Linear's. Its test layer is a fake, in memory, which records what it was asked.
   - A publisher service, to publish a snapshot, once there is one.
   - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
@@ -51,14 +52,14 @@ Fast and deterministic, with nothing external.
   - The first release starts from `0.0.0`, or from `initial-version`.
   - A revert of a commit in the same release cancels its bump. A revert of a promoted commit is a patch.
 - **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
-- **Stages:** a deployment to a roadblocked release resolves the roadblock. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
+- **Stages:** a deployment resolves the roadblocks it fixes: those with no linked issues, and those with an issue it ships. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
 - **Configuration:** parsing and validating `.github/narazu.yaml`. One ledger at most, which names a backend that's set up under `backends`.
 
 ## Integration tests
 
 The core, the actions and Git together, with fake backends.
 
-- **The fake backend** is in memory, can take both roles, and can be inspected: what's in the ledger, what each publisher received.
+- **The fake backends** are in memory, and can be inspected: what's in the ledger, what the issue tracker was asked, what each publisher received.
 - **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
 - **Faults on demand for `narazu/action/promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `narazu/action/promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
 - **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables.
@@ -69,7 +70,7 @@ The core, the actions and Git together, with fake backends.
 A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Ledger` interface, runs against the fake and against each real backend** (`test/helpers/ledger-contract.ts`). If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
 
 - **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the suite runs against the Linear backend over a fake Linear API (`test/helpers/linear.ts`), which answers each GraphQL operation from memory, and pull requests say so. That checks the backend's own logic, but not that Linear answers the way the fake does.
-- **The Linear backend's own tests** (`test/linear-ledger.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, and Linear's errors.
+- **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and archive it afterwards.
 

@@ -3,6 +3,7 @@ import { GraphQLClient, GraphQLGroup, GraphQLMiddleware, GraphQLProtocol } from 
 import { FetchHttpClient } from "effect/http";
 import { input } from "../../runner.ts";
 import { AttachmentsGraphQLGroup } from "./operations/attachments.graphql.ts";
+import { IssuesGraphQLGroup } from "./operations/issues.graphql.ts";
 import { PipelineGraphQLGroup } from "./operations/pipeline.graphql.ts";
 import { ReleasesGraphQLGroup } from "./operations/releases.graphql.ts";
 
@@ -34,6 +35,7 @@ export const LinearGraphQLGroup = GraphQLGroup.merge(
   PipelineGraphQLGroup,
   ReleasesGraphQLGroup,
   AttachmentsGraphQLGroup,
+  IssuesGraphQLGroup,
 ).middleware(LinearAuthorization);
 
 /** Linear's GraphQL API, with one method per operation. */

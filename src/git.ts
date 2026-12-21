@@ -29,11 +29,14 @@ export class Git extends Context.Service<
     tagsMergedInto(sha: string): Effect.Effect<readonly string[], GitError>;
     /** The tags on exactly this commit. */
     tagsPointingAt(sha: string): Effect.Effect<readonly string[], GitError>;
+    /** Whether the repository has the commit, which a force-push can take away. */
+    hasCommit(sha: string): Effect.Effect<boolean, GitError>;
     /**
-     * The commits after the tag `fromTag` up to `to`, newest first, as they
-     * come out of `git log`. All of `to`'s history if there's no `fromTag`.
+     * The commits in `to`'s history that aren't in `from`'s, newest first, as
+     * they come out of `git log`. All of `to`'s history if there's no `from`.
+     * Both are revisions, such as a SHA or `refs/tags/v1.2.0`.
      */
-    commits(fromTag: Option.Option<string>, to: string): Stream.Stream<Commit, GitError>;
+    commits(from: Option.Option<string>, to: string): Stream.Stream<Commit, GitError>;
   }
 >()("narazu/Git") {
   /** Runs `git` in the workspace. */
@@ -97,15 +100,21 @@ export class Git extends Context.Service<
         tags: lines(["tag", "--list"]),
         tagsMergedInto: (sha) => lines(["tag", "--list", "--merged", sha]),
         tagsPointingAt: (sha) => lines(["tag", "--list", "--points-at", sha]),
-        commits: (fromTag, to) =>
+        hasCommit: (sha) =>
+          // Prints the commit if the repository has it, and nothing if it doesn't, without failing.
+          Effect.map(
+            text(["rev-list", "--no-walk", "--ignore-missing", "--end-of-options", sha]),
+            (found) => String.isNonEmpty(String.trim(found)),
+          ),
+        commits: (from, to) =>
           // -z ends each commit with a NUL, which no commit message contains.
           output([
             "log",
             "-z",
             "--format=%H%n%B",
-            Option.match(fromTag, {
+            Option.match(from, {
               onNone: () => to,
-              onSome: (tag) => `refs/tags/${tag}..${to}`,
+              onSome: (revision) => `${revision}..${to}`,
             }),
             "--",
           ]).pipe(splitOn("\0"), Stream.map(parseLogRecord)),

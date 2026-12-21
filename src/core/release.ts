@@ -46,6 +46,8 @@ export interface UnpromotedRelease {
   readonly deployments: Array.NonEmptyReadonlyArray<Deployment>;
   /** Oldest first, cleared ones included. */
   readonly roadblocks: ReadonlyArray<Roadblock>;
+  /** The issues it ships, as the issue tracker found them, in the order they were found. */
+  readonly issues: ReadonlyArray<string>;
 }
 
 /** An origin's tip: its unpromoted release, with the ledger's ID for it. */

@@ -1,9 +1,10 @@
-import { Array, Config, Effect, Option, SemVer, Stream, String } from "effect";
+import { Config, Effect, Match, Option, SemVer, String } from "effect";
 import { actionConfiguration, type Configuration } from "../configuration.ts";
-import { addCommit, type Bump, finishBump, startBump } from "../core/bump.ts";
-import { applyBump, baseVersion, highestBy, promotedVersion, tagFor } from "../core/version.ts";
+import type { Bump } from "../core/bump.ts";
+import { tagFor } from "../core/version.ts";
 import { Git } from "../git.ts";
 import { branchOf, matchOrigin, originByName } from "../origin.ts";
+import { type Projected, projectVersion } from "../projection.ts";
 import { input, Runner, workflowRun } from "../runner.ts";
 
 export interface VersionResult {
@@ -27,7 +28,6 @@ const originName = Config.option(input("origin"));
  * commit. It writes nothing.
  */
 export const version = Effect.gen(function* () {
-  const runner = yield* Runner;
   const git = yield* Git;
   const run = yield* workflowRun;
 
@@ -35,47 +35,30 @@ export const version = Effect.gen(function* () {
   const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
   yield* git.requireFullHistory;
 
-  const head = yield* git.head;
-  const promotedTags = (tags: readonly string[]) =>
-    Array.getSomes(
-      Array.map(tags, (tag) =>
-        Option.map(promotedVersion(tag, settings.tagPrefix), (version) => ({ tag, version })),
-      ),
-    );
+  const projection = yield* projectVersion(settings, yield* git.head);
+  return yield* Match.valueTags(projection, {
+    Promoted: (promoted) =>
+      report({
+        version: SemVer.format(promoted.version),
+        tag: promoted.tag,
+        bump: "none",
+        baseVersion: Option.none(),
+        origin,
+        promoted: true,
+      }),
+    Projected: (projected) => reportProjected(settings.tagPrefix, origin, projected),
+  });
+}).pipe(Effect.withSpan("version"));
 
-  const onHead = highestBy(promotedTags(yield* git.tagsPointingAt(head)), (tag) => tag.version);
-  if (Option.isSome(onHead)) {
-    return yield* report({
-      version: SemVer.format(onHead.value.version),
-      tag: onHead.value.tag,
-      bump: "none",
-      baseVersion: Option.none(),
-      origin,
-      promoted: true,
-    });
-  }
-
-  const allPromoted = promotedTags(yield* git.tags);
-  const ancestors = promotedTags(yield* git.tagsMergedInto(head));
-  const nearestTag = Option.map(
-    highestBy(ancestors, (tag) => tag.version),
-    (nearest) => nearest.tag,
-  );
-
-  const progress = yield* Stream.runFold(
-    git.commits(nearestTag, head),
-    () => startBump(settings.bumpRules),
-    addCommit,
-  );
-  const { bump, contributions } = finishBump(progress);
-  const base = baseVersion(
-    Array.map(allPromoted, (tag) => tag.version),
-    settings.initialVersion,
-  );
-  const projected = applyBump(base, bump);
-
+/** Reports the projected version, with the commits that make its bump. */
+const reportProjected = Effect.fnUntraced(function* (
+  tagPrefix: string,
+  origin: Option.Option<string>,
+  { versions, bump, contributions, since }: Projected,
+) {
+  const runner = yield* Runner;
   yield* runner.info(
-    `${contributions.length} commit(s) since ${Option.getOrElse(nearestTag, () => "the start of history")}:`,
+    `${contributions.length} commit(s) since ${Option.getOrElse(since, () => "the start of history")}:`,
   );
   for (const contribution of contributions) {
     yield* runner.info(
@@ -84,14 +67,14 @@ export const version = Effect.gen(function* () {
   }
 
   return yield* report({
-    version: SemVer.format(projected),
-    tag: tagFor(projected, settings.tagPrefix),
+    version: SemVer.format(versions.projected),
+    tag: tagFor(versions.projected, tagPrefix),
     bump,
-    baseVersion: Option.some(SemVer.format(base)),
+    baseVersion: Option.some(SemVer.format(versions.base)),
     origin,
     promoted: false,
   });
-}).pipe(Effect.withSpan("version"));
+});
 
 /** The origin, from the `origin` input or the branch. The version doesn't depend on it. */
 const resolveOrigin = Effect.fnUntraced(function* (

@@ -94,6 +94,7 @@ const State = Schema.Struct({
   }),
   deployments: Deployments,
   roadblocks: Roadblocks,
+  issues: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 
 /** A promoted release's snapshot, as the `Narazu snapshot` document's YAML. */

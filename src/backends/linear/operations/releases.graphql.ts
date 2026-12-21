@@ -44,6 +44,20 @@ export const EntityExternalLinkConnection = Schema.Struct({
 })
 export interface EntityExternalLinkConnection extends Schema.Struct.Type<typeof EntityExternalLinkConnection.fields> {}
 
+/** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
+export const Issue = Schema.Struct({
+  /** The issue’s current human-readable identifier, such as ENG-123. It changes when the issue moves to another team; use id when you need a stable identifier. */
+  identifier: Schema.String
+})
+export interface Issue extends Schema.Struct.Type<typeof Issue.fields> {}
+
+/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
+export const IssueConnection = Schema.Struct({
+  /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+  nodes: Schema.Array(Issue)
+})
+export interface IssueConnection extends Schema.Struct.Type<typeof IssueConnection.fields> {}
+
 /**
  * `fragment LedgerRelease on Release`
  *
@@ -65,7 +79,9 @@ export const LedgerRelease = Schema.Struct({
   /** Documents associated with the release. */
   documents: DocumentConnection,
   /** Links associated with the release. */
-  links: EntityExternalLinkConnection
+  links: EntityExternalLinkConnection,
+  /** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+  issues: IssueConnection
 })
 export interface LedgerRelease extends Schema.Struct.Type<typeof LedgerRelease.fields> {}
 
@@ -94,7 +110,7 @@ export const Release = GraphQL.query("Release", {
       { name: "release", body: ["(id:$", "id", "){pipeline{id}...LedgerRelease}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
     ]
   },
   variables: {
@@ -127,7 +143,7 @@ export const OpenReleases = GraphQL.query("OpenReleases", {
       { name: "releases", body: ["(filter:{pipeline:{id:{eq:$", "pipeline", "}}stage:{type:{eq:started}}}first:50){nodes{...LedgerRelease}}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
     ]
   },
   variables: {
@@ -154,7 +170,7 @@ export const PromotedRelease = GraphQL.query("PromotedRelease", {
       { name: "releases", body: ["(filter:{pipeline:{id:{eq:$", "pipeline", "}}stage:{type:{eq:completed}}version:{eq:$", "version", "}}first:2){nodes{...LedgerRelease}}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
     ]
   },
   variables: {

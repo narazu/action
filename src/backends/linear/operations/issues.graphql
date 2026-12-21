@@ -1,0 +1,32 @@
+# The issue with the team key and number, if there is one. An identifier in
+# a commit message that isn't an issue, such as UTF-8, finds none.
+query IssueByNumber($team: String!, $number: Float!) {
+  issues(
+    filter: { team: { key: { eq: $team } }, number: { eq: $number } }
+    first: 1
+    includeArchived: true
+  ) {
+    nodes {
+      identifier
+    }
+  }
+}
+
+# The issues a pull request is linked to: Linear's GitHub integration links
+# each one with an attachment, whose URL is the pull request's.
+query AttachmentsForUrl($url: String!) {
+  attachmentsForURL(url: $url, first: 250) {
+    nodes {
+      issue {
+        identifier
+      }
+    }
+  }
+}
+
+# Adds an issue to a release. Takes the issue's identifier, such as NAR-12.
+mutation IssueToReleaseCreate($input: IssueToReleaseCreateInput!) {
+  issueToReleaseCreate(input: $input) {
+    success
+  }
+}

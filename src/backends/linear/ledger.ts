@@ -5,8 +5,9 @@
  * or that it's roadblocked; promoting it moves it to a completed stage.
  *
  * The release's own fields hold what Linear shows: its name and version (the
- * projected version, then the final one), its commit, and links to the
- * workflow runs that deployed it. The rest is in its documents.
+ * projected version, then the final one), its commit, links to the workflow
+ * runs that deployed it, and the issues it ships. The rest is in its
+ * documents.
  */
 import { Array, DateTime, Effect, Layer, Option, Record, SemVer, String } from "effect";
 import type { LinearConfiguration } from "../../configuration.ts";
@@ -139,6 +140,23 @@ export const linearLedger = (configuration: LinearConfiguration) =>
               ),
         );
 
+      /** Adds the issues the release ships to the Linear release, other than the ones it lists. */
+      const addIssues = (
+        releaseId: string,
+        existing: ReadonlyArray<string>,
+        release: UnpromotedRelease,
+      ) =>
+        Effect.forEach(
+          Array.filter(release.issues, (issue) => !Array.contains(existing, issue)),
+          (issue) =>
+            linear.IssueToReleaseCreate({ input: { releaseId, issueId: issue } }).pipe(
+              calling(`adding the issue ${issue} to the release`),
+              Effect.flatMap(({ issueToReleaseCreate }) =>
+                succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success),
+              ),
+            ),
+        );
+
       /** The release with that ID, if it's in the origin's pipeline. */
       const releaseIn = (pipeline: Pipeline, id: string) =>
         Effect.gen(function* () {
@@ -222,6 +240,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
               .pipe(calling(`writing the ${STATE_TITLE} document`));
             yield* succeeded(`to write the ${STATE_TITLE} document`)(documentCreate.success);
             yield* addRunLinks(id, Array.empty(), release);
+            yield* addIssues(id, Array.empty(), release);
             return { id, release };
           }),
 
@@ -255,6 +274,11 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             yield* addRunLinks(
               id,
               Array.map(current.links.nodes, (link) => link.url),
+              release,
+            );
+            yield* addIssues(
+              id,
+              Array.map(current.issues.nodes, (issue) => issue.identifier),
               release,
             );
           }),

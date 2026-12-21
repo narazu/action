@@ -1,0 +1,44 @@
+name: Narazu Deploy
+description: Records that your workflow deployed the checked-out commit to an environment, and resolves the roadblocks the deployment fixes. Deploys nothing itself. Rebase merges name no pull request, so their issues are found only from their commit messages.
+author: Narazu contributors
+
+inputs:
+  environment:
+    description: The environment your workflow deployed to, as declared under `environments` in the configuration file.
+    required: true
+  origin:
+    description: The origin to deploy. Found from the branch when not set.
+    required: false
+  config:
+    description: The path of Narazu's configuration file, from the repository's root.
+    required: false
+    default: .github/narazu.yaml
+  linear-api-key:
+    description: A Linear API key that can read issues, and read and write releases. Needed when Linear is a backend. Set it from a repository secret, such as `${{ secrets.LINEAR_API_KEY }}`.
+    required: false
+
+outputs:
+  version:
+    description: The projected version, such as 1.3.0. The promoted version if the commit is already promoted.
+  tag:
+    description: The version's Git tag, with the tag prefix, such as v1.3.0.
+  bump:
+    description: The bump the release's commits make (major, minor or patch), or none if the commit is already promoted.
+  base-version:
+    description: The version the bump applies to. Empty if the commit is already promoted.
+  origin:
+    description: The origin the deployment was recorded for.
+  promoted:
+    description: true if the commit already has a promoted version's tag, so nothing was recorded, false otherwise.
+  release:
+    description: The ledger's ID for the release. Empty if nothing was recorded.
+  opened:
+    description: true if the deployment opened the release, false otherwise.
+  roadblocked:
+    description: true if the release is still roadblocked after the deployment, false otherwise.
+  resolved:
+    description: How many roadblocks the deployment resolved.
+
+runs:
+  using: node24
+  main: ../dist/deploy.mjs

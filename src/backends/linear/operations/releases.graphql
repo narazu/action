@@ -1,4 +1,4 @@
-# What Narazu reads of a release: its stage, its documents and its links.
+# What Narazu reads of a release: its stage, its documents, its links and its issues.
 fragment LedgerRelease on Release {
   id
   url
@@ -19,6 +19,11 @@ fragment LedgerRelease on Release {
   links(first: 250) {
     nodes {
       url
+    }
+  }
+  issues(first: 250) {
+    nodes {
+      identifier
     }
   }
 }

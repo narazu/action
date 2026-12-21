@@ -80,6 +80,7 @@ const foreignRelease = (id: string, documents: FakeRelease["documents"] = []): F
   stageId: "web-in-progress",
   documents,
   links: [],
+  issues: [],
 });
 
 describe("The Linear ledger, when it starts", () => {
@@ -214,6 +215,20 @@ describe("The Linear ledger's releases", () => {
         expect((yield* onlyRelease(state)).links).toEqual(links);
         yield* ledger.update(tip);
         expect((yield* onlyRelease(state)).links).toEqual(links);
+      }),
+    ),
+  );
+
+  it.effect("adds each issue the release ships to the Linear release once", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(fullRelease("main"));
+        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-12", "NAR-15"]);
+        yield* ledger.update({
+          ...tip,
+          release: { ...tip.release, issues: ["NAR-12", "NAR-15", "NAR-13"] },
+        });
+        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-12", "NAR-15", "NAR-13"]);
       }),
     ),
   );
@@ -504,7 +519,7 @@ describe("The Linear ledger's errors", () => {
         failing("Pipeline", responseError("Authentication required", "AUTHENTICATION_ERROR")),
       );
       expect(error.message).toBe(
-        "Linear failed while reading the release pipeline `web` of the origin `main`: Authentication required. Check the `linear-api-key` input: it must be a Linear API key that can read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as `linear-api-key: ${{ secrets.LINEAR_API_KEY }}`.",
+        "Linear failed while reading the release pipeline `web` of the origin `main`: Authentication required. Check the `linear-api-key` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as `linear-api-key: ${{ secrets.LINEAR_API_KEY }}`.",
       );
     }),
   );
@@ -528,7 +543,7 @@ describe("The Linear ledger's errors", () => {
           ),
         );
         expect(error.message).toBe(
-          "Linear failed while reading the release pipeline `web` of the origin `main`: Too many requests; Authentication required. Check the `linear-api-key` input: it must be a Linear API key that can read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as `linear-api-key: ${{ secrets.LINEAR_API_KEY }}`.",
+          "Linear failed while reading the release pipeline `web` of the origin `main`: Too many requests; Authentication required. Check the `linear-api-key` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as `linear-api-key: ${{ secrets.LINEAR_API_KEY }}`.",
         );
       }),
   );
@@ -579,6 +594,12 @@ describe("The Linear ledger's errors", () => {
       () => "linking a workflow run to the release",
     ],
     [
+      "IssueToReleaseCreate",
+      "opening",
+      (ledger) => ledger.open({ ...release("hotfix"), issues: ["NAR-12"] }),
+      () => "adding the issue NAR-12 to the release",
+    ],
+    [
       "Release",
       "updating",
       (ledger, tip) => ledger.update(tip),
@@ -619,6 +640,17 @@ describe("The Linear ledger's errors", () => {
       const { error, tip } = yield* failingAfterOpening(operation, act);
       expect(error.message).toBe(`Linear failed while ${doing(tip)}: Something broke`);
     }),
+  );
+
+  it.effect("says when Linear refuses to add an issue to the release", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        yield* Ref.update(state, (current) => ({ ...current, refusing: ["IssueToReleaseCreate"] }));
+        expect(
+          (yield* refusal(ledger.open({ ...release("main"), issues: ["NAR-12"] }))).message,
+        ).toBe("Linear refused to add the issue NAR-12 to the release, without saying why.");
+      }),
+    ),
   );
 
   it.effect("says when Linear refuses to write the snapshot", () =>

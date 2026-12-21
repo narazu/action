@@ -41,6 +41,22 @@ export const workflowRun = Config.all({
   pullRequestHead: Config.String("GITHUB_HEAD_REF").pipe(Config.withDefault("")),
 });
 
+/**
+ * Where the workflow run is, as links: the repository, and the run itself.
+ * GitHub Enterprise Server runs have their own server's URL.
+ */
+export const runLinks = Config.all({
+  server: Config.String("GITHUB_SERVER_URL"),
+  /** `owner/name`. */
+  repository: Config.String("GITHUB_REPOSITORY"),
+  runId: Config.String("GITHUB_RUN_ID"),
+}).pipe(
+  Config.map(({ server, repository, runId }) => ({
+    repository: `${server}/${repository}`,
+    run: `${server}/${repository}/actions/runs/${runId}`,
+  })),
+);
+
 export class RunnerError extends Schema.TaggedError<RunnerError>()("RunnerError", {
   message: Schema.String,
 }) {}
