@@ -22,6 +22,8 @@
 
 > [!NOTE]
 > Narazu is in early development. `narazu/action/version` and `narazu/action/deploy` work, and Linear can be its ledger and its issue tracker. The other actions aren't written yet.
+>
+> The deploy action finds a pull request from the message GitHub writes for a squash merge or a merge commit. A rebase merge names no pull request, so for its commits, only the issue IDs in their messages are found.
 
 Using Narazu (the actions, their inputs and outputs, setting up Linear) will be documented in the
 **[documentation repository](https://github.com/narazu/documentation)**. This repository's READMEs are about the code.

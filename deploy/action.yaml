@@ -1,5 +1,5 @@
 name: Narazu Deploy
-description: Records that your workflow deployed the checked-out commit to an environment, and resolves the roadblocks the deployment fixes. Deploys nothing itself.
+description: Records that your workflow deployed the checked-out commit to an environment, and resolves the roadblocks the deployment fixes. Deploys nothing itself. Rebase merges name no pull request, so their issues are found only from their commit messages.
 author: Narazu contributors
 
 inputs:
