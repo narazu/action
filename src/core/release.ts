@@ -22,9 +22,15 @@ export type Clearing =
       readonly _tag: "Dismissed";
       readonly at: DateTime.Utc;
       readonly note: Option.Option<string>;
+      /** The URL of the workflow run that dismissed it. None if it was dismissed in the ledger. */
+      readonly run: Option.Option<string>;
     };
 
-/** A problem raised against an unpromoted release. */
+/**
+ * A problem raised against an unpromoted release. Its number is its place
+ * among the release's roadblocks, starting at 1: they're never removed, so it
+ * doesn't change.
+ */
 export interface Roadblock {
   /** None for a roadblock raised in the ledger without one. */
   readonly reason: Option.Option<string>;
@@ -32,6 +38,8 @@ export interface Roadblock {
   readonly issues: ReadonlyArray<string>;
   /** When it was raised. */
   readonly raised: DateTime.Utc;
+  /** The URL of the workflow run that raised it. None if it was raised in the ledger. */
+  readonly run: Option.Option<string>;
   readonly cleared: Option.Option<Clearing>;
 }
 
@@ -140,6 +148,7 @@ export function withLedgerStage(
       reason: Option.none(),
       issues: [],
       raised: now,
+      run: Option.none(),
       cleared: Option.none(),
     };
     return { ...release, roadblocks: Array.append(release.roadblocks, roadblock) };
@@ -149,6 +158,7 @@ export function withLedgerStage(
       _tag: "Dismissed",
       at: now,
       note: Option.some(MOVED_OUT_OF_ROADBLOCKED),
+      run: Option.none(),
     };
     return {
       ...release,

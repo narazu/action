@@ -39,6 +39,7 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
     ),
     issues: ["NAR-12", "NAR-13"],
     raised: at("2026-12-16T16:05:00Z"),
+    run: Option.some("https://github.com/narazu/example/actions/runs/11"),
     cleared: Option.some({
       _tag: "Resolved",
       at: at("2026-12-16T17:00:00Z"),
@@ -49,26 +50,31 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
     reason: Option.some("Waiting for legal:\nthe new terms aren't signed off."),
     issues: [],
     raised: at("2026-12-16T16:10:00Z"),
+    run: Option.some("https://github.com/narazu/example/actions/runs/12"),
     cleared: Option.some({
       _tag: "Dismissed",
       at: at("2026-12-16T16:30:00Z"),
       note: Option.some("Signed off on the phone."),
+      run: Option.some("https://github.com/narazu/example/actions/runs/13"),
     }),
   },
   {
     reason: Option.none(),
     issues: [],
     raised: at("2026-12-16T16:20:00Z"),
+    run: Option.none(),
     cleared: Option.some({
       _tag: "Dismissed",
       at: at("2026-12-16T16:25:00Z"),
       note: Option.none(),
+      run: Option.none(),
     }),
   },
   {
     reason: Option.some("Checkout is slow."),
     issues: ["NAR-14"],
     raised: at("2026-12-16T17:10:00Z"),
+    run: Option.none(),
     cleared: Option.none(),
   },
 ];

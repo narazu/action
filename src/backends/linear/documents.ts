@@ -25,6 +25,7 @@ const RoadblockFields = Schema.Struct({
   reason: Schema.OptionFromOptionalKey(Schema.String),
   issues: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   raised: Schema.DateTimeUtcFromString,
+  run: Schema.OptionFromOptionalKey(Schema.String),
   resolved: Schema.optionalKey(
     Schema.Struct({ at: Schema.DateTimeUtcFromString, commit: Schema.String }),
   ),
@@ -32,6 +33,7 @@ const RoadblockFields = Schema.Struct({
     Schema.Struct({
       at: Schema.DateTimeUtcFromString,
       note: Schema.OptionFromOptionalKey(Schema.String),
+      run: Schema.OptionFromOptionalKey(Schema.String),
     }),
   ),
 }).check(
@@ -44,7 +46,11 @@ const RoadblockFields = Schema.Struct({
 
 const ClearingType = Schema.Union([
   Schema.TaggedStruct("Resolved", { at: Schema.DateTimeUtc, commit: Schema.String }),
-  Schema.TaggedStruct("Dismissed", { at: Schema.DateTimeUtc, note: Schema.Option(Schema.String) }),
+  Schema.TaggedStruct("Dismissed", {
+    at: Schema.DateTimeUtc,
+    note: Schema.Option(Schema.String),
+    run: Schema.Option(Schema.String),
+  }),
 ]);
 
 // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
@@ -52,6 +58,7 @@ const RoadblockType = Schema.Struct({
   reason: Schema.Option(Schema.String),
   issues: Schema.Array(Schema.String),
   raised: Schema.DateTimeUtc,
+  run: Schema.Option(Schema.String),
   cleared: Schema.Option(ClearingType),
 });
 
@@ -75,7 +82,10 @@ const Roadblock = RoadblockFields.pipe(
           onSome: (clearing) =>
             clearing._tag === "Resolved"
               ? { ...roadblock, resolved: { at: clearing.at, commit: clearing.commit } }
-              : { ...roadblock, dismissed: { at: clearing.at, note: clearing.note } },
+              : {
+                  ...roadblock,
+                  dismissed: { at: clearing.at, note: clearing.note, run: clearing.run },
+                },
         }),
     }),
   ),

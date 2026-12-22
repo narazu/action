@@ -1,127 +1,31 @@
 // Integration tests: `narazu/action/deploy` against real Git repositories, with fake backends.
-import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import {
-  Array,
-  ConfigProvider,
-  DateTime,
-  Effect,
-  Layer,
-  Option,
-  Record,
-  Ref,
-  String,
-} from "effect";
+import { Array, DateTime, Effect, Option, Ref, String } from "effect";
 import { TestClock } from "effect/testing";
 import { deploy as deployAction } from "../src/actions/deploy.ts";
-import { Backends } from "../src/backends.ts";
 import type { Roadblock, Tip } from "../src/core/release.ts";
-import { Git } from "../src/git.ts";
-import { IssueTracker } from "../src/issue-tracker.ts";
-import { Ledger } from "../src/ledger.ts";
-import { Runner, RunnerRecord } from "../src/runner.ts";
-import { makeFakeIssueTracker } from "./helpers/issue-tracker.ts";
-import { makeFakeLedger } from "./helpers/ledger.ts";
+import {
+  CONFIGURATION,
+  makeWorld,
+  RUN,
+  runAction,
+  theTip,
+  tipOf,
+  type World,
+} from "./helpers/action-world.ts";
 import { at, sha, version } from "./helpers/ledger-contract.ts";
-import { makeTestRepository } from "./helpers/repository.ts";
 
-const CONFIGURATION = `
-origins:
-  main:
-    branch: main
-  hotfix:
-    branch: "hotfix/*"
-environments: [dev, staging]
-ledger: linear
-issues: linear
-backends:
-  linear:
-    pipelines:
-      main: web
-      hotfix: web-hotfixes
-    environments:
-      dev:
-        stage: Dev
-      staging:
-        stage: Staging
-`;
-
-const RUN = "https://github.com/narazu/example/actions/runs/7";
 const pullRequest = (number: number) => `https://github.com/narazu/example/pull/${number}`;
 
-/** A repository with the configuration file, and the fake backends the action records to. */
-const makeWorld = (
-  issueTracker: Parameters<typeof makeFakeIssueTracker>[0] = { issues: [], pullRequests: {} },
-) =>
-  Effect.gen(function* () {
-    const repository = yield* makeTestRepository;
-    yield* repository.write(".github/narazu.yaml", CONFIGURATION);
-    return {
-      repository,
-      ledger: yield* makeFakeLedger,
-      issueTracker: yield* makeFakeIssueTracker(issueTracker),
-    };
+/** Runs the deploy action, deploying to `staging` unless the inputs say otherwise. */
+const deploy = (world: World, options: Parameters<typeof runAction>[2] = {}) =>
+  runAction(deployAction, world, {
+    ...options,
+    inputs: { environment: "staging", ...options?.inputs },
   });
-type World = Effect.Success<ReturnType<typeof makeWorld>>;
-
-/**
- * Runs the action in the world's repository, with the environment the runner
- * would set (`INPUT_<NAME>` for each input), and returns its result and what
- * it reported. It deploys to `staging` unless the inputs say otherwise.
- */
-const deploy = (
-  world: World,
-  options: {
-    inputs?: Record<string, string>;
-    environment?: Record<string, string>;
-  } = {},
-) => {
-  const environment = {
-    GITHUB_WORKSPACE: world.repository.directory,
-    GITHUB_REF: "refs/heads/main",
-    GITHUB_SERVER_URL: "https://github.com",
-    GITHUB_REPOSITORY: "narazu/example",
-    GITHUB_RUN_ID: "7",
-    ...options.environment,
-    ...Record.mapKeys(
-      { environment: "staging", ...options.inputs },
-      (name) => `INPUT_${String.toUpperCase(name)}`,
-    ),
-  };
-  const backends = Layer.succeed(
-    Backends,
-    Backends.of({
-      layerFor: () =>
-        Layer.mergeAll(
-          Layer.succeed(Ledger, world.ledger.ledger),
-          Layer.succeed(IssueTracker, world.issueTracker.issueTracker),
-        ),
-    }),
-  );
-  return Effect.gen(function* () {
-    const result = yield* deployAction;
-    const reported = yield* Ref.get(yield* RunnerRecord);
-    return { result, reported };
-  }).pipe(
-    Effect.provide(
-      Layer.mergeAll(Git.layer, Runner.layerTest, backends).pipe(
-        Layer.provideMerge(NodeServices.layer),
-        Layer.provideMerge(ConfigProvider.layer(ConfigProvider.fromEnv({ env: environment }))),
-      ),
-    ),
-  );
-};
 
 /** The error the action fails with. */
 const failure = (...parameters: Parameters<typeof deploy>) => Effect.flip(deploy(...parameters));
-
-/** The origin's tip in the fake ledger. */
-const tipOf = (world: World, origin = "main") =>
-  Effect.map(Ref.get(world.ledger.state), (current) => Record.get(current.tips, origin));
-
-/** The tip, which the test expects to be there. */
-const theTip = (world: World, origin = "main") =>
-  Effect.map(tipOf(world, origin), (tip) => Option.getOrThrow(tip));
 
 /** Puts roadblocks on the origin's tip, as `narazu/action/roadblock` would. */
 const raise = (world: World, roadblocks: ReadonlyArray<Roadblock>) =>
@@ -134,6 +38,7 @@ const roadblock = (reason: string, issues: ReadonlyArray<string> = []): Roadbloc
   reason: Option.some(reason),
   issues,
   raised: at("2026-12-16T16:05:00Z"),
+  run: Option.none(),
   cleared: Option.none(),
 });
 
@@ -511,7 +416,7 @@ describe("narazu/action/deploy", () => {
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/heads/nar-6" } });
         expect(error.message).toBe(
-          "The branch `nar-6` matches no origin, so it can't be deployed. Add an origin for it to the configuration, or set the `origin` input.",
+          "The branch `nar-6` matches no origin. Add an origin for it to the configuration, or set the `origin` input.",
         );
       }),
     );
@@ -522,7 +427,7 @@ describe("narazu/action/deploy", () => {
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/tags/v1.0.0" } });
         expect(error.message).toBe(
-          "This run isn't on a branch, so it has no origin. Set the `origin` input to the origin to deploy.",
+          "This run isn't on a branch, so it has no origin. Set the `origin` input.",
         );
       }),
     );

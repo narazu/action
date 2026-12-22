@@ -14,6 +14,7 @@ const open = (reason: string): Roadblock => ({
   reason: Option.some(reason),
   issues: [],
   raised: at("2026-12-16T16:05:00Z"),
+  run: Option.none(),
   cleared: Option.none(),
 });
 const resolved = (reason: string): Roadblock => ({
@@ -26,7 +27,12 @@ const resolved = (reason: string): Roadblock => ({
 });
 const dismissed = (reason: string): Roadblock => ({
   ...open(reason),
-  cleared: Option.some({ _tag: "Dismissed", at: at("2026-12-16T17:00:00Z"), note: Option.none() }),
+  cleared: Option.some({
+    _tag: "Dismissed",
+    at: at("2026-12-16T17:00:00Z"),
+    note: Option.none(),
+    run: Option.none(),
+  }),
 });
 
 /** Deployed to dev, then staging. */
@@ -77,7 +83,13 @@ describe("withLedgerStage", () => {
       ...before,
       roadblocks: [
         resolved("a"),
-        { reason: Option.none(), issues: [], raised: now, cleared: Option.none() },
+        {
+          reason: Option.none(),
+          issues: [],
+          raised: now,
+          run: Option.none(),
+          cleared: Option.none(),
+        },
       ],
     });
   });
@@ -88,6 +100,7 @@ describe("withLedgerStage", () => {
       _tag: "Dismissed" as const,
       at: now,
       note: Option.some(MOVED_OUT_OF_ROADBLOCKED),
+      run: Option.none(),
     });
     expect(withLedgerStage(before, false, now)).toEqual({
       ...before,
