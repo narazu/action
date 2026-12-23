@@ -124,7 +124,9 @@ describe("readSnapshot", () => {
       `  - sha: ${sha("a")}\n    message`,
       "  - message",
     );
-    expect(failure(readSnapshot(document))).toBe("`commits.0.sha` Missing key");
+    expect(failure(readSnapshot(document))).toMatchInlineSnapshot(
+      `"\`commits.0.sha\` Missing key"`,
+    );
   });
 
   it("takes missing issues as none", () => {

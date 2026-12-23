@@ -151,8 +151,8 @@ describe("narazu/action/promote", () => {
       }));
 
       const error = yield* failure(world);
-      expect(error.message).toBe(
-        "Another release took 1.3.0 first: the repository has the tag v1.3.0 already, on another commit. Nothing was changed. Run `narazu/action/promote` again to promote the release as the next version.",
+      expect(error.message).toMatchInlineSnapshot(
+        `"Another release took 1.3.0 first: the repository has the tag v1.3.0 already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version."`,
       );
       expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
       expect(Option.isSome(yield* tipOf(world))).toBe(true);
@@ -169,7 +169,7 @@ describe("narazu/action/promote", () => {
     Effect.gen(function* () {
       const { world, fix, feat } = yield* deployedWorld;
       const error = yield* failure(failingToMarkPromoted(world));
-      expect(error.message).toBe("Linear is down.");
+      expect(error.message).toMatchInlineSnapshot(`"Linear is down."`);
       expect(yield* tagged(world.repository, "v1.3.0")).toBe(feat);
 
       const { reported } = yield* promote(world);
@@ -251,8 +251,8 @@ describe("narazu/action/promote", () => {
 
         const error = yield* failure(world);
 
-        expect(error.message).toBe(
-          "The release release-1 is roadblocked, by roadblock 2 (Legal.) and roadblock 3 (The cart is empty.), so it can't be promoted. Fix or dismiss them first.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"The release release-1 is roadblocked, by roadblock 2 (Legal.) and roadblock 3 (The cart is empty.), so it can't be promoted. Fix or dismiss them first."`,
         );
         expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
         expect((yield* Ref.get(world.tags.state)).created).toEqual([]);
@@ -264,8 +264,8 @@ describe("narazu/action/promote", () => {
       Effect.gen(function* () {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toBe(
-          "The origin `main` has no unpromoted release, so there's nothing to promote.",
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The origin \`main\` has no unpromoted release, so there's nothing to promote."`,
         );
       }),
     );
@@ -289,8 +289,8 @@ describe("narazu/action/promote", () => {
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toBe(
-          "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
         );
       }),
     );
@@ -300,8 +300,8 @@ describe("narazu/action/promote", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/tags/v1.0.0" } });
-        expect(error.message).toBe(
-          "This run isn't on a branch, so it has no origin. Set the `origin` input.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"This run isn't on a branch, so it has no origin. Set the \`origin\` input."`,
         );
       }),
     );

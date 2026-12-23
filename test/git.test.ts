@@ -64,7 +64,9 @@ describe("Git.requireFullHistory", () => {
       const clone = yield* repository.shallowClone;
       const error = yield* Effect.flip(requireFullHistory(clone));
       expect(error._tag).toBe("ShallowCloneError");
-      expect(error.message).toMatch(/fetch-depth: 0/);
+      expect(error.message).toMatchInlineSnapshot(
+        `"The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with \`fetch-depth: 0\` (in \`actions/checkout\`)."`,
+      );
     }),
   );
 });

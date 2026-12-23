@@ -97,8 +97,8 @@ describe("The Linear issue tracker", () => {
         ),
       );
       expect(error._tag).toBe("IssueTrackerError");
-      expect(error.message).toBe(
-        "Linear failed while looking for the issue NAR-12: Something broke",
+      expect(error.message).toMatchInlineSnapshot(
+        `"Linear failed while looking for the issue NAR-12: Something broke"`,
       );
     }),
   );
@@ -114,8 +114,8 @@ describe("The Linear issue tracker", () => {
           ),
         ),
       );
-      expect(error.message).toMatch(
-        /^Linear failed while looking for the issues linked to https:\/\/github\.com\/narazu\/example\/pull\/5: /,
+      expect(error.message).toMatchInlineSnapshot(
+        `"Linear failed while looking for the issues linked to https://github.com/narazu/example/pull/5: The connection was reset"`,
       );
     }),
   );

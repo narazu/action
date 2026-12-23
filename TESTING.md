@@ -26,6 +26,8 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
   - Effect's own clock and random numbers, so tests control time and identity.
 
+**Messages** that users read (errors, logs and notices) are checked with inline snapshots, `toMatchInlineSnapshot()`, so the whole text is in the test. To change one, change the code and run `pnpm test -u`, which rewrites the snapshots: the diff then shows the new wording, for review. A message with parts that change from run to run, such as a commit's SHA or a temporary path, keeps `toBe` or `toMatch`, and so does one checked in an `it.each` table, since Vitest refuses an inline snapshot that's checked more than once from the same line.
+
 A rule from the glossary belongs in the core, where a unit test can reach it. The core's tests are plain Vitest. Tests of anything that runs as an Effect use [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), including its property tests, which generate inputs from schemas.
 
 ### Mutation tests
