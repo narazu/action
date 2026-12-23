@@ -53,6 +53,7 @@ Fast and deterministic, with nothing external.
   - A revert of a commit in the same release cancels its bump. A revert of a promoted commit is a patch.
 - **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
 - **Stages:** a deployment resolves the roadblocks it fixes: those with no linked issues, and those with an issue it ships. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
+- **Roadblocks:** a roadblock's number is its place among the release's roadblocks, from 1. Dismissing refuses a number the release doesn't have, and a roadblock already cleared. The `issues` input is split on commas and whitespace, uppercased and deduplicated.
 - **Configuration:** parsing and validating `.github/narazu.yaml`. One ledger at most, which names a backend that's set up under `backends`.
 
 ## Integration tests
@@ -62,7 +63,7 @@ The core, the actions and Git together, with fake backends.
 - **The fake backends** are in memory, and can be inspected: what's in the ledger, what the issue tracker was asked, what each publisher received.
 - **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
 - **Faults on demand for `narazu/action/promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `narazu/action/promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
-- **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables.
+- **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables. `test/helpers/action-world.ts` sets that up: a repository with the configuration file, the fake backends, and `runAction`.
 - **Long histories:** `git log` is read as a stream, and a test with thousands of commits checks the result.
 
 ## Contract tests

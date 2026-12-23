@@ -8,12 +8,14 @@ const roadblock = (reason: string, issues: ReadonlyArray<string> = []): Roadbloc
   reason: Option.some(reason),
   issues,
   raised: at("2026-12-16T16:05:00Z"),
+  run: Option.none(),
   cleared: Option.none(),
 });
 const dismissed: Clearing = {
   _tag: "Dismissed",
   at: at("2026-12-16T16:30:00Z"),
   note: Option.none(),
+  run: Option.none(),
 };
 
 /** A deployment of `c` to dev, projecting 1.4.0 and shipping the issues. */

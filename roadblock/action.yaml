@@ -1,0 +1,43 @@
+name: Narazu Roadblock
+description: Raises a roadblock on an origin's unpromoted release, which stops it from being promoted, or dismisses one by its number.
+author: Narazu contributors
+
+inputs:
+  reason:
+    description: Raises a roadblock with this reason. Set this or `dismiss`, not both.
+    required: false
+  issues:
+    description: With `reason`, the issues a fix has to ship, such as `NAR-12, NAR-13`. A deployment that ships one of them resolves the roadblock. Without any, any deployment resolves it.
+    required: false
+  dismiss:
+    description: Dismisses the roadblock with this number. Roadblocks are numbered from 1, in the order they were raised. Set this or `reason`, not both.
+    required: false
+  note:
+    description: With `dismiss`, why the roadblock is dismissed.
+    required: false
+  origin:
+    description: The origin whose release to roadblock. Found from the branch when not set.
+    required: false
+  config:
+    description: The path of Narazu's configuration file, from the repository's root.
+    required: false
+    default: .github/narazu.yaml
+  linear-api-key:
+    description: A Linear API key that can read and write releases. Needed when Linear is a backend. Set it from a repository secret, such as `${{ secrets.LINEAR_API_KEY }}`.
+    required: false
+
+outputs:
+  origin:
+    description: The origin whose release was roadblocked.
+  release:
+    description: The ledger's ID for the release.
+  roadblock:
+    description: The number of the roadblock raised or dismissed.
+  roadblocked:
+    description: true if the release is still roadblocked after the change, false otherwise.
+  stage:
+    description: roadblocked, or the environment the release is back in.
+
+runs:
+  using: node24
+  main: ../dist/roadblock.mjs

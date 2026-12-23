@@ -21,7 +21,7 @@
 </p>
 
 > [!NOTE]
-> Narazu is in early development. `narazu/action/version` and `narazu/action/deploy` work, and Linear can be its ledger and its issue tracker. The other actions aren't written yet.
+> Narazu is in early development. `narazu/action/version`, `narazu/action/deploy` and `narazu/action/roadblock` work, and Linear can be its ledger and its issue tracker. `narazu/action/promote` isn't written yet.
 >
 > The deploy action finds a pull request from the message GitHub writes for a squash merge or a merge commit. A rebase merge names no pull request, so for its commits, only the issue IDs in their messages are found.
 

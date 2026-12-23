@@ -329,7 +329,13 @@ describe("The Linear ledger, when people change releases in Linear", () => {
             release: {
               ...release("main"),
               roadblocks: [
-                { reason: Option.none(), issues: [], raised: now, cleared: Option.none() },
+                {
+                  reason: Option.none(),
+                  issues: [],
+                  raised: now,
+                  run: Option.none(),
+                  cleared: Option.none(),
+                },
               ],
             },
           }),
@@ -350,6 +356,7 @@ describe("The Linear ledger, when people change releases in Linear", () => {
             _tag: "Dismissed",
             at: now,
             note: Option.some("Moved out of the roadblocked stage in the ledger."),
+            run: Option.none(),
           }),
         ]);
       }),

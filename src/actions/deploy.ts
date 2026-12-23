@@ -1,15 +1,4 @@
-import {
-  Array,
-  Config,
-  DateTime,
-  Effect,
-  Match,
-  Option,
-  Schema,
-  SemVer,
-  Stream,
-  String,
-} from "effect";
+import { Array, DateTime, Effect, Match, Option, Schema, SemVer, Stream, String } from "effect";
 import { Backends } from "../backends.ts";
 import { actionConfiguration, type Configuration } from "../configuration.ts";
 import type { Bump } from "../core/bump.ts";
@@ -25,7 +14,7 @@ import { tagFor } from "../core/version.ts";
 import { Git } from "../git.ts";
 import { IssueTracker } from "../issue-tracker.ts";
 import { Ledger } from "../ledger.ts";
-import { branchOf, matchOrigin, originByName } from "../origin.ts";
+import { requireOrigin } from "../origin.ts";
 import { type Projected, projectVersion, tagRevision } from "../projection.ts";
 import { pullRequestNumber } from "../pull-requests.ts";
 import { input, Runner, runLinks, workflowRun } from "../runner.ts";
@@ -58,8 +47,6 @@ export interface DeployResult {
 
 /** The `environment` input: where the workflow deployed. */
 const environmentName = input("environment");
-/** The `origin` input: the origin to deploy, if it's given. */
-const originName = Config.option(input("origin"));
 
 const quoted = (names: ReadonlyArray<string>) =>
   Array.join(
@@ -93,7 +80,7 @@ export const deploy = Effect.gen(function* () {
         "The configuration names no ledger, so there's nowhere to record the deployment. Set `ledger` to one of the `backends`.",
     });
   }
-  const origin = yield* resolveOrigin(settings, run.reference, run.pullRequestHead);
+  const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
   yield* git.requireFullHistory;
 
   const head = yield* git.head;
@@ -214,33 +201,6 @@ const recordOnTip = Effect.fnUntraced(function* ({
     roadblocked: stageOf(release)._tag === "Roadblocked",
     resolved: resolved.length,
   });
-});
-
-/** The origin, from the `origin` input or the branch. Fails if there's none. */
-const resolveOrigin = Effect.fnUntraced(function* (
-  configuration: Configuration,
-  reference: string,
-  pullRequestHead: string,
-) {
-  const named = yield* originName;
-  if (Option.isSome(named)) {
-    const origin = yield* Effect.fromResult(originByName(configuration.origins, named.value));
-    return origin.name;
-  }
-  const branch = branchOf(reference, pullRequestHead);
-  if (Option.isNone(branch)) {
-    return yield* new DeployError({
-      message:
-        "This run isn't on a branch, so it has no origin. Set the `origin` input to the origin to deploy.",
-    });
-  }
-  const origin = yield* Effect.fromResult(matchOrigin(configuration.origins, branch.value));
-  if (Option.isNone(origin)) {
-    return yield* new DeployError({
-      message: `The branch \`${branch.value}\` matches no origin, so it can't be deployed. Add an origin for it to the configuration, or set the \`origin\` input.`,
-    });
-  }
-  return origin.value.name;
 });
 
 /**

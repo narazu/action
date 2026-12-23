@@ -1,5 +1,6 @@
-import { Array, Glob, Option, Result, Schema, String } from "effect";
-import type { Origin } from "./configuration.ts";
+import { Array, Config, Effect, Glob, Option, Result, Schema, String } from "effect";
+import type { Configuration, Origin } from "./configuration.ts";
+import { input } from "./runner.ts";
 
 export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
   message: Schema.String,
@@ -57,3 +58,35 @@ export function branchOf(reference: string, pullRequestHead: string): Option.Opt
     ? Option.some(String.slice(reference, "refs/heads/".length))
     : Option.none();
 }
+
+/** The `origin` input: the origin to act on, if it's given. */
+export const originInput = Config.option(input("origin"));
+
+/**
+ * The name of the origin a run acts on: the `origin` input's, or else the
+ * origin the run's branch matches. Fails if there's neither.
+ */
+export const requireOrigin = Effect.fnUntraced(function* (
+  configuration: Configuration,
+  reference: string,
+  pullRequestHead: string,
+) {
+  const named = yield* originInput;
+  if (Option.isSome(named)) {
+    const origin = yield* Effect.fromResult(originByName(configuration.origins, named.value));
+    return origin.name;
+  }
+  const branch = branchOf(reference, pullRequestHead);
+  if (Option.isNone(branch)) {
+    return yield* new OriginError({
+      message: "This run isn't on a branch, so it has no origin. Set the `origin` input.",
+    });
+  }
+  const origin = yield* Effect.fromResult(matchOrigin(configuration.origins, branch.value));
+  if (Option.isNone(origin)) {
+    return yield* new OriginError({
+      message: `The branch \`${branch.value}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.`,
+    });
+  }
+  return origin.value.name;
+});
