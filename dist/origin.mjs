@@ -7041,35 +7041,6 @@ const getUnsafe = /*#__PURE__*/ dual(2, (self, index) => {
 	return self[i];
 });
 /**
-* Splits a non-empty array into its first element and the remaining elements.
-*
-* **When to use**
-*
-* Use when you have a `NonEmptyReadonlyArray` and need both its first element
-* and the remaining elements as separate values.
-*
-* **Details**
-*
-* Returns a tuple `[head, tail]` and requires a `NonEmptyReadonlyArray`.
-*
-* **Example** (Destructuring head and tail)
-*
-* ```ts import.meta.vitest
-* import { Array } from "effect"
-*
-* Array.unprepend([1, 2, 3, 4]) // => [1, [2, 3, 4]]
-* ```
-*
-* @see {@link unappend} for splitting a non-empty array into init and last
-* @see {@link headNonEmpty} for getting only the first element
-* @see {@link tailNonEmpty} for getting only the elements after the first
-*
-* @stability stable
-* @category splitting
-* @since 2.0.0
-*/
-const unprepend = (self) => [headNonEmpty(self), tailNonEmpty(self)];
-/**
 * Splits a non-empty array into all elements except the last, and the last
 * element.
 *
@@ -7198,29 +7169,6 @@ const last = (self) => isReadonlyArrayNonEmpty(self) ? some$1(lastNonEmpty(self)
 */
 const lastNonEmpty = (self) => self[self.length - 1];
 /**
-* Returns all elements except the first of a `NonEmptyReadonlyArray`.
-*
-* **When to use**
-*
-* Use to get all elements after the first when the array is known to be non-empty.
-*
-* **Example** (Getting the tail of a non-empty array)
-*
-* ```ts import.meta.vitest
-* import { Array } from "effect"
-*
-* Array.tailNonEmpty([1, 2, 3, 4]) // => [2, 3, 4]
-* ```
-*
-* @see {@link tail} — safe version for possibly-empty arrays
-* @see {@link initNonEmpty} — all elements except the last
-*
-* @stability stable
-* @category getters
-* @since 2.0.0
-*/
-const tailNonEmpty = (self) => self.slice(1);
-/**
 * Returns all elements except the last of a `NonEmptyReadonlyArray`.
 *
 * **When to use**
@@ -7243,6 +7191,40 @@ const tailNonEmpty = (self) => self.slice(1);
 * @since 2.0.0
 */
 const initNonEmpty = (self) => self.slice(0, -1);
+const clampCount = (n, length) => Math.min(normalize$2(n), length);
+/**
+* Removes the first `n` elements, creating a new array.
+*
+* **When to use**
+*
+* Use to keep the suffix of an iterable after skipping a fixed number of
+* leading elements.
+*
+* **Details**
+*
+* `n` is rounded down and clamped to `[0, length]`. `NaN` is treated as `0`.
+* When `n <= 0`, this returns a copy of the full array.
+*
+* **Example** (Dropping from the start)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.drop([1, 2, 3, 4, 5], 2) // => [3, 4, 5]
+* ```
+*
+* @see {@link dropRight} for removing a fixed number of elements from the end
+* @see {@link dropWhile} for removing a prefix based on a predicate instead of a fixed count
+* @see {@link take} for keeping a fixed number of elements from the start
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const drop = /*#__PURE__*/ dual(2, (self, n) => {
+	const input = fromIterable$1(self);
+	return input.slice(clampCount(n, input.length), input.length);
+});
 /**
 * Returns the first element matching a predicate, refinement, or mapping
 * function, wrapped in `Option`.
@@ -7275,6 +7257,31 @@ const initNonEmpty = (self) => self.slice(0, -1);
 * @since 2.0.0
 */
 const findFirst = findFirst$1;
+/**
+* Reverses an iterable into a new array.
+*
+* **When to use**
+*
+* Use to reverse an iterable into a new array without mutating the original
+* input.
+*
+* **Details**
+*
+* Preserves `NonEmptyArray` in the return type.
+*
+* **Example** (Reversing an array)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.reverse([1, 2, 3, 4]) // => [4, 3, 2, 1]
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const reverse = (self) => Array$1.from(self).reverse();
 /**
 * Sorts an array by the given `Order`, returning a new array.
 *
@@ -7335,6 +7342,40 @@ const sort = /*#__PURE__*/ dual(2, (self, O) => {
 * @since 2.0.0
 */
 const sortWith = /*#__PURE__*/ dual(3, (self, f, order) => Array$1.from(self).map((a) => [a, f(a)]).sort(([, a], [, b]) => order(a, b)).map(([_]) => _));
+/**
+* Combines elements from two iterables pairwise using a function. If the
+* iterables differ in length, extra elements are discarded.
+*
+* **When to use**
+*
+* Use when zipping two iterables in an array pipeline and each pair should
+* become a computed array element instead of a tuple.
+*
+* **Example** (Zipping with addition)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.zipWith([1, 2, 3], [4, 5, 6], (a, b) => a + b) // => [5, 7, 9]
+* ```
+*
+* @see {@link zip} — zip into tuples
+*
+* @stability stable
+* @category zipping
+* @since 2.0.0
+*/
+const zipWith$2 = /*#__PURE__*/ dual(3, (self, that, f) => {
+	const as = fromIterable$1(self);
+	const bs = fromIterable$1(that);
+	if (isReadonlyArrayNonEmpty(as) && isReadonlyArrayNonEmpty(bs)) {
+		const out = [f(headNonEmpty(as), headNonEmpty(bs))];
+		const len = Math.min(as.length, bs.length);
+		for (let i = 1; i < len; i++) out[i] = f(as[i], bs[i]);
+		return out;
+	}
+	return [];
+});
 /**
 * Returns a membership-test function using a custom equivalence.
 *
@@ -9716,6 +9757,8 @@ const mapBoth = /*#__PURE__*/ dual(2, (self, options) => matchCauseEffect$1(self
 }));
 /** @internal */
 const orDie$1 = (self) => catch_$1(self, die$4);
+/** @internal */
+const orElseSucceed$1 = /*#__PURE__*/ dual(2, (self, f) => catch_$1(self, (error) => sync$1(() => f(error))));
 /** @internal */
 const ignoreCauseLogger = (log) => log === "Unhandled" ? (...message) => withFiber$1((fiber) => {
 	const level = fiber.getRef(UnhandledLogLevel);
@@ -15815,6 +15858,49 @@ const ignore = ignore$1;
 * @since 4.0.0
 */
 const ignoreCause = ignoreCause$1;
+/**
+* Recovers from a typed failure by producing a fallback success value.
+*
+* **Details**
+*
+* If the source effect succeeds, its value is preserved. If it fails in the
+* error channel, `orElseSucceed` evaluates the fallback with that error and
+* succeeds with the returned value, removing the typed error from the returned
+* effect.
+*
+* Defects and interruptions are not recovered by this operator.
+*
+* **Gotchas**
+*
+* If the cause contains a defect, the handler is skipped and every typed error
+* is converted to a defect, preserving reason order and interrupts. An
+* interruption alongside a typed error does not prevent recovery.
+*
+* **Example** (Replacing failures with a value)
+*
+* ```ts import.meta.vitest
+* import { Effect, Exit } from "effect"
+*
+* const validate = (age: number): Effect.Effect<number, string> => {
+*   if (age < 0) {
+*     return Effect.fail("NegativeAgeError")
+*   } else if (age < 18) {
+*     return Effect.fail("IllegalAgeError")
+*   } else {
+*     return Effect.succeed(age)
+*   }
+* }
+*
+* const program = Effect.orElseSucceed(validate(-1), (error) => error === "IllegalAgeError" ? 18 : 0)
+*
+* Effect.runSyncExit(program) // => Exit.succeed(0)
+* ```
+*
+* @stability stable
+* @category error handling
+* @since 2.0.0
+*/
+const orElseSucceed = orElseSucceed$1;
 /**
 * Applies a timeout to an effect, lazily evaluating `orElse` after interrupting
 * the source and waiting for its cleanup if the timeout is reached.
@@ -39852,6 +39938,18 @@ const actionConfiguration = gen(function* () {
 	if (isNone(configuration)) yield* (yield* Runner).notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
 	return getOrElse(configuration, () => DEFAULT_CONFIGURATION);
 }).pipe(withSpan("actionConfiguration"));
+/**
+* The configuration of an action that works on releases: deploy, roadblock
+* and promote. Fails if it names no ledger, since that's where releases are.
+*/
+const ledgerConfiguration = gen(function* () {
+	const configuration = yield* actionConfiguration;
+	if (isNone(configuration.ledger)) return yield* new ConfigurationError({ message: "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`." });
+	return {
+		...configuration,
+		ledger: configuration.ledger.value
+	};
+});
 // src/origin.ts
 var OriginError = class extends TaggedError()("OriginError", { message: String$2 }) {};
 const quoted = (origins) => join$2(map$6(origins, (origin) => `\`${origin.name}\``), ", ");
@@ -39893,6 +39991,6 @@ const requireOrigin = fnUntraced(function* (configuration, reference, pullReques
 	if (isNone(origin)) return yield* new OriginError({ message: `The branch \`${branch.value}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.` });
 	return origin.value.name;
 });
-export { declare as $, succeed$7 as $i, ignore as $n, isFailReason as $r, filter as $t, Defect as A, getStackTraceLimit as Aa, head as Ai, andThen as An, zip as Ar, fromRecordUnsafe as At, NumberFromString as B, constTrue as Ba, unappend as Bi, ensuring$2 as Bn, padEnd as Br, make$14 as Bt, runMain as C, liftPredicate as Ca, filterMap as Ci, offerUnsafe as Cn, uninterruptibleMask as Cr, setAll as Ct, Boolean$1 as D, some$1 as Da, fromIterable$1 as Di, join$1 as Dn, withFiber as Dr, CurrentRedactedNames$1 as Dt, ArraySchema as E, none$1 as Ea, flatten$3 as Ei, interrupt as En, void_ as Er, unwrap as Et, Json as F, format$2 as Fa, lastNonEmpty as Fi, catch_ as Fn, setInputType as Fr, remove$1 as Ft, String$2 as G, pipeArguments as Ga, map$7 as Gi, fnUntraced as Gn, trim$2 as Gr, transform$2 as Gt, OptionFromOptionalKey as H, constant as Ha, unprepend as Hi, failCause$2 as Hn, slice as Hr, value as Ht, Literals as I, currentFiberTypeId as Ia, map$6 as Ii, context as In, toStep as Ir, retryAfterDelay as It, TaggedError as J, failVoid as Ji, forkIn as Jn, clockWith as Jr, decodeText as Jt, Struct as K, toEntries as Ki, forEach$1 as Kn, trimEnd as Kr, now as Kt, NonEmptyArray as L, redact$2 as La, reduce as Li, contextWith as Ln, isNonEmpty$1 as Lr, set as Lt, Error$1 as M, BaseProto as Ma, initNonEmpty as Mi, asVoid as Mn, exponential as Mr, isRedactedName$1 as Mt, Finite as N, Class$1 as Na, isReadonlyArrayNonEmpty as Ni, cached as Nn, fromStep as Nr, merge as Nt, DateTimeUtc as O, Number$4 as Oa, get$2 as Oi, acquireRelease as On, withParentSpan as Or, empty$1 as Ot, Int as P, NodeInspectSymbol as Pa, join$2 as Pi, callback$1 as Pn, modifyDelay as Pr, parseRetryAfter as Pt, Unknown as Q, mapError$4 as Qi, gen as Qn, hasInterrupts as Qr, fail$1 as Qt, NullOr as R, hasProperty as Ra, some as Ri, delay as Rn, match$3 as Rr, setAll$1 as Rt, valueTags as S, isSome as Sa, filter$1 as Si, failCauseUnsafe as Sn, try_ as Sr, redactUrl as St, option as T, match$8 as Ta, flatMap$3 as Ti, makeUnsafe$3 as Tn, useSpan as Tr, stripSearchAndHash as Tt, Record as U, dual as Ua, fromEntries as Ui, flatMap$1 as Un, split as Ur, ChildProcessSpawner as Ut, Option as V, constVoid as Va, union$2 as Vi, fail$3 as Vn, repeat as Vr, make$15 as Vt, SemVerFromString as W, identity as Wa, get$3 as Wi, fn as Wn, toUpperCase as Wr, transform$1 as Wt, UndefinedOr as X, isFailure$1 as Xi, fromOption as Xn, fail$4 as Xr, empty$3 as Xt, TaggedStruct as Y, getOrThrow as Yi, forkScoped as Yn, done as Yr, die as Yt, Union as Z, isSuccess$1 as Zi, fromResult as Zn, findError as Zr, ensuring as Zt, promotedVersion as _, fromUndefinedOr as _a, appendAll$1 as _i, suspend as _n, suspend$2 as _r, omit as _t, actionConfiguration as a, min as aa, addFinalizer$1 as ai, map$1 as an, never as ar, encodeResult as at, finishBump as b, getOrUndefined$1 as ba, dedupeWith as bi, unwrap$3 as bn, timeoutOrElse as br, empty as bt, Runner as c, Service as ca, doneUnsafe as ci, mapError as cn, provide as cr, isInt as ct, runLinks as d, getOrUndefined as da, TracerEnabled as di, provideContext as dn, runSync$1 as dr, optional as dt, try_$2 as ea, effect as ei, flattenIterable as en, interrupt$1 as er, decodeOption as et, workflowRun as f, getUnsafe$1 as fa, TracerTimingEnabled as fi, retry as fn, scope as fr, optionalKey as ft, highestBy as g, fromNullishOr as ga, append$1 as gi, succeed$1 as gn, succeed$3 as gr, format as gt, baseVersion as h, flatMap$5 as ha, TaggedError$1 as hi, runHead as hn, sleep as hr, withDecodingDefaultKey as ht, requireOrigin as i, millis as ia, succeed$4 as ii, interruptWhen as in, matchCauseEffect as ir, encodeEffect as it, DurationFromMillis as j, setStackTraceLimit as ja, headNonEmpty as ji, as as jn, zipWith as jr, isHeaders as jt, DateTimeUtcFromString as k, mapInput as ka, getSomes as ki, all$1 as kn, withSpan as kr, fromInput$1 as kt, input as l, empty$8 as la, makeUnsafe$6 as li, mkArrayBuffer as ln, provideContext$2 as lr, isSchema as lt, applyBump as m, firstSomeOf as ma, TaggedClass as mi, runFold as mn, service as mr, tag as mt, matchOrigin as n, isZero$1 as na, provide$2 as ni, fromQueue as nn, map$3 as nr, decodeTo as nt, YamlDocument as o, seconds as oa, provide$3 as oi, mapAccum as on, onError as or, is as ot, workspace as p, merge$3 as pa, DisablePropagation as pi, runCollect as pn, scoped as pr, refine as pt, StructWithRest as q, fail$8 as qi, forever as qn, Clock as qr, concat as qt, originByName as r, max$1 as ra, provideMerge as ri, fromReadableStream as rn, mapError$2 as rr, decodeUnknownEffect as rt, describeIssue as s, Reference as sa, _await as si, mapEffect as sn, onInterrupt as sr, isGreaterThanOrEqualTo as st, branchOf as t, fromInputUnsafe$1 as ta, mergeAll$1 as ti, fromEffectDrain as tn, isEffect as tr, decodeResult as tt, reportFailure as u, get$4 as ua, fail$6 as ui, mkString as un, provideService$1 as ur, makeFilter as ut, tagFor as v, getOrElse as va, contains as vi, takeWhile as vn, sync as vr, CurrentRedactedNames as vt, layer as w, map$9 as wa, findFirst as wi, unbounded as wn, updateContext$1 as wr, fromBody as wt, startBump as x, isNone as xa, empty$6 as xi, endUnsafe as xn, tryPromise as xr, fromInput as xt, addCommit as y, getOrThrow$1 as ya, dedupe as yi, toReadableStreamEffect as yn, tapError$2 as yr, appendAll as yt, Number$1 as z, constFalse as za, sort as zi, die$2 as zn, matchAll as zr, fromSetCookie as zt };
+export { Unknown as $, getOrThrow as $i, gen as $n, findError as $r, fail$1 as $t, DateTimeUtcFromString as A, none$1 as Aa, fromIterable$1 as Ai, all$1 as An, withParentSpan as Ar, fromInput$1 as At, Number$1 as B, currentFiberTypeId as Ba, reduce as Bi, die$2 as Bn, match$3 as Br, fromSetCookie as Bt, valueTags as C, getOrThrow$1 as Ca, drop as Ci, failCauseUnsafe as Cn, tryPromise as Cr, redactUrl as Ct, ArraySchema as D, liftPredicate as Da, findFirst as Di, interrupt as Dn, useSpan as Dr, unwrap as Dt, option as E, isSome as Ea, filterMap as Ei, makeUnsafe$3 as En, updateContext$1 as Er, stripSearchAndHash as Et, Int as F, setStackTraceLimit as Fa, initNonEmpty as Fi, callback$1 as Fn, fromStep as Fr, parseRetryAfter as Ft, SemVerFromString as G, constVoid as Ga, union$2 as Gi, fn as Gn, split as Gr, transform$1 as Gt, Option as H, hasProperty as Ha, some as Hi, fail$3 as Hn, padEnd as Hr, make$15 as Ht, Json as I, BaseProto as Ia, isReadonlyArrayNonEmpty as Ii, catch_ as In, modifyDelay as Ir, remove$1 as It, StructWithRest as J, identity as Ja, get$3 as Ji, forever as Jn, trimEnd as Jr, concat as Jt, String$2 as K, constant as Ka, zipWith$2 as Ki, fnUntraced as Kn, toUpperCase as Kr, transform$2 as Kt, Literals as L, Class$1 as La, join$2 as Li, context as Ln, setInputType as Lr, retryAfterDelay as Lt, DurationFromMillis as M, Number$4 as Ma, getSomes as Mi, as as Mn, zip as Mr, isHeaders as Mt, Error$1 as N, mapInput as Na, head as Ni, asVoid as Nn, zipWith as Nr, isRedactedName$1 as Nt, Boolean$1 as O, map$9 as Oa, flatMap$3 as Oi, join$1 as On, void_ as Or, CurrentRedactedNames$1 as Ot, Finite as P, getStackTraceLimit as Pa, headNonEmpty as Pi, cached as Pn, exponential as Pr, merge as Pt, Union as Q, failVoid as Qi, fromResult as Qn, fail$4 as Qr, ensuring as Qt, NonEmptyArray as R, NodeInspectSymbol as Ra, lastNonEmpty as Ri, contextWith as Rn, toStep as Rr, set as Rt, startBump as S, getOrElse as Sa, dedupeWith as Si, endUnsafe as Sn, timeoutOrElse as Sr, fromInput as St, layer as T, isNone as Ta, filter$1 as Ti, unbounded as Tn, uninterruptibleMask as Tr, fromBody as Tt, OptionFromOptionalKey as U, constFalse as Ua, sort as Ui, failCause$2 as Un, repeat as Ur, value as Ut, NumberFromString as V, redact$2 as Va, reverse as Vi, ensuring$2 as Vn, matchAll as Vr, make$14 as Vt, Record as W, constTrue as Wa, unappend as Wi, flatMap$1 as Wn, slice as Wr, ChildProcessSpawner as Wt, TaggedStruct as X, toEntries as Xi, forkScoped as Xn, clockWith as Xr, die as Xt, TaggedError as Y, pipeArguments as Ya, map$7 as Yi, forkIn as Yn, Clock as Yr, decodeText as Yt, UndefinedOr as Z, fail$8 as Zi, fromOption as Zn, done as Zr, empty$3 as Zt, highestBy as _, merge$3 as _a, TaggedError$1 as _i, succeed$1 as _n, sleep as _r, format as _t, actionConfiguration as a, fromInputUnsafe$1 as aa, provideMerge as ai, interruptWhen as an, matchCauseEffect as ar, encodeEffect as at, addCommit as b, fromNullishOr as ba, contains as bi, toReadableStreamEffect as bn, sync as br, appendAll as bt, describeIssue as c, millis as ca, provide$3 as ci, mapEffect as cn, onInterrupt as cr, isGreaterThanOrEqualTo as ct, reportFailure as d, Reference as da, makeUnsafe$6 as di, mkString as dn, provideContext$2 as dr, makeFilter as dt, isFailure$1 as ea, hasInterrupts as ei, filter as en, ignore as er, declare as et, runLinks as f, Service as fa, fail$6 as fi, provideContext as fn, provideService$1 as fr, optional as ft, baseVersion as g, getUnsafe$1 as ga, TaggedClass as gi, runHead as gn, service as gr, withDecodingDefaultKey as gt, applyBump as h, getOrUndefined as ha, DisablePropagation as hi, runFold as hn, scoped as hr, tag as ht, requireOrigin as i, try_$2 as ia, provide$2 as ii, fromReadableStream as in, mapError$2 as ir, decodeUnknownEffect as it, Defect as j, some$1 as ja, get$2 as ji, andThen as jn, withSpan as jr, fromRecordUnsafe as jt, DateTimeUtc as k, match$8 as ka, flatten$3 as ki, acquireRelease as kn, withFiber as kr, empty$1 as kt, Runner as l, min as la, _await as li, mapError as ln, orElseSucceed as lr, isInt as lt, workspace as m, get$4 as ma, TracerTimingEnabled as mi, runCollect as mn, scope as mr, refine as mt, matchOrigin as n, mapError$4 as na, effect as ni, fromEffectDrain as nn, isEffect as nr, decodeResult as nt, ledgerConfiguration as o, isZero$1 as oa, succeed$4 as oi, map$1 as on, never as or, encodeResult as ot, workflowRun as p, empty$8 as pa, TracerEnabled as pi, retry as pn, runSync$1 as pr, optionalKey as pt, Struct as q, dual as qa, fromEntries as qi, forEach$1 as qn, trim$2 as qr, now as qt, originByName as r, succeed$7 as ra, mergeAll$1 as ri, fromQueue as rn, map$3 as rr, decodeTo as rt, YamlDocument as s, max$1 as sa, addFinalizer$1 as si, mapAccum as sn, onError as sr, is as st, branchOf as t, isSuccess$1 as ta, isFailReason as ti, flattenIterable as tn, interrupt$1 as tr, decodeOption as tt, input as u, seconds as ua, doneUnsafe as ui, mkArrayBuffer as un, provide as ur, isSchema as ut, promotedVersion as v, firstSomeOf as va, append$1 as vi, suspend as vn, succeed$3 as vr, omit as vt, runMain as w, getOrUndefined$1 as wa, empty$6 as wi, offerUnsafe as wn, try_ as wr, setAll as wt, finishBump as x, fromUndefinedOr as xa, dedupe as xi, unwrap$3 as xn, tapError$2 as xr, empty as xt, tagFor as y, flatMap$5 as ya, appendAll$1 as yi, takeWhile as yn, suspend$2 as yr, CurrentRedactedNames as yt, NullOr as z, format$2 as za, map$6 as zi, delay as zn, isNonEmpty$1 as zr, setAll$1 as zt };
 
 //# sourceMappingURL=origin.mjs.map

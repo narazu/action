@@ -2,7 +2,8 @@ import { Option, String } from "effect";
 import { describe, expect, it } from "vitest";
 import { parseCommit } from "../src/core/commits.ts";
 
-const parse = (message: string) => parseCommit({ sha: String.repeat("a", 40), message });
+const parse = (message: string) =>
+  parseCommit({ sha: String.repeat("a", 40), author: "Ada", message });
 
 describe("parseCommit", () => {
   it.each([

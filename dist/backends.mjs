@@ -1,4 +1,4 @@
-import { $ as declare, $i as succeed$1, $n as ignore, $r as isFailReason, $t as filter, A as Defect, Aa as getStackTraceLimit, Ai as head, An as andThen, Ar as zip, At as fromRecordUnsafe, Ba as constTrue, Bn as ensuring$1, Cn as offerUnsafe, Cr as uninterruptibleMask, Ct as setAll$1, D as Boolean, Da as some, Di as fromIterable, Dr as withFiber, Dt as CurrentRedactedNames$1, E as ArraySchema, Ea as none, Ei as flatten, En as interrupt$1, Er as void_, Et as unwrap, F as Json, Fa as format, Fi as lastNonEmpty, Fn as catch_, Fr as setInputType, Ft as remove, G as String$1, Ga as pipeArguments, Gi as map$3, Gn as fnUntraced, Gt as transform, H as OptionFromOptionalKey, Ha as constant, Hn as failCause, Hr as slice, Ht as value, I as Literals, Ii as map$1, In as context, Ir as toStep, It as retryAfterDelay, J as TaggedError$1, Jn as forkIn, Jr as clockWith, Jt as decodeText, K as Struct, Ki as toEntries, Kn as forEach, Kt as now, L as NonEmptyArray, La as redact, Li as reduce, Ln as contextWith, Lt as set, M as Error$1, Ma as BaseProto, Mn as asVoid, Mr as exponential, Mt as isRedactedName, N as Finite, Na as Class, Ni as isReadonlyArrayNonEmpty, Nn as cached, Nr as fromStep, Nt as merge$2, O as DateTimeUtc, Oa as Number$2, Oi as get$2, On as acquireRelease, Or as withParentSpan, Ot as empty$4, P as Int, Pa as NodeInspectSymbol, Pi as join, Pn as callback, Pr as modifyDelay, Pt as parseRetryAfter$1, Q as Unknown, Qi as mapError$2, Qn as gen, Qr as hasInterrupts, Qt as fail$1, R as NullOr, Ra as hasProperty, Ri as some$1, Rn as delay, Rr as match$1, Rt as setAll, Sa as isSome, Si as filter$1, Sn as failCauseUnsafe, Sr as try_$1, St as redactUrl, Ta as match, Ti as flatMap$1, Tn as makeUnsafe, Tr as useSpan, Tt as stripSearchAndHash, U as Record, Ua as dual, Ui as fromEntries, Un as flatMap, V as Option, Va as constVoid, Vn as fail, Vr as repeat, Vt as make$6, W as SemVerFromString, Wa as identity, Wi as get$3, Wr as toUpperCase, Wt as transform$1, Xi as isFailure, Xn as fromOption, Xr as fail$2, Xt as empty$5, Y as TaggedStruct, Yi as getOrThrow, Yr as done, Yt as die, Z as Union, Zi as isSuccess, Zn as fromResult, Zr as findError, Zt as ensuring, _a as fromUndefinedOr, _i as appendAll$1, _n as suspend$1, _r as suspend, _t as omit, aa as min, ai as addFinalizer, ar as never, at as encodeResult, ba as getOrUndefined, bi as dedupeWith, bn as unwrap$1, br as timeoutOrElse, bt as empty$3, ca as Service$1, ci as doneUnsafe, cn as mapError$1, da as getOrUndefined$1, di as TracerEnabled$1, dn as provideContext$1, dr as runSync, dt as optional, ea as try_, ei as effect, en as flattenIterable, er as interrupt, fa as getUnsafe, fi as TracerTimingEnabled$1, fn as retry, fr as scope, ft as optionalKey, ga as fromNullishOr, gi as append, gn as succeed$3, gr as succeed, gt as format$1, ha as flatMap$2, hi as TaggedError, hn as runHead, hr as sleep, ht as withDecodingDefaultKey, ia as millis, ii as succeed$2, in as interruptWhen, ir as matchCauseEffect, it as encodeEffect, j as DurationFromMillis, ja as setStackTraceLimit, jn as as, jr as zipWith, jt as isHeaders, k as DateTimeUtcFromString, ka as mapInput, ki as getSomes, kn as all, kt as fromInput$1, l as input, la as empty$2, li as makeUnsafe$1, ln as mkArrayBuffer, lr as provideContext, lt as isSchema, mi as TaggedClass, mr as service, mt as tag, na as isZero, ni as provide$1, nn as fromQueue, nr as map, nt as decodeTo, o as YamlDocument, oa as seconds, oi as provide, or as onError, pa as merge$1, pi as DisablePropagation, pr as scoped, pt as refine, q as StructWithRest, qi as fail$4, qn as forever, qr as Clock, qt as concat$1, ra as max, rn as fromReadableStream, rr as mapError, rt as decodeUnknownEffect, s as describeIssue, sa as Reference, si as _await, sn as mapEffect, sr as onInterrupt, ta as fromInputUnsafe, ti as mergeAll, tr as isEffect, tt as decodeResult, ua as get$1, ui as fail$3, ur as provideService, ut as makeFilter, va as getOrElse, vi as contains, vn as takeWhile, vr as sync, vt as CurrentRedactedNames, wa as map$2, wi as findFirst, wn as unbounded, wr as updateContext, wt as fromBody, xa as isNone, xi as empty$6, xn as endUnsafe, xr as tryPromise, xt as fromInput, ya as getOrThrow$1, yi as dedupe, yn as toReadableStreamEffect, yr as tapError, yt as appendAll, z as Number$1, za as constFalse, zi as sort, zn as die$1, zr as matchAll, zt as fromSetCookie } from "./origin.mjs";
+import { $ as Unknown, $i as getOrThrow, $n as gen, $r as findError, $t as fail$1, A as DateTimeUtcFromString, Aa as none, Ai as fromIterable, An as all, Ar as withParentSpan, At as fromInput$1, B as Number$1, Bi as reduce, Bn as die$1, Br as match$1, Bt as fromSetCookie, Ca as getOrThrow$1, Cn as failCauseUnsafe, Cr as tryPromise, Ct as redactUrl, D as ArraySchema, Di as findFirst, Dn as interrupt$1, Dr as useSpan, Dt as unwrap, Ea as isSome, En as makeUnsafe, Er as updateContext, Et as stripSearchAndHash, F as Int, Fa as setStackTraceLimit, Fn as callback, Fr as fromStep, Ft as parseRetryAfter$1, G as SemVerFromString, Ga as constVoid, Gt as transform$1, H as Option, Ha as hasProperty, Hi as some$1, Hn as fail, Ht as make$6, I as Json, Ia as BaseProto, Ii as isReadonlyArrayNonEmpty, In as catch_, Ir as modifyDelay, It as remove, J as StructWithRest, Ja as identity, Ji as get$3, Jn as forever, Jt as concat$1, K as String$1, Ka as constant, Kn as fnUntraced, Kr as toUpperCase, Kt as transform, L as Literals, La as Class, Li as join, Ln as context, Lr as setInputType, Lt as retryAfterDelay, M as DurationFromMillis, Ma as Number$2, Mi as getSomes, Mn as as, Mr as zip, Mt as isHeaders, N as Error$1, Na as mapInput, Ni as head, Nn as asVoid, Nr as zipWith, Nt as isRedactedName, O as Boolean, Oa as map$2, Oi as flatMap$1, Or as void_, Ot as CurrentRedactedNames$1, P as Finite, Pa as getStackTraceLimit, Pn as cached, Pr as exponential, Pt as merge$2, Q as Union, Qn as fromResult, Qr as fail$2, Qt as ensuring, R as NonEmptyArray, Ra as NodeInspectSymbol, Ri as lastNonEmpty, Rn as contextWith, Rr as toStep, Rt as set, Sa as getOrElse, Si as dedupeWith, Sn as endUnsafe, Sr as timeoutOrElse, St as fromInput, Ta as isNone, Ti as filter$1, Tn as unbounded, Tr as uninterruptibleMask, Tt as fromBody, U as OptionFromOptionalKey, Ua as constFalse, Ui as sort, Un as failCause, Ur as repeat, Ut as value, Va as redact, Vn as ensuring$1, Vr as matchAll, W as Record, Wa as constTrue, Wn as flatMap, Wr as slice, X as TaggedStruct, Xi as toEntries, Xr as clockWith, Xt as die, Y as TaggedError$1, Ya as pipeArguments, Yi as map$3, Yn as forkIn, Yr as Clock, Yt as decodeText, Zi as fail$4, Zn as fromOption, Zr as done, Zt as empty$5, _a as merge$1, _i as TaggedError, _n as succeed$3, _r as sleep, _t as format$1, aa as fromInputUnsafe, an as interruptWhen, ar as matchCauseEffect, at as encodeEffect, ba as fromNullishOr, bi as contains, bn as toReadableStreamEffect, br as sync, bt as appendAll, c as describeIssue, ca as millis, ci as provide, cn as mapEffect, cr as onInterrupt, da as Reference, di as makeUnsafe$1, dr as provideContext, dt as makeFilter, ea as isFailure, ei as hasInterrupts, en as filter, er as ignore, et as declare, fa as Service$1, fi as fail$3, fn as provideContext$1, fr as provideService, ft as optional, ga as getUnsafe, gi as TaggedClass, gn as runHead, gr as service, gt as withDecodingDefaultKey, ha as getOrUndefined$1, hi as DisablePropagation, hr as scoped, ht as tag, ia as try_, ii as provide$1, in as fromReadableStream, ir as mapError, it as decodeUnknownEffect, j as Defect, ja as some, ji as get$2, jn as andThen, jt as fromRecordUnsafe, k as DateTimeUtc, ka as match, ki as flatten, kn as acquireRelease, kr as withFiber, kt as empty$4, la as min, li as _await, ln as mapError$1, ma as get$1, mi as TracerTimingEnabled$1, mr as scope, mt as refine, na as mapError$2, ni as effect, nr as isEffect, nt as decodeResult, oa as isZero, oi as succeed$2, or as never, ot as encodeResult, pa as empty$2, pi as TracerEnabled$1, pn as retry, pr as runSync, pt as optionalKey, q as Struct, qa as dual, qi as fromEntries, qn as forEach, qt as now, ra as succeed$1, ri as mergeAll, rn as fromQueue, rr as map, rt as decodeTo, s as YamlDocument, sa as max, si as addFinalizer, sr as onError, ta as isSuccess, ti as isFailReason, tn as flattenIterable, tr as interrupt, u as input, ua as seconds, ui as doneUnsafe, un as mkArrayBuffer, ut as isSchema, vi as append, vn as suspend$1, vr as succeed, vt as omit, wa as getOrUndefined, wi as empty$6, wn as offerUnsafe, wr as try_$1, wt as setAll$1, xa as fromUndefinedOr, xi as dedupe, xn as unwrap$1, xr as tapError, xt as empty$3, ya as flatMap$2, yi as appendAll$1, yn as takeWhile, yr as suspend, yt as CurrentRedactedNames, z as NullOr, za as format, zi as map$1, zn as delay, zt as setAll } from "./origin.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/References.js
 /**
 * Context reference for controlling whether tracing is enabled globally. When set to false,
@@ -4847,6 +4847,17 @@ var LedgerError = class extends TaggedError$1()("LedgerError", { message: String
 * Origins are named as in the configuration.
 */
 var Ledger = class extends Service$1()("narazu/Ledger") {};
+/** The origin has no tip, so there's no release for the action to work on. */
+var NoTipError = class extends TaggedError$1()("NoTipError", { message: String$1 }) {};
+/**
+* The origin's tip, for an action that works on it. Fails if the origin has
+* none. `purpose` is what the action does to it, such as `promote`.
+*/
+const requireTip = fnUntraced(function* (origin, purpose) {
+	const tip = yield* (yield* Ledger).tip(origin);
+	if (isNone(tip)) return yield* new NoTipError({ message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to ${purpose}.` });
+	return tip.value;
+});
 // src/backends/linear/errors.ts
 /**
 * Turning what goes wrong in a call to Linear into an error that says what
@@ -5101,6 +5112,8 @@ const Roadblock = RoadblockFields.pipe(decodeTo(RoadblockType, transform$1({
 })));
 const Roadblocks = ArraySchema(Roadblock).pipe(withDecodingDefaultKey(succeed([])));
 const Deployments = NonEmptyArray(Deployment);
+/** The issues a release ships. Missing from documents written before Narazu kept them. */
+const Issues = ArraySchema(String$1).pipe(withDecodingDefaultKey(succeed([])));
 /** An unpromoted release's state, as the `Narazu` document's YAML. */
 const State = Struct({
 	origin: String$1,
@@ -5110,7 +5123,7 @@ const State = Struct({
 	}),
 	deployments: Deployments,
 	roadblocks: Roadblocks,
-	issues: ArraySchema(String$1).pipe(withDecodingDefaultKey(succeed([])))
+	issues: Issues
 });
 /** A promoted release's snapshot, as the `Narazu snapshot` document's YAML. */
 const SnapshotYaml = Struct({
@@ -5133,6 +5146,7 @@ const SnapshotYaml = Struct({
 	})),
 	deployments: Deployments,
 	roadblocks: Roadblocks,
+	issues: Issues,
 	promotion: Struct({
 		at: DateTimeUtcFromString,
 		commit: String$1,
@@ -5361,17 +5375,17 @@ var Backends = class Backends extends Service$1()("narazu/Backends") {
 };
 /**
 * The real backends the configuration picks, talking to Linear through
-* `linearClient`. Fails if the configuration names no ledger.
+* `linearClient`.
 */
 function liveBackends(configuration, linearClient) {
 	const linear = configuration.backends.linear;
-	const ledger = match(flatMap$2(configuration.ledger, () => linear), {
-		onNone: () => effect(Ledger, fail(new LedgerError({ message: "The configuration names no ledger, so there's nowhere to record releases. Set `ledger` to one of the `backends`." }))),
+	const ledger = match(linear, {
+		onNone: () => effect(Ledger, fail(new LedgerError({ message: `The ledger \`${configuration.ledger}\` isn't set up under \`backends\`.` }))),
 		onSome: linearLedger
 	});
 	const issueTracker = isSome(flatMap$2(configuration.issueTracker, () => linear)) ? linearIssueTracker : IssueTracker.none;
 	return mergeAll(ledger, issueTracker).pipe(provide$1(linearClient));
 }
-export { stageOf as a, openRoadblocks as i, isCleared as n, Ledger as o, latestDeployment as r, IssueTracker as s, Backends as t };
+export { stageOf as a, IssueTracker as c, openRoadblocks as i, isCleared as n, Ledger as o, latestDeployment as r, requireTip as s, Backends as t };
 
 //# sourceMappingURL=backends.mjs.map

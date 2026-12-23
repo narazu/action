@@ -14,7 +14,7 @@ import {
 
 const PULL_REQUEST = "https://github.com/narazu/example/pull/5";
 
-const commit = (message: string): Commit => ({ sha: sha("a"), message });
+const commit = (message: string): Commit => ({ sha: sha("a"), author: "Ada", message });
 
 /** The issues the Linear issue tracker finds the changes ship, over a fake Linear workspace. */
 const shipped = (changes: Changes, initial: FakeLinearState = initialLinearState) =>

@@ -1,4 +1,4 @@
-import { Bi as unappend, Bt as make, Dn as join$1, G as String, Gr as trim, Hi as unprepend, Ii as map$2, J as TaggedError, Jt as decodeText, Kr as trimEnd, Lr as isNonEmpty, Pi as join, Qn as gen, Sa as isSome, Si as filter, Ta as match, Ur as split, Ut as ChildProcessSpawner, Wn as fn, Yn as forkScoped, _ as promotedVersion, an as map$1, b as finishBump, bn as unwrap, ca as Service, cn as mapError, ei as effect, g as highestBy, h as baseVersion, ki as getSomes, m as applyBump, mn as runFold, nr as map, on as mapAccum, ot as is, p as workspace, qt as concat, tn as fromEffectDrain, un as mkString, wa as map$3, x as startBump, y as addCommit } from "./origin.mjs";
+import { $n as gen, Ci as drop, Ea as isSome, Gn as fn, Gr as split, Jr as trimEnd, Jt as concat, K as String, Kn as fnUntraced, Li as join, Mi as getSomes, Nn as asVoid, Oa as map$3, On as join$1, Pi as headNonEmpty, S as startBump, Sa as getOrElse, Ti as filter, Vt as make, Wi as unappend, Wt as ChildProcessSpawner, Xn as forkScoped, Y as TaggedError, Yt as decodeText, _ as highestBy, b as addCommit, bi as contains, dn as mkString, fa as Service, g as baseVersion, h as applyBump, hn as runFold, ji as get, ka as match, ln as mapError, m as workspace, ni as effect, nn as fromEffectDrain, on as map$1, qr as trim, rr as map, sn as mapAccum, st as is, v as promotedVersion, x as finishBump, xn as unwrap, zi as map$2, zr as isNonEmpty } from "./origin.mjs";
 // src/git.ts
 var GitError = class extends TaggedError()("GitError", { message: String }) {};
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String }) {};
@@ -56,16 +56,54 @@ var Git = class Git extends Service()("narazu/Git") {
 			commits: (from, to) => output([
 				"log",
 				"-z",
-				"--format=%H%n%B",
+				"--format=%H%n%an%n%B",
 				match(from, {
 					onNone: () => to,
 					onSome: (revision) => `${revision}..${to}`
 				}),
 				"--"
-			]).pipe(splitOn("\0"), map$1(parseLogRecord))
+			]).pipe(splitOn("\0"), map$1(parseLogRecord)),
+			createTag: (name, commit, message) => asVoid(text([
+				"-c",
+				`user.name=${TAGGER.name}`,
+				"-c",
+				`user.email=${TAGGER.email}`,
+				"tag",
+				"--annotate",
+				"--message",
+				message,
+				"--end-of-options",
+				name,
+				commit
+			])),
+			pushTag: (name) => asVoid(text([
+				"push",
+				"--quiet",
+				"origin",
+				tagRevision(name)
+			])),
+			deleteTag: (name) => asVoid(text([
+				"tag",
+				"--delete",
+				"--end-of-options",
+				name
+			])),
+			remoteHasTag: (name) => map(text([
+				"ls-remote",
+				"--tags",
+				"origin",
+				tagRevision(name)
+			]), (found) => isNonEmpty(trim(found)))
 		});
 	}));
 };
+/** The tagger of the tags Narazu makes: GitHub's own bot for workflows. */
+const TAGGER = {
+	name: "github-actions[bot]",
+	email: "41898282+github-actions[bot]@users.noreply.github.com"
+};
+/** The revision of a tag, which a branch of the same name can't shadow. */
+const tagRevision = (tag) => `refs/tags/${tag}`;
 /** Splits a stream of text into the pieces between separators, however the text is chunked. */
 function splitOn(separator) {
 	return (self) => mapAccum(self, () => "", (pending, chunk) => {
@@ -74,36 +112,53 @@ function splitOn(separator) {
 	}, { onHalt: (rest) => rest === "" ? [] : [rest] });
 }
 /**
-* One commit from `git log -z --format=%H%n%B`: its SHA on the first line,
-* then its message. The format always puts a newline after the SHA.
+* One commit from `git log -z --format=%H%n%an%n%B`: its SHA on the first
+* line, its author's name on the second, then its message. The format always
+* puts a newline after the SHA and the name.
 */
 function parseLogRecord(record) {
-	const [sha, lines] = unprepend(split(record, "\n"));
+	const lines = split(record, "\n");
 	return {
-		sha,
-		message: trimEnd(join(lines, "\n"))
+		sha: headNonEmpty(lines),
+		author: getOrElse(get(lines, 1), () => ""),
+		message: trimEnd(join(drop(lines, 2), "\n"))
 	};
 }
 // src/projection.ts
+const promotedTags = (configuration, tags) => getSomes(map$2(tags, (tag) => map$3(promotedVersion(tag, configuration.tagPrefix), (version) => ({
+	tag,
+	version
+}))));
 /**
 * The commit's version: the promoted version its tag gives it, or else its
 * projected version, from the commits since the nearest promoted tag in its
 * history. Needs the full history.
 */
 const projectVersion = fn("projectVersion")(function* (configuration, commit) {
-	const git = yield* Git;
-	const promotedTags = (tags) => getSomes(map$2(tags, (tag) => map$3(promotedVersion(tag, configuration.tagPrefix), (version) => ({
-		tag,
-		version
-	}))));
-	const onCommit = highestBy(promotedTags(yield* git.tagsPointingAt(commit)), (tag) => tag.version);
+	const tagsOnCommit = yield* (yield* Git).tagsPointingAt(commit);
+	const onCommit = highestBy(promotedTags(configuration, tagsOnCommit), (tag) => tag.version);
 	if (isSome(onCommit)) return {
 		_tag: "Promoted",
 		version: onCommit.value.version,
 		tag: onCommit.value.tag
 	};
-	const allPromoted = promotedTags(yield* git.tags);
-	const ancestors = promotedTags(yield* git.tagsMergedInto(commit));
+	return yield* projectIgnoring(configuration, commit, tagsOnCommit);
+});
+/**
+* The commit's projection as it was before it was promoted: its own tags are
+* left out, so its base version and commits are the ones it was promoted
+* with. Needs the full history.
+*/
+const projectBeforePromotion = fn("projectBeforePromotion")(function* (configuration, commit) {
+	const git = yield* Git;
+	return yield* projectIgnoring(configuration, commit, yield* git.tagsPointingAt(commit));
+});
+/** The commit's projected version, as if the `ignored` tags weren't there. */
+const projectIgnoring = fnUntraced(function* (configuration, commit, ignored) {
+	const git = yield* Git;
+	const counted = (tags) => promotedTags(configuration, filter(tags, (tag) => !contains(ignored, tag)));
+	const allPromoted = counted(yield* git.tags);
+	const ancestors = counted(yield* git.tagsMergedInto(commit));
 	const since = map$3(highestBy(ancestors, (tag) => tag.version), (nearest) => nearest.tag);
 	const progress = yield* runFold(git.commits(map$3(since, tagRevision), commit), () => startBump(configuration.bumpRules), addCommit);
 	const { bump, contributions } = finishBump(progress);
@@ -119,8 +174,6 @@ const projectVersion = fn("projectVersion")(function* (configuration, commit) {
 		since
 	};
 });
-/** The revision of a tag, which a branch of the same name can't shadow. */
-const tagRevision = (tag) => `refs/tags/${tag}`;
-export { tagRevision as n, Git as r, projectVersion as t };
+export { tagRevision as i, projectVersion as n, Git as r, projectBeforePromotion as t };
 
 //# sourceMappingURL=projection.mjs.map

@@ -1,6 +1,6 @@
-import { An as andThen, C as runMain, Da as some, Ea as none, G as String, Gn as fnUntraced, Hr as slice, Ii as map, J as TaggedError, Kt as now, Ni as isReadonlyArrayNonEmpty, Oi as get, Pi as join, Qn as gen, Ri as some$1, Rr as match$1, S as valueTags, Sa as isSome, Si as filter, Ta as match, Ur as split, Vi as union, a as actionConfiguration, c as Runner, cr as provide, d as runLinks, f as workflowRun, gi as append, gt as format, ha as flatMap, i as requireOrigin, ji as headNonEmpty, jn as as, ki as getSomes, kr as withSpan, l as input, ma as firstSomeOf, nr as map$2, pn as runCollect, ri as provideMerge, ti as mergeAll, u as reportFailure, v as tagFor, va as getOrElse, vi as contains, w as layer, wa as map$1, xa as isNone, yi as dedupe } from "./origin.mjs";
-import { a as stageOf, i as openRoadblocks, n as isCleared, o as Ledger, r as latestDeployment, s as IssueTracker, t as Backends } from "./backends.mjs";
-import { n as tagRevision, r as Git, t as projectVersion } from "./projection.mjs";
+import { $n as gen, Aa as none, Br as match$1, C as valueTags, Ea as isSome, Gi as union, Gr as split, Hi as some$1, Ii as isReadonlyArrayNonEmpty, K as String, Kn as fnUntraced, Li as join, Mi as getSomes, Mn as as, Oa as map$1, Pi as headNonEmpty, Sa as getOrElse, T as layer, Ta as isNone, Ti as filter, Wr as slice, Y as TaggedError, _t as format, ai as provideMerge, bi as contains, d as reportFailure, f as runLinks, i as requireOrigin, ja as some, ji as get, jn as andThen, jr as withSpan, ka as match, l as Runner, mn as runCollect, o as ledgerConfiguration, p as workflowRun, qt as now, ri as mergeAll, rr as map$2, u as input, ur as provide, va as firstSomeOf, vi as append, w as runMain, xi as dedupe, y as tagFor, ya as flatMap, zi as map } from "./origin.mjs";
+import { a as stageOf, c as IssueTracker, i as openRoadblocks, n as isCleared, o as Ledger, r as latestDeployment, t as Backends } from "./backends.mjs";
+import { i as tagRevision, n as projectVersion, r as Git } from "./projection.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Number.js
 /**
 * Exposes the global number constructor.
@@ -143,10 +143,9 @@ const deploy = gen(function* () {
 	const runner = yield* Runner;
 	const git = yield* Git;
 	const run = yield* workflowRun;
-	const settings = yield* actionConfiguration;
+	const settings = yield* ledgerConfiguration;
 	const environment = yield* environmentName;
 	if (!contains(settings.environments, environment)) return yield* new DeployError({ message: `The environment \`${environment}\` isn't declared in the configuration. ${isReadonlyArrayNonEmpty(settings.environments) ? `The environments are ${quoted(settings.environments)}.` : "There are none: declare them under `environments`."}` });
-	if (isNone(settings.ledger)) return yield* new DeployError({ message: "The configuration names no ledger, so there's nowhere to record the deployment. Set `ledger` to one of the `backends`." });
 	const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
 	yield* git.requireFullHistory;
 	const head = yield* git.head;

@@ -76,8 +76,8 @@ describe("Git.commits", () => {
       const first = yield* repository.commit("fix: a\n\nA body,\n\nin two paragraphs.");
       const second = yield* repository.commit("feat: b");
       expect(yield* commits(repository, Option.none(), second)).toEqual([
-        { sha: second, message: "feat: b" },
-        { sha: first, message: "fix: a\n\nA body,\n\nin two paragraphs." },
+        { sha: second, author: "Narazu tests", message: "feat: b" },
+        { sha: first, author: "Narazu tests", message: "fix: a\n\nA body,\n\nin two paragraphs." },
       ]);
     }),
   );
@@ -89,7 +89,7 @@ describe("Git.commits", () => {
       yield* repository.tag("v1.0.0");
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.some("v1.0.0"), after)).toEqual([
-        { sha: after, message: "fix: b" },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
       ]);
     }),
   );
@@ -100,7 +100,7 @@ describe("Git.commits", () => {
       const deployed = yield* repository.commit("feat: a");
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.some(deployed), after)).toEqual([
-        { sha: after, message: "fix: b" },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
       ]);
       expect(yield* commits(repository, Option.some(after), deployed)).toEqual([]);
     }),
@@ -115,8 +115,25 @@ describe("Git.commits", () => {
       const long = yield* repository.commit(`fix: a\n\n${body}`);
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.none(), after)).toEqual([
-        { sha: after, message: "fix: b" },
-        { sha: long, message: `fix: a\n\n${String.trimEnd(body)}` },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
+        { sha: long, author: "Narazu tests", message: `fix: a\n\n${String.trimEnd(body)}` },
+      ]);
+    }),
+  );
+
+  it.effect("gives the author's name, not the committer's", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.git(
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--author=Ada Lovelace <ada@narazu.invalid>",
+        "--message=feat: a",
+      );
+      const head = yield* repository.head;
+      expect(yield* commits(repository, Option.none(), head)).toEqual([
+        { sha: head, author: "Ada Lovelace", message: "feat: a" },
       ]);
     }),
   );
@@ -185,6 +202,89 @@ describe("Git's tags", () => {
         }),
       );
       expect(tags).toEqual([]);
+    }),
+  );
+});
+
+describe("Git.createTag", () => {
+  it.effect("makes an annotated tag on the commit, with github-actions[bot] as its tagger", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const first = yield* repository.commit("feat: a");
+      yield* repository.commit("fix: b");
+      yield* inRepository(
+        repository,
+        Effect.gen(function* () {
+          yield* (yield* Git).createTag("v1.0.0", first, "Promoted.");
+        }),
+      );
+      expect(
+        yield* repository.git(
+          "for-each-ref",
+          "--format=%(objecttype) %(*objectname) %(taggername) %(taggeremail) %(contents:subject)",
+          "refs/tags/v1.0.0",
+        ),
+      ).toBe(
+        `tag ${first} github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> Promoted.`,
+      );
+    }),
+  );
+});
+
+describe("Git.pushTag", () => {
+  it.effect("pushes the tag to origin", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const head = yield* repository.commit("feat: a");
+      const remote = yield* repository.addRemote;
+      yield* inRepository(
+        repository,
+        Effect.gen(function* () {
+          const git = yield* Git;
+          expect(yield* git.remoteHasTag("v1.0.0")).toBe(false);
+          yield* git.createTag("v1.0.0", head, "Promoted.");
+          yield* git.pushTag("v1.0.0");
+          expect(yield* git.remoteHasTag("v1.0.0")).toBe(true);
+        }),
+      );
+      expect(yield* remote.git("rev-parse", "v1.0.0^{commit}")).toBe(head);
+    }),
+  );
+
+  it.effect("fails if origin has the tag already, on another commit", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const first = yield* repository.commit("feat: a");
+      const second = yield* repository.commit("fix: b");
+      const remote = yield* repository.addRemote;
+      yield* remote.tag("v1.0.0", first);
+      const error = yield* inRepository(
+        repository,
+        Effect.gen(function* () {
+          const git = yield* Git;
+          yield* git.createTag("v1.0.0", second, "Promoted.");
+          return yield* Effect.flip(git.pushTag("v1.0.0"));
+        }),
+      );
+      expect(error.message).toMatch(/^`git push --quiet origin refs\/tags\/v1.0.0` failed/);
+      expect(yield* remote.git("rev-parse", "v1.0.0^{commit}")).toBe(first);
+    }),
+  );
+});
+
+describe("Git.deleteTag", () => {
+  it.effect("deletes the tag", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const head = yield* repository.commit("feat: a");
+      yield* repository.tag("v1.0.0", head);
+      yield* inRepository(
+        repository,
+        Effect.gen(function* () {
+          yield* (yield* Git).deleteTag("v1.0.0");
+        }),
+      );
+      expect(yield* repository.git("tag", "--list")).toBe("");
     }),
   );
 });

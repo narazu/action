@@ -1,67 +1,6 @@
-import { $i as succeed, B as NumberFromString, C as runMain, Ca as liftPredicate, Ci as filterMap, Da as some, Ea as none, Fi as lastNonEmpty, G as String, Gn as fnUntraced, Hr as slice, Ii as map, J as TaggedError, Ji as failVoid, Kt as now, Lr as isNonEmpty, Mi as initNonEmpty, Ni as isReadonlyArrayNonEmpty, Oi as get, Pi as join, Qn as gen, S as valueTags, Sa as isSome, Si as filter, T as option, Ta as match, Ur as split, Wr as toUpperCase, Zn as fromResult, a as actionConfiguration, c as Runner, cr as provide, ct as isInt, d as runLinks, et as decodeOption, f as workflowRun, gi as append, gr as succeed$1, i as requireOrigin, kr as withSpan, l as input, nr as map$1, qi as fail, ri as provideMerge, rr as mapError, st as isGreaterThanOrEqualTo, ti as mergeAll, u as reportFailure, w as layer, wa as map$2, xa as isNone, yi as dedupe } from "./origin.mjs";
-import { a as stageOf, o as Ledger, r as latestDeployment, t as Backends } from "./backends.mjs";
-// src/core/roadblock.ts
-/** The release's roadblocks that aren't cleared, with their numbers. */
-const numberedOpenRoadblocks = (release) => filterMap(release.roadblocks, (roadblock, index) => isNone(roadblock.cleared) ? succeed({
-	number: index + 1,
-	roadblock
-}) : failVoid);
-/** Raises a roadblock on the release, as the last of its roadblocks. */
-function raiseRoadblock(release, raising) {
-	const roadblock = {
-		reason: some(raising.reason),
-		issues: raising.issues,
-		raised: raising.at,
-		run: some(raising.run),
-		cleared: none()
-	};
-	return {
-		release: {
-			...release,
-			roadblocks: append(release.roadblocks, roadblock)
-		},
-		number: release.roadblocks.length + 1
-	};
-}
-/**
-* Dismisses the roadblock with that number. Refuses a number the release has
-* no roadblock for, and a roadblock that's already cleared.
-*/
-function dismissRoadblock(release, number, dismissal) {
-	const index = number - 1;
-	return match(get(release.roadblocks, index), {
-		onNone: () => fail({
-			_tag: "NoSuchRoadblock",
-			count: release.roadblocks.length
-		}),
-		onSome: (roadblock) => match(roadblock.cleared, {
-			onSome: (clearing) => fail({
-				_tag: "AlreadyCleared",
-				clearing
-			}),
-			onNone: () => {
-				const cleared = {
-					_tag: "Dismissed",
-					at: dismissal.at,
-					note: dismissal.note,
-					run: some(dismissal.run)
-				};
-				return succeed({
-					...release,
-					roadblocks: map(release.roadblocks, (each, eachIndex) => eachIndex === index ? {
-						...roadblock,
-						cleared: some(cleared)
-					} : each)
-				});
-			}
-		})
-	});
-}
-/**
-* The issue IDs in an `issues` input: separated by commas, whitespace or new
-* lines, uppercased, without duplicates, in the order given.
-*/
-const parseIssues = (input) => dedupe(map(filter(split(input, /[\s,]/), isNonEmpty), toUpperCase));
+import { $n as gen, C as valueTags, E as option, Ea as isSome, K as String, Kn as fnUntraced, Qn as fromResult, T as layer, Ta as isNone, V as NumberFromString, Wr as slice, Y as TaggedError, ai as provideMerge, ct as isGreaterThanOrEqualTo, d as reportFailure, f as runLinks, i as requireOrigin, ir as mapError, jr as withSpan, ka as match, l as Runner, lt as isInt, o as ledgerConfiguration, p as workflowRun, qt as now, ri as mergeAll, rr as map, tt as decodeOption, u as input, ur as provide, vr as succeed, w as runMain } from "./origin.mjs";
+import { a as stageOf, o as Ledger, r as latestDeployment, s as requireTip, t as Backends } from "./backends.mjs";
+import { i as raiseRoadblock, n as dismissRoadblock, r as parseIssues, t as describeOpenRoadblocks } from "./roadblock2.mjs";
 // src/actions/roadblock.ts
 /** The roadblock can't be raised or dismissed, because of the inputs, the configuration or the tip. */
 var RoadblockError = class extends TaggedError()("RoadblockError", { message: String }) {};
@@ -112,8 +51,7 @@ const requestedChange = gen(function* () {
 const roadblock = gen(function* () {
 	const runner = yield* Runner;
 	const run = yield* workflowRun;
-	const settings = yield* actionConfiguration;
-	if (isNone(settings.ledger)) return yield* new RoadblockError({ message: "The configuration names no ledger, so there's no release to roadblock. Set `ledger` to one of the `backends`." });
+	const settings = yield* ledgerConfiguration;
 	const change = yield* requestedChange;
 	const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
 	const backends = yield* Backends;
@@ -121,9 +59,7 @@ const roadblock = gen(function* () {
 		const ledger = yield* Ledger;
 		const links = yield* runLinks;
 		const now$1 = yield* now;
-		const tip = yield* ledger.tip(origin);
-		if (isNone(tip)) return yield* new RoadblockError({ message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to roadblock.` });
-		const { id, release: before } = tip.value;
+		const { id, release: before } = yield* requireTip(origin, "roadblock");
 		const { release, number, done } = yield* valueTags(change, {
 			Raise: ({ reason, issues }) => {
 				const raised = raiseRoadblock(before, {
@@ -132,7 +68,7 @@ const roadblock = gen(function* () {
 					at: now$1,
 					run: links.run
 				});
-				return succeed$1({
+				return succeed({
 					...raised,
 					done: `Raised roadblock ${raised.number} on the release ${id}: ${reason}`
 				});
@@ -141,7 +77,7 @@ const roadblock = gen(function* () {
 				at: now$1,
 				note,
 				run: links.run
-			})).pipe(mapError((refusal) => new RoadblockError({ message: refusalMessage(before, number, refusal) })), map$1((dismissed) => ({
+			})).pipe(mapError((refusal) => new RoadblockError({ message: refusalMessage(before, number, refusal) })), map((dismissed) => ({
 				release: dismissed,
 				number,
 				done: `Dismissed roadblock ${number} on the release ${id}.`
@@ -152,7 +88,7 @@ const roadblock = gen(function* () {
 			release
 		});
 		yield* runner.info(done);
-		yield* runner.info(match(openRoadblockList(release), {
+		yield* runner.info(match(describeOpenRoadblocks(release), {
 			onSome: (list) => `The release is roadblocked, by ${list}.`,
 			onNone: () => `The release isn't roadblocked any more: it's back in ${latestDeployment(release).environment}.`
 		}));
@@ -166,19 +102,9 @@ const roadblock = gen(function* () {
 		});
 	}).pipe(provide(backends.layerFor(settings)));
 }).pipe(withSpan("roadblock"));
-/** The open roadblocks, as "roadblock 1 (reason) and roadblock 3 (reason)". None if there are none. */
-const openRoadblockList = (release) => map$2(liftPredicate(numberedOpenRoadblocks(release), isReadonlyArrayNonEmpty), (open) => {
-	const described = map(open, ({ number, roadblock }) => match(roadblock.reason, {
-		onSome: (reason) => `roadblock ${number} (${reason})`,
-		onNone: () => `roadblock ${number} (raised in the ledger, with no reason)`
-	}));
-	const others = initNonEmpty(described);
-	const last = lastNonEmpty(described);
-	return isReadonlyArrayNonEmpty(others) ? `${join(others, ", ")} and ${last}` : last;
-});
 const clearingDescription = (clearing) => clearing._tag === "Resolved" ? `resolved, by the deployment of ${slice(clearing.commit, 0, 7)}` : "dismissed";
 const refusalMessage = (release, number, refusal) => {
-	const openList = match(openRoadblockList(release), {
+	const openList = match(describeOpenRoadblocks(release), {
 		onSome: (list) => `The open ones are ${list}.`,
 		onNone: () => "None of its roadblocks are open."
 	});

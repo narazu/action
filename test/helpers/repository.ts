@@ -68,6 +68,11 @@ export interface TestRepository {
   write(path: string, content: string): Effect.Effect<void>;
   /** A shallow clone of this repository, as `actions/checkout` makes by default. */
   readonly shallowClone: Effect.Effect<TestRepository>;
+  /**
+   * A bare repository, added as this one's `origin`, with this one's
+   * branches pushed to it: what a checkout pushes tags to.
+   */
+  readonly addRemote: Effect.Effect<TestRepository>;
 }
 
 /** The services a {@link TestRepository} uses, from `NodeServices.layer`. */
@@ -146,6 +151,15 @@ const repositoryIn = (directory: string) =>
           runGit(directory, ["clone", "--quiet", "--depth=1", `file://${directory}`, clone]),
         );
         return yield* repositoryIn(clone);
+      }).pipe(withServices),
+      addRemote: Effect.gen(function* () {
+        const remote = yield* fileSystem
+          .makeTempDirectoryScoped({ prefix: "narazu-remote-" })
+          .pipe(Effect.orDie);
+        yield* withServices(runGit(remote, ["init", "--quiet", "--bare"]));
+        yield* git("remote", "add", "origin", `file://${remote}`);
+        yield* git("push", "--quiet", "--all", "origin");
+        return yield* repositoryIn(remote);
       }).pipe(withServices),
     };
     return repository;

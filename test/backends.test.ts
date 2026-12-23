@@ -1,28 +1,27 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Layer, Option } from "effect";
 import { Backends, liveBackends } from "../src/backends.ts";
-import type { Configuration } from "../src/configuration.ts";
-import { DEFAULT_CONFIGURATION } from "../src/configuration.ts";
+import { DEFAULT_CONFIGURATION, type LedgerConfiguration } from "../src/configuration.ts";
 import { IssueTracker } from "../src/issue-tracker.ts";
 import { Ledger } from "../src/ledger.ts";
 import { sha } from "./helpers/ledger-contract.ts";
 import { linearConfiguration, makeFakeLinear } from "./helpers/linear.ts";
 
-const configuration: Configuration = {
+const configuration: LedgerConfiguration = {
   ...DEFAULT_CONFIGURATION,
   origins: [
     { name: "main", branch: "main" },
     { name: "hotfix", branch: "hotfix/*" },
   ],
   environments: ["dev", "staging"],
-  ledger: Option.some("linear"),
+  ledger: "linear",
   issueTracker: Option.some("linear"),
   backends: { linear: Option.some(linearConfiguration) },
 };
 
 /** Runs `use` with the backends the configuration picks, over a fake Linear workspace. */
 const withBackends = <A, E>(
-  picked: Configuration,
+  picked: LedgerConfiguration,
   use: Effect.Effect<A, E, Ledger | IssueTracker>,
 ) =>
   Effect.gen(function* () {
@@ -32,7 +31,10 @@ const withBackends = <A, E>(
 
 const shippedBy = (message: string) =>
   IssueTracker.use((issueTracker) =>
-    issueTracker.shipped({ commits: [{ sha: sha("a"), message }], pullRequests: [] }),
+    issueTracker.shipped({
+      commits: [{ sha: sha("a"), author: "Ada", message }],
+      pullRequests: [],
+    }),
   );
 
 describe("Backends.layer", () => {
@@ -42,10 +44,10 @@ describe("Backends.layer", () => {
       const error = yield* Effect.flip(
         Effect.provide(
           Ledger.use(Effect.succeed),
-          backends.layerFor({ ...configuration, ledger: Option.none() }),
+          backends.layerFor({ ...configuration, backends: { linear: Option.none() } }),
         ),
       );
-      expect(error.message).toMatch(/^The configuration names no ledger/);
+      expect(error.message).toBe("The ledger `linear` isn't set up under `backends`.");
     }).pipe(
       Effect.provide(
         Layer.merge(
@@ -75,16 +77,5 @@ describe("liveBackends", () => {
         expect(yield* shippedBy("fix: NAR-12")).toEqual([]);
       }),
     ),
-  );
-
-  it.effect("fails when the configuration names no ledger", () =>
-    Effect.gen(function* () {
-      const error = yield* Effect.flip(
-        withBackends({ ...configuration, ledger: Option.none() }, Ledger.use(Effect.succeed)),
-      );
-      expect(error.message).toBe(
-        "The configuration names no ledger, so there's nowhere to record releases. Set `ledger` to one of the `backends`.",
-      );
-    }),
   );
 });
