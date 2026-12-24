@@ -1,0 +1,37 @@
+name: Narazu Promote
+description: >-
+  Promotes an origin's unpromoted release. It creates the Git tag of its final version on the release's commit, through GitHub's API with the `token` input, and marks the release promoted in the ledger. The checkout needs the full history (`fetch-depth: 0`).
+author: Narazu contributors
+
+inputs:
+  origin:
+    description: The origin whose release to promote. Found from the branch when not set.
+    required: false
+  config:
+    description: The path of Narazu's configuration file, from the repository's root.
+    required: false
+    default: .github/narazu.yaml
+  token:
+    description: >-
+      The GitHub token Narazu creates the tag with. It needs `contents: write`. The tag's tagger is the token's identity: github-actions[bot] for the workflow's own token. A tag created with the workflow's own token doesn't start other workflows, so pass a token from your own GitHub App, such as from `actions/create-github-app-token`, to run workflows on it.
+    required: false
+    default: ${{ github.token }}
+  linear-api-key:
+    description: A Linear API key that can read and write releases. Needed when Linear is a backend. Set it from a repository secret, such as `${{ secrets.LINEAR_API_KEY }}`.
+    required: false
+
+outputs:
+  origin:
+    description: The origin whose release was promoted.
+  release:
+    description: The ledger's ID for the release.
+  version:
+    description: The final version, such as 1.3.0.
+  tag:
+    description: The Git tag created for it, such as v1.3.0.
+  commit:
+    description: The SHA of the release's commit, which the tag is on.
+
+runs:
+  using: node24
+  main: ../dist/promote.mjs

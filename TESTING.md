@@ -21,7 +21,8 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
   - `Ledger`: reads and writes the origins' tips, marks a tip promoted, and keeps its snapshot. Each backend that can be the ledger is a layer of it, such as Linear's. Its test layer is a fake, in memory.
   - `IssueTracker`: the issues a deployment ships, from its commits and their pull requests. Each backend that can be the issue tracker is a layer of it, such as Linear's. Its test layer is a fake, in memory, which records what it was asked.
   - A publisher service, to publish a snapshot, once there is one.
-  - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry, reading and pushing tags. It has only a live layer: tests use real repositories.
+  - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry and reading tags. It has only a live layer: tests use real repositories.
+  - `Tags`: creates the Git tag of a promoted release, where the repository is hosted. Its live layer is GitHub's API. Its test layer is a fake, in memory, which also tags the test repository, as the next run's checkout would fetch the tag.
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
   - Effect's own clock and random numbers, so tests control time and identity.
 
@@ -29,7 +30,7 @@ A rule from the glossary belongs in the core, where a unit test can reach it. Th
 
 ### Mutation tests
 
-`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. It takes a few minutes, so it isn't part of `pnpm pipeline`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
+`pnpm test:mutation` runs [Stryker](https://stryker-mutator.io), which makes many small changes to `src/` (a `>` for a `>=`, a condition that's always true, a string left empty) and runs the tests against each. A change no test notices is a bug the tests would miss. The report is in `reports/mutation/index.html`. On your machine it runs two workers (CI takes every core), and only re-tests the mutants whose code or tests changed since your last run (`reports/stryker-incremental.json`): delete that file, or pass `--force`, to test them all. A full run takes a while, so it isn't part of `pnpm pipeline`: the [Mutation tests](.github/workflows/mutation.yaml) workflow runs it every Monday, and on demand, and keeps the report.
 
 Every change should be caught, so the score stays at 100%, and a run with a survivor fails. When one survives, write the test that catches it. If it really can't make a difference, mark it in the source, with the reason:
 
@@ -54,6 +55,7 @@ Fast and deterministic, with nothing external.
 - **Property tests** on versions: adding a commit and then its revert leaves the projected version unchanged. The highest bump wins, in any order of commits.
 - **Stages:** a deployment resolves the roadblocks it fixes: those with no linked issues, and those with an issue it ships. `narazu/action/promote` refuses a roadblocked or promoted release. An undeclared environment fails, and so does a branch that matches no origin.
 - **Roadblocks:** a roadblock's number is its place among the release's roadblocks, from 1. Dismissing refuses a number the release doesn't have, and a roadblock already cleared. The `issues` input is split on commas and whitespace, uppercased and deduplicated.
+- **Snapshots:** a release's snapshot keeps its commits oldest first, each with its author and the bump it contributed, and the release's deployments, roadblocks and issues.
 - **Configuration:** parsing and validating `.github/narazu.yaml`. One ledger at most, which names a backend that's set up under `backends`.
 
 ## Integration tests
@@ -61,7 +63,7 @@ Fast and deterministic, with nothing external.
 The core, the actions and Git together, with fake backends.
 
 - **The fake backends** are in memory, and can be inspected: what's in the ledger, what the issue tracker was asked, what each publisher received.
-- **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history, and a bare repository as the remote. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
+- **Git is real.** Tests build throwaway repositories in a temporary folder, with real commits, tags, merges and rewritten history. That covers ancestry checks, collisions between origins (a hotfix promotes 1.2.1, and `main` then projects 1.2.2) and rewritten history, without faking Git.
 - **Faults on demand for `narazu/action/promote`.** The fake fails wherever a test asks: before the tag, after the tag but before the ledger, or at one publisher of several. Running `narazu/action/promote` again must then be idempotent. It must not tag twice, it must finish the ledger, and it must retry only the failed publications, from the same snapshot.
 - **The actions** run with their live layers, except the runner's test layer, and with simulated inputs and `GITHUB_*` variables. `test/helpers/action-world.ts` sets that up: a repository with the configuration file, the fake backends, and `runAction`.
 - **Long histories:** `git log` is read as a stream, and a test with thousands of commits checks the result.
@@ -71,6 +73,7 @@ The core, the actions and Git together, with fake backends.
 A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Ledger` interface, runs against the fake and against each real backend** (`test/helpers/ledger-contract.ts`). If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
 
 - **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the suite runs against the Linear backend over a fake Linear API (`test/helpers/linear.ts`), which answers each GraphQL operation from memory, and pull requests say so. That checks the backend's own logic, but not that Linear answers the way the fake does.
+- **GitHub's tags** (`test/github-tags.test.ts`) run over a fake GitHub API (`test/helpers/github.ts`), which answers the Git operations Narazu calls from memory: what Narazu sends, tags already there, and GitHub's errors. They check why a request failed by the error's `reason`, not its message. The messages are checked in one place, `test/github-errors.test.ts`, with an inline snapshot of each.
 - **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and archive it afterwards.

@@ -1,0 +1,71 @@
+name: GitHub API description
+
+# GitHub publishes its REST API's description in github/rest-api-description.
+# Every week, this copies the operations Narazu calls, regenerates the client,
+# and opens a pull request if anything changed, or pushes to the one that's
+# open.
+#
+# The pull request is opened with a token from the narazu GitHub App, since
+# one opened with GITHUB_TOKEN doesn't start CI. If CI fails on it, GitHub
+# changed something Narazu uses.
+on:
+  schedule:
+    - cron: "0 6 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: github-openapi
+
+jobs:
+  update:
+    name: Update GitHub's API description
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.NARAZU_APP_ID }}
+          private-key: ${{ secrets.NARAZU_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ steps.token.outputs.token }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm github:api
+      - id: changes
+        name: Check whether anything changed
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "GitHub's API description hasn't changed."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open or update the pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C github-openapi
+          git add src/github
+          git commit -m "Update GitHub's API description"
+          git push --force origin github-openapi
+
+          body="GitHub's API description changed. This copies the operations Narazu calls from [github/rest-api-description](https://github.com/github/rest-api-description), and regenerates the client.
+
+          If CI fails, GitHub changed something Narazu uses: fix the code that uses it on this branch.
+
+          Opened by the [GitHub API description](https://github.com/${{ github.repository }}/actions/workflows/github-api.yaml) workflow."
+
+          # An open pull request already has the push.
+          if [ "$(gh pr view github-openapi --json state --jq .state 2>/dev/null)" != "OPEN" ]; then
+            gh pr create --head github-openapi --base main --title "Update GitHub's API description" --body "$body"
+          fi

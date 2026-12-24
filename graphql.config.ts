@@ -1,6 +1,6 @@
 // The GraphQL operations Narazu sends to Linear, generated into typed
 // `effect/graphql` operations by `pnpm generate` (graphqlgen). The schema is
-// Linear's own, copied from its SDK by `pnpm linear:schema`.
+// Linear's own, copied from its SDK by `pnpm linear:api`.
 import { defineConfig } from "@effect/graphql-generator/Config";
 
 export default defineConfig({

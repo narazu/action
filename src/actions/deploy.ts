@@ -1,6 +1,6 @@
 import { Array, DateTime, Effect, Match, Option, Schema, SemVer, Stream, String } from "effect";
 import { Backends } from "../backends.ts";
-import { actionConfiguration, type Configuration } from "../configuration.ts";
+import { type LedgerConfiguration, ledgerConfiguration } from "../configuration.ts";
 import type { Bump } from "../core/bump.ts";
 import { recordDeployment } from "../core/deploy.ts";
 import {
@@ -11,11 +11,11 @@ import {
   type Tip,
 } from "../core/release.ts";
 import { tagFor } from "../core/version.ts";
-import { Git } from "../git.ts";
+import { Git, tagRevision } from "../git.ts";
 import { IssueTracker } from "../issue-tracker.ts";
 import { Ledger } from "../ledger.ts";
 import { requireOrigin } from "../origin.ts";
-import { type Projected, projectVersion, tagRevision } from "../projection.ts";
+import { type Projected, projectVersion } from "../projection.ts";
 import { pullRequestNumber } from "../pull-requests.ts";
 import { input, Runner, runLinks, workflowRun } from "../runner.ts";
 
@@ -64,7 +64,7 @@ export const deploy = Effect.gen(function* () {
   const git = yield* Git;
   const run = yield* workflowRun;
 
-  const settings = yield* actionConfiguration;
+  const settings = yield* ledgerConfiguration;
   const environment = yield* environmentName;
   if (!Array.contains(settings.environments, environment)) {
     const declared = Array.isReadonlyArrayNonEmpty(settings.environments)
@@ -72,12 +72,6 @@ export const deploy = Effect.gen(function* () {
       : "There are none: declare them under `environments`.";
     return yield* new DeployError({
       message: `The environment \`${environment}\` isn't declared in the configuration. ${declared}`,
-    });
-  }
-  if (Option.isNone(settings.ledger)) {
-    return yield* new DeployError({
-      message:
-        "The configuration names no ledger, so there's nowhere to record the deployment. Set `ledger` to one of the `backends`.",
     });
   }
   const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
@@ -123,7 +117,7 @@ const recordOnTip = Effect.fnUntraced(function* ({
   head,
   projection,
 }: {
-  readonly settings: Configuration;
+  readonly settings: LedgerConfiguration;
   readonly environment: string;
   readonly origin: string;
   readonly head: string;

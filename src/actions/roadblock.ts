@@ -1,6 +1,6 @@
-import { Array, Config, DateTime, Effect, Match, Option, Schema, String } from "effect";
+import { Config, DateTime, Effect, Match, Option, Schema, String } from "effect";
 import { Backends } from "../backends.ts";
-import { actionConfiguration } from "../configuration.ts";
+import { ledgerConfiguration } from "../configuration.ts";
 import {
   type Clearing,
   latestDeployment,
@@ -10,11 +10,11 @@ import {
 import {
   dismissRoadblock,
   type DismissalRefusal,
-  numberedOpenRoadblocks,
+  describeOpenRoadblocks,
   parseIssues,
   raiseRoadblock,
 } from "../core/roadblock.ts";
-import { Ledger } from "../ledger.ts";
+import { Ledger, requireTip } from "../ledger.ts";
 import { requireOrigin } from "../origin.ts";
 import { input, Runner, runLinks, workflowRun } from "../runner.ts";
 
@@ -108,13 +108,7 @@ export const roadblock = Effect.gen(function* () {
   const runner = yield* Runner;
   const run = yield* workflowRun;
 
-  const settings = yield* actionConfiguration;
-  if (Option.isNone(settings.ledger)) {
-    return yield* new RoadblockError({
-      message:
-        "The configuration names no ledger, so there's no release to roadblock. Set `ledger` to one of the `backends`.",
-    });
-  }
+  const settings = yield* ledgerConfiguration;
   const change = yield* requestedChange;
   const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
 
@@ -124,13 +118,8 @@ export const roadblock = Effect.gen(function* () {
     const links = yield* runLinks;
     const now = yield* DateTime.now;
 
-    const tip = yield* ledger.tip(origin);
-    if (Option.isNone(tip)) {
-      return yield* new RoadblockError({
-        message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to roadblock.`,
-      });
-    }
-    const { id, release: before } = tip.value;
+    const tip = yield* requireTip(origin, "roadblock");
+    const { id, release: before } = tip;
 
     const { release, number, done } = yield* Match.valueTags(change, {
       Raise: ({ reason, issues }) => {
@@ -156,7 +145,7 @@ export const roadblock = Effect.gen(function* () {
 
     yield* runner.info(done);
     yield* runner.info(
-      Option.match(openRoadblockList(release), {
+      Option.match(describeOpenRoadblocks(release), {
         onSome: (list) => `The release is roadblocked, by ${list}.`,
         onNone: () =>
           `The release isn't roadblocked any more: it's back in ${latestDeployment(release).environment}.`,
@@ -174,25 +163,6 @@ export const roadblock = Effect.gen(function* () {
   }).pipe(Effect.provide(backends.layerFor(settings)));
 }).pipe(Effect.withSpan("roadblock"));
 
-/** The open roadblocks, as "roadblock 1 (reason) and roadblock 3 (reason)". None if there are none. */
-const openRoadblockList = (release: UnpromotedRelease): Option.Option<string> =>
-  Option.map(
-    Option.liftPredicate(numberedOpenRoadblocks(release), Array.isReadonlyArrayNonEmpty),
-    (open) => {
-      const described = Array.map(open, ({ number, roadblock }) =>
-        Option.match(roadblock.reason, {
-          onSome: (reason) => `roadblock ${number} (${reason})`,
-          onNone: () => `roadblock ${number} (raised in the ledger, with no reason)`,
-        }),
-      );
-      const others = Array.initNonEmpty(described);
-      const last = Array.lastNonEmpty(described);
-      return Array.isReadonlyArrayNonEmpty(others)
-        ? `${Array.join(others, ", ")} and ${last}`
-        : last;
-    },
-  );
-
 const clearingDescription = (clearing: Clearing): string =>
   clearing._tag === "Resolved"
     ? `resolved, by the deployment of ${String.slice(clearing.commit, 0, 7)}`
@@ -203,7 +173,7 @@ const refusalMessage = (
   number: number,
   refusal: DismissalRefusal,
 ): string => {
-  const openList = Option.match(openRoadblockList(release), {
+  const openList = Option.match(describeOpenRoadblocks(release), {
     onSome: (list) => `The open ones are ${list}.`,
     onNone: () => "None of its roadblocks are open.",
   });

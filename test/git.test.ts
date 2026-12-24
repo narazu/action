@@ -76,8 +76,8 @@ describe("Git.commits", () => {
       const first = yield* repository.commit("fix: a\n\nA body,\n\nin two paragraphs.");
       const second = yield* repository.commit("feat: b");
       expect(yield* commits(repository, Option.none(), second)).toEqual([
-        { sha: second, message: "feat: b" },
-        { sha: first, message: "fix: a\n\nA body,\n\nin two paragraphs." },
+        { sha: second, author: "Narazu tests", message: "feat: b" },
+        { sha: first, author: "Narazu tests", message: "fix: a\n\nA body,\n\nin two paragraphs." },
       ]);
     }),
   );
@@ -89,7 +89,7 @@ describe("Git.commits", () => {
       yield* repository.tag("v1.0.0");
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.some("v1.0.0"), after)).toEqual([
-        { sha: after, message: "fix: b" },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
       ]);
     }),
   );
@@ -100,7 +100,7 @@ describe("Git.commits", () => {
       const deployed = yield* repository.commit("feat: a");
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.some(deployed), after)).toEqual([
-        { sha: after, message: "fix: b" },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
       ]);
       expect(yield* commits(repository, Option.some(after), deployed)).toEqual([]);
     }),
@@ -115,8 +115,25 @@ describe("Git.commits", () => {
       const long = yield* repository.commit(`fix: a\n\n${body}`);
       const after = yield* repository.commit("fix: b");
       expect(yield* commits(repository, Option.none(), after)).toEqual([
-        { sha: after, message: "fix: b" },
-        { sha: long, message: `fix: a\n\n${String.trimEnd(body)}` },
+        { sha: after, author: "Narazu tests", message: "fix: b" },
+        { sha: long, author: "Narazu tests", message: `fix: a\n\n${String.trimEnd(body)}` },
+      ]);
+    }),
+  );
+
+  it.effect("gives the author's name, not the committer's", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* repository.git(
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--author=Ada Lovelace <ada@narazu.invalid>",
+        "--message=feat: a",
+      );
+      const head = yield* repository.head;
+      expect(yield* commits(repository, Option.none(), head)).toEqual([
+        { sha: head, author: "Ada Lovelace", message: "feat: a" },
       ]);
     }),
   );

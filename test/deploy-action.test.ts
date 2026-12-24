@@ -379,7 +379,10 @@ describe("narazu/action/deploy", () => {
     it.effect("any environment when none are declared", () =>
       Effect.gen(function* () {
         const world = yield* makeWorld();
-        yield* world.repository.write(".github/narazu.yaml", "tag-prefix: v\n");
+        yield* world.repository.write(
+          ".github/narazu.yaml",
+          "ledger: linear\nbackends:\n  linear:\n    pipelines: {}\n    environments: {}\n",
+        );
         yield* world.repository.commit("fix: a");
         expect((yield* failure(world)).message).toBe(
           "The environment `staging` isn't declared in the configuration. There are none: declare them under `environments`.",
@@ -405,7 +408,7 @@ describe("narazu/action/deploy", () => {
         );
         yield* world.repository.commit("fix: a");
         expect((yield* failure(world)).message).toBe(
-          "The configuration names no ledger, so there's nowhere to record the deployment. Set `ledger` to one of the `backends`.",
+          "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
         );
       }),
     );

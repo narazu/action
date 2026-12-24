@@ -111,7 +111,7 @@ export class Git extends Context.Service<
           output([
             "log",
             "-z",
-            "--format=%H%n%B",
+            "--format=%H%n%an%n%B",
             Option.match(from, {
               onNone: () => to,
               onSome: (revision) => `${revision}..${to}`,
@@ -122,6 +122,9 @@ export class Git extends Context.Service<
     }),
   );
 }
+
+/** The revision of a tag, which a branch of the same name can't shadow. */
+export const tagRevision = (tag: string): string => `refs/tags/${tag}`;
 
 /** Splits a stream of text into the pieces between separators, however the text is chunked. */
 function splitOn(separator: string) {
@@ -139,10 +142,16 @@ function splitOn(separator: string) {
 }
 
 /**
- * One commit from `git log -z --format=%H%n%B`: its SHA on the first line,
- * then its message. The format always puts a newline after the SHA.
+ * One commit from `git log -z --format=%H%n%an%n%B`: its SHA on the first
+ * line, its author's name on the second, then its message. The format always
+ * puts a newline after the SHA and the name.
  */
 function parseLogRecord(record: string): Commit {
-  const [sha, lines] = Array.unprepend(String.split(record, "\n"));
-  return { sha, message: String.trimEnd(Array.join(lines, "\n")) };
+  const lines = String.split(record, "\n");
+  return {
+    sha: Array.headNonEmpty(lines),
+    // Stryker disable next-line ArrowFunction,StringLiteral: the format always has the line
+    author: Option.getOrElse(Array.get(lines, 1), () => ""),
+    message: String.trimEnd(Array.join(Array.drop(lines, 2), "\n")),
+  };
 }

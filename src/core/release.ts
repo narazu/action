@@ -98,6 +98,8 @@ export interface Snapshot {
   readonly commits: ReadonlyArray<ReleaseCommit>;
   readonly deployments: Array.NonEmptyReadonlyArray<Deployment>;
   readonly roadblocks: ReadonlyArray<Roadblock>;
+  /** The issues it ships, as the issue tracker found them. */
+  readonly issues: ReadonlyArray<string>;
   readonly promotion: Promotion;
 }
 

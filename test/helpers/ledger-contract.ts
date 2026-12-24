@@ -113,6 +113,7 @@ export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({
   ],
   deployments: tip.release.deployments,
   roadblocks: tip.release.roadblocks,
+  issues: tip.release.issues,
   promotion: {
     at: at("2026-12-17T09:00:00Z"),
     commit: sha("b"),

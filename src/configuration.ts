@@ -237,6 +237,12 @@ export const Configuration = Schema.Struct({
 });
 export type Configuration = typeof Configuration.Type;
 
+/** The configuration of an action that works on releases, which live in the ledger. */
+export interface LedgerConfiguration extends Omit<Configuration, "ledger"> {
+  /** The backend that's the ledger. */
+  readonly ledger: Option.Option.Value<Configuration["ledger"]>;
+}
+
 /** Narazu reads its configuration file, and never writes it, so nothing encodes back to YAML. */
 // Stryker disable all: Narazu never encodes a configuration
 const neverWritten = <Encoded, Decoded>() =>
@@ -341,3 +347,19 @@ export const actionConfiguration = Effect.gen(function* () {
   }
   return Option.getOrElse(configuration, () => DEFAULT_CONFIGURATION);
 }).pipe(Effect.withSpan("actionConfiguration"));
+
+/**
+ * The configuration of an action that works on releases: deploy, roadblock
+ * and promote. Fails if it names no ledger, since that's where releases are.
+ */
+export const ledgerConfiguration = Effect.gen(function* () {
+  const configuration = yield* actionConfiguration;
+  if (Option.isNone(configuration.ledger)) {
+    return yield* new ConfigurationError({
+      message:
+        "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
+    });
+  }
+  const withLedger: LedgerConfiguration = { ...configuration, ledger: configuration.ledger.value };
+  return withLedger;
+});

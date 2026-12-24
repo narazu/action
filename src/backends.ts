@@ -2,7 +2,7 @@ import { type Config, Context, Effect, Layer, Option } from "effect";
 import { linearIssueTracker } from "./backends/linear/issue-tracker.ts";
 import { linearLedger } from "./backends/linear/ledger.ts";
 import { LinearClient } from "./backends/linear/client.ts";
-import type { Configuration } from "./configuration.ts";
+import type { LedgerConfiguration } from "./configuration.ts";
 import { IssueTracker } from "./issue-tracker.ts";
 import { Ledger, LedgerError } from "./ledger.ts";
 
@@ -18,7 +18,7 @@ export class Backends extends Context.Service<
   {
     /** The ledger, and the issue tracker or `IssueTracker.none`. */
     readonly layerFor: (
-      configuration: Configuration,
+      configuration: LedgerConfiguration,
     ) => Layer.Layer<Ledger | IssueTracker, BackendsError>;
   }
 >()("narazu/Backends") {
@@ -31,30 +31,27 @@ export class Backends extends Context.Service<
 
 /**
  * The real backends the configuration picks, talking to Linear through
- * `linearClient`. Fails if the configuration names no ledger.
+ * `linearClient`.
  */
 export function liveBackends(
-  configuration: Configuration,
+  configuration: LedgerConfiguration,
   linearClient: Layer.Layer<LinearClient, Config.ConfigError>,
 ): Layer.Layer<Ledger | IssueTracker, BackendsError> {
   // Linear is the only backend, so a ledger or an issue tracker is Linear.
   const linear = configuration.backends.linear;
-  const ledger = Option.match(
-    Option.flatMap(configuration.ledger, () => linear),
-    {
-      onNone: () =>
-        Layer.effect(
-          Ledger,
-          Effect.fail(
-            new LedgerError({
-              message:
-                "The configuration names no ledger, so there's nowhere to record releases. Set `ledger` to one of the `backends`.",
-            }),
-          ),
+  const ledger = Option.match(linear, {
+    // The configuration's own checks refuse a ledger that isn't set up under `backends`.
+    onNone: () =>
+      Layer.effect(
+        Ledger,
+        Effect.fail(
+          new LedgerError({
+            message: `The ledger \`${configuration.ledger}\` isn't set up under \`backends\`.`,
+          }),
         ),
-      onSome: linearLedger,
-    },
-  );
+      ),
+    onSome: linearLedger,
+  });
   const issueTracker = Option.isSome(Option.flatMap(configuration.issueTracker, () => linear))
     ? linearIssueTracker
     : IssueTracker.none;

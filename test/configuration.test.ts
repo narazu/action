@@ -1,12 +1,25 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { Array, Effect, FileSystem, Option, Path, Result, SemVer, String } from "effect";
+import {
+  Array,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Result,
+  SemVer,
+  String,
+} from "effect";
 import {
   ConfigurationError,
   DEFAULT_CONFIGURATION,
+  ledgerConfiguration,
   loadConfiguration,
   parseConfiguration,
 } from "../src/configuration.ts";
+import { Runner } from "../src/runner.ts";
 
 const parse = (text: string) => parseConfiguration(text, "narazu.yaml");
 const parsed = (text: string) => Result.getOrThrow(parse(text));
@@ -361,5 +374,55 @@ describe("loadConfiguration", () => {
         expect(error.message).toMatch(/^narazu\.yaml: couldn't be read \(/);
       }),
     ),
+  );
+});
+
+describe("ledgerConfiguration", () => {
+  /** Reads the configuration of an action that needs the ledger, from a workspace with this file, if any. */
+  const read = (file: Option.Option<string>) =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "narazu-ledger-" });
+      if (Option.isSome(file)) {
+        yield* fileSystem.makeDirectory(path.join(workspace, ".github"));
+        yield* fileSystem.writeFileString(path.join(workspace, ".github/narazu.yaml"), file.value);
+      }
+      return yield* ledgerConfiguration.pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            Runner.layerTest,
+            ConfigProvider.layer(ConfigProvider.fromEnv({ env: { GITHUB_WORKSPACE: workspace } })),
+          ),
+        ),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+  const NO_LEDGER =
+    "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.";
+
+  it.effect("gives the configuration, with the ledger it names", () =>
+    Effect.gen(function* () {
+      const configuration = yield* read(
+        Option.some(
+          "ledger: linear\nbackends:\n  linear:\n    pipelines: {}\n    environments: {}\n",
+        ),
+      );
+      expect(configuration.ledger).toBe("linear");
+    }),
+  );
+
+  it.effect("fails when the configuration names no ledger", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(read(Option.some("tag-prefix: v\n")));
+      expect(error.message).toBe(NO_LEDGER);
+    }),
+  );
+
+  it.effect("fails when there's no configuration file", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(read(Option.none()));
+      expect(error.message).toBe(NO_LEDGER);
+    }),
   );
 });

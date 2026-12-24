@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "build": "tsdown",
-    "generate": "graphqlgen",
-    "generate:check": "graphqlgen --check",
-    "linear:schema": "curl -fsSL https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql -o src/backends/linear/schema.graphql && graphqlgen",
+    "generate": "graphqlgen && openapigen --spec src/github/openapi.json --name GitHubClient > src/github/client.openapi.ts",
+    "generate:check": "graphqlgen --check && openapigen --spec src/github/openapi.json --name GitHubClient | diff --brief - src/github/client.openapi.ts",
+    "linear:api": "curl -fsSL https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql -o src/backends/linear/schema.graphql && graphqlgen",
+    "github:api": "node scripts/github-openapi.ts && pnpm generate",
     "typecheck": "tsc --noEmit",
     "lint": "effect-tsgo oxlint --type-aware --deny-warnings",
     "format": "oxfmt",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@effect/graphql-generator": "^4.2.1",
+    "@effect/openapi-generator": "^4.2.1",
     "@effect/tsgo": "0.78.0",
     "@effect/vitest": "^4.2.1",
     "@stryker-mutator/core": "10.1.1",
