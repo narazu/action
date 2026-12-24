@@ -1,0 +1,109 @@
+// Copies GitHub's REST API description, trimmed to the operations Narazu
+// uses, to src/github/openapi.json, which `pnpm generate` turns into
+// a client. Run by `pnpm github:api`.
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import { Array, Effect, FileSystem, Layer, Predicate, Record, Schema, String } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import { GITHUB_API_VERSION } from "../src/github/api-version.ts";
+
+const DESCRIPTION_URL = `https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.${GITHUB_API_VERSION}.json`;
+const OUTPUT = "src/github/openapi.json";
+
+/** The operations Narazu calls, by their operation ID. */
+const OPERATIONS = ["git/create-tag", "git/create-ref", "git/get-ref", "git/get-tag"];
+
+/** Keys that only document, which the generated client doesn't need. */
+const DOCUMENTATION_ONLY = ["example", "examples", "x-github"];
+
+/** The parts of the description that are kept. */
+const Description = Schema.Struct({
+  openapi: Schema.String,
+  info: Schema.Struct({ title: Schema.String, version: Schema.String }),
+  servers: Schema.Unknown,
+  paths: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
+  components: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
+});
+type Description = typeof Description.Type;
+
+/** The value without the keys that only document, at any depth. */
+const withoutDocumentation = (value: unknown): unknown => {
+  if (Array.isArray(value)) return Array.map(value, withoutDocumentation);
+  if (!Predicate.isObject(value)) return value;
+  return Record.map(
+    Record.filter(value, (_, key) => !Array.contains(DOCUMENTATION_ONLY, key)),
+    withoutDocumentation,
+  );
+};
+
+/** Every `$ref` in the value, such as `#/components/schemas/release`. */
+const referencesIn = (value: unknown): ReadonlyArray<string> => {
+  if (Array.isArray(value)) return Array.flatMap(value, referencesIn);
+  if (!Predicate.isObject(value)) return [];
+  return Array.flatMap(Record.toEntries(value), ([key, inner]) =>
+    key === "$ref" && Predicate.isString(inner) ? [inner] : referencesIn(inner),
+  );
+};
+
+/** Whether the path item's entry is one of the operations Narazu calls. */
+const isCalled = (operation: unknown): boolean =>
+  Predicate.isObject(operation) &&
+  Predicate.isString(operation["operationId"]) &&
+  Array.contains(OPERATIONS, operation["operationId"]);
+
+/**
+ * The description with only the operations Narazu calls, and the components
+ * they reference, directly or through other components.
+ */
+const trim = (description: Description) => {
+  const paths = Record.filter(
+    Record.map(description.paths, (item) =>
+      Record.map(Record.filter(item, isCalled), withoutDocumentation),
+    ),
+    (item) => !Record.isEmptyRecord(item),
+  );
+
+  const components: Record<string, Record<string, unknown>> = {};
+  const pending = [...referencesIn(paths)];
+  const seen = new Set<string>();
+  for (let reference = pending.pop(); reference !== undefined; reference = pending.pop()) {
+    if (seen.has(reference)) continue;
+    seen.add(reference);
+    const [, , kind = "", name = ""] = String.split(reference, "/");
+    const component = withoutDocumentation(description.components[kind]?.[name]);
+    components[kind] = { ...components[kind], [name]: component };
+    pending.push(...referencesIn(component));
+  }
+
+  return {
+    openapi: description.openapi,
+    info: description.info,
+    servers: description.servers,
+    paths,
+    components,
+  };
+};
+
+/** The value with its keys sorted, so the file only changes when the API does. */
+const sorted = (value: unknown): unknown => {
+  if (Array.isArray(value)) return Array.map(value, sorted);
+  if (!Predicate.isObject(value)) return value;
+  return Record.fromEntries(
+    Array.map(Array.sort(Record.keys(value), String.Order), (key) => [key, sorted(value[key])]),
+  );
+};
+
+Effect.gen(function* () {
+  const client = yield* HttpClient.HttpClient;
+  const description = yield* client
+    .get(DESCRIPTION_URL)
+    .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Description)));
+  const json = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(
+    sorted(trim(description)),
+  );
+  const fileSystem = yield* FileSystem.FileSystem;
+  yield* fileSystem.writeFileString(OUTPUT, `${json}\n`);
+  yield* Effect.log(`Wrote ${OUTPUT}, with ${Array.join(OPERATIONS, ", ")}.`);
+}).pipe(
+  Effect.provide(Layer.merge(FetchHttpClient.layer, NodeServices.layer)),
+  NodeRuntime.runMain,
+);

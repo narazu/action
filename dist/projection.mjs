@@ -1,4 +1,4 @@
-import { $n as gen, Ci as drop, Ea as isSome, Gn as fn, Gr as split, Jr as trimEnd, Jt as concat, K as String, Kn as fnUntraced, Li as join, Mi as getSomes, Nn as asVoid, Oa as map$3, On as join$1, Pi as headNonEmpty, S as startBump, Sa as getOrElse, Ti as filter, Vt as make, Wi as unappend, Wt as ChildProcessSpawner, Xn as forkScoped, Y as TaggedError, Yt as decodeText, _ as highestBy, b as addCommit, bi as contains, dn as mkString, fa as Service, g as baseVersion, h as applyBump, hn as runFold, ji as get, ka as match, ln as mapError, m as workspace, ni as effect, nn as fromEffectDrain, on as map$1, qr as trim, rr as map, sn as mapAccum, st as is, v as promotedVersion, x as finishBump, xn as unwrap, zi as map$2, zr as isNonEmpty } from "./origin.mjs";
+import { $t as ChildProcessSpawner, An as unwrap, Fa as getOrElse, Gi as getSomes, Ha as match, Ii as drop, Ln as join$1, Ni as contains, Q as TaggedError, Qi as map$2, Ri as filter, S as startBump, Ta as Service, Va as map$3, Wi as get, Xi as join, Xr as isNonEmpty, Y as String, Yt as make, _ as highestBy, ai as trim, b as addCommit, bn as mkString, dn as fromEffectDrain, ft as is, g as baseVersion, gn as mapAccum, h as applyBump, hn as map$1, in as decodeText, m as workspace, mi as effect, mr as map, nr as fn, oi as trimEnd, qi as headNonEmpty, ra as unappend, ri as split, rn as concat, rr as fnUntraced, sr as forkScoped, ur as gen, v as promotedVersion, vn as mapError, wn as runFold, x as finishBump, za as isSome } from "./origin.mjs";
 // src/git.ts
 var GitError = class extends TaggedError()("GitError", { message: String }) {};
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String }) {};
@@ -62,45 +62,9 @@ var Git = class Git extends Service()("narazu/Git") {
 					onSome: (revision) => `${revision}..${to}`
 				}),
 				"--"
-			]).pipe(splitOn("\0"), map$1(parseLogRecord)),
-			createTag: (name, commit, message) => asVoid(text([
-				"-c",
-				`user.name=${TAGGER.name}`,
-				"-c",
-				`user.email=${TAGGER.email}`,
-				"tag",
-				"--annotate",
-				"--message",
-				message,
-				"--end-of-options",
-				name,
-				commit
-			])),
-			pushTag: (name) => asVoid(text([
-				"push",
-				"--quiet",
-				"origin",
-				tagRevision(name)
-			])),
-			deleteTag: (name) => asVoid(text([
-				"tag",
-				"--delete",
-				"--end-of-options",
-				name
-			])),
-			remoteHasTag: (name) => map(text([
-				"ls-remote",
-				"--tags",
-				"origin",
-				tagRevision(name)
-			]), (found) => isNonEmpty(trim(found)))
+			]).pipe(splitOn("\0"), map$1(parseLogRecord))
 		});
 	}));
-};
-/** The tagger of the tags Narazu makes: GitHub's own bot for workflows. */
-const TAGGER = {
-	name: "github-actions[bot]",
-	email: "41898282+github-actions[bot]@users.noreply.github.com"
 };
 /** The revision of a tag, which a branch of the same name can't shadow. */
 const tagRevision = (tag) => `refs/tags/${tag}`;

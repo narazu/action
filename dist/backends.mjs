@@ -1,4 +1,4 @@
-import { $ as Unknown, $i as getOrThrow, $n as gen, $r as findError, $t as fail$1, A as DateTimeUtcFromString, Aa as none, Ai as fromIterable, An as all, Ar as withParentSpan, At as fromInput$1, B as Number$1, Bi as reduce, Bn as die$1, Br as match$1, Bt as fromSetCookie, Ca as getOrThrow$1, Cn as failCauseUnsafe, Cr as tryPromise, Ct as redactUrl, D as ArraySchema, Di as findFirst, Dn as interrupt$1, Dr as useSpan, Dt as unwrap, Ea as isSome, En as makeUnsafe, Er as updateContext, Et as stripSearchAndHash, F as Int, Fa as setStackTraceLimit, Fn as callback, Fr as fromStep, Ft as parseRetryAfter$1, G as SemVerFromString, Ga as constVoid, Gt as transform$1, H as Option, Ha as hasProperty, Hi as some$1, Hn as fail, Ht as make$6, I as Json, Ia as BaseProto, Ii as isReadonlyArrayNonEmpty, In as catch_, Ir as modifyDelay, It as remove, J as StructWithRest, Ja as identity, Ji as get$3, Jn as forever, Jt as concat$1, K as String$1, Ka as constant, Kn as fnUntraced, Kr as toUpperCase, Kt as transform, L as Literals, La as Class, Li as join, Ln as context, Lr as setInputType, Lt as retryAfterDelay, M as DurationFromMillis, Ma as Number$2, Mi as getSomes, Mn as as, Mr as zip, Mt as isHeaders, N as Error$1, Na as mapInput, Ni as head, Nn as asVoid, Nr as zipWith, Nt as isRedactedName, O as Boolean, Oa as map$2, Oi as flatMap$1, Or as void_, Ot as CurrentRedactedNames$1, P as Finite, Pa as getStackTraceLimit, Pn as cached, Pr as exponential, Pt as merge$2, Q as Union, Qn as fromResult, Qr as fail$2, Qt as ensuring, R as NonEmptyArray, Ra as NodeInspectSymbol, Ri as lastNonEmpty, Rn as contextWith, Rr as toStep, Rt as set, Sa as getOrElse, Si as dedupeWith, Sn as endUnsafe, Sr as timeoutOrElse, St as fromInput, Ta as isNone, Ti as filter$1, Tn as unbounded, Tr as uninterruptibleMask, Tt as fromBody, U as OptionFromOptionalKey, Ua as constFalse, Ui as sort, Un as failCause, Ur as repeat, Ut as value, Va as redact, Vn as ensuring$1, Vr as matchAll, W as Record, Wa as constTrue, Wn as flatMap, Wr as slice, X as TaggedStruct, Xi as toEntries, Xr as clockWith, Xt as die, Y as TaggedError$1, Ya as pipeArguments, Yi as map$3, Yn as forkIn, Yr as Clock, Yt as decodeText, Zi as fail$4, Zn as fromOption, Zr as done, Zt as empty$5, _a as merge$1, _i as TaggedError, _n as succeed$3, _r as sleep, _t as format$1, aa as fromInputUnsafe, an as interruptWhen, ar as matchCauseEffect, at as encodeEffect, ba as fromNullishOr, bi as contains, bn as toReadableStreamEffect, br as sync, bt as appendAll, c as describeIssue, ca as millis, ci as provide, cn as mapEffect, cr as onInterrupt, da as Reference, di as makeUnsafe$1, dr as provideContext, dt as makeFilter, ea as isFailure, ei as hasInterrupts, en as filter, er as ignore, et as declare, fa as Service$1, fi as fail$3, fn as provideContext$1, fr as provideService, ft as optional, ga as getUnsafe, gi as TaggedClass, gn as runHead, gr as service, gt as withDecodingDefaultKey, ha as getOrUndefined$1, hi as DisablePropagation, hr as scoped, ht as tag, ia as try_, ii as provide$1, in as fromReadableStream, ir as mapError, it as decodeUnknownEffect, j as Defect, ja as some, ji as get$2, jn as andThen, jt as fromRecordUnsafe, k as DateTimeUtc, ka as match, ki as flatten, kn as acquireRelease, kr as withFiber, kt as empty$4, la as min, li as _await, ln as mapError$1, ma as get$1, mi as TracerTimingEnabled$1, mr as scope, mt as refine, na as mapError$2, ni as effect, nr as isEffect, nt as decodeResult, oa as isZero, oi as succeed$2, or as never, ot as encodeResult, pa as empty$2, pi as TracerEnabled$1, pn as retry, pr as runSync, pt as optionalKey, q as Struct, qa as dual, qi as fromEntries, qn as forEach, qt as now, ra as succeed$1, ri as mergeAll, rn as fromQueue, rr as map, rt as decodeTo, s as YamlDocument, sa as max, si as addFinalizer, sr as onError, ta as isSuccess, ti as isFailReason, tn as flattenIterable, tr as interrupt, u as input, ua as seconds, ui as doneUnsafe, un as mkArrayBuffer, ut as isSchema, vi as append, vn as suspend$1, vr as succeed, vt as omit, wa as getOrUndefined, wi as empty$6, wn as offerUnsafe, wr as try_$1, wt as setAll$1, xa as fromUndefinedOr, xi as dedupe, xn as unwrap$1, xr as tapError, xt as empty$3, ya as flatMap$2, yi as appendAll$1, yn as takeWhile, yr as suspend, yt as CurrentRedactedNames, z as NullOr, za as format, zi as map$1, zn as delay, zt as setAll } from "./origin.mjs";
+import { $ as TaggedStruct, $i as reduce, $n as fail, A as Boolean, Aa as merge$1, Ai as TaggedError, An as unwrap$1, Ar as suspend, At as fromInput, B as NonEmptyArray, Bi as findFirst, Bn as andThen, Br as withFiber, Bt as isHeaders, Ca as seconds, Ci as makeUnsafe$1, Cr as provideService, Ct as toCodecJson, Da as get$1, Di as DisablePropagation, Dn as suspend$1, Dr as service, Dt as CurrentRedactedNames, Ea as empty$2, Ei as TracerTimingEnabled$1, En as succeed$3, Er as scoped, Et as omit, F as Error$1, Fa as getOrElse, Fi as dedupeWith, Fn as makeUnsafe, Fr as try_$1, Ft as unwrap, G as Option, Ga as Number$2, Gi as getSomes, Gr as exponential, Gt as retryAfterDelay, H as NullOr, Ha as match, Hi as flatten, Hn as asVoid, Ht as merge$2, I as Finite, Ia as getOrThrow$1, In as interrupt$1, Ir as uninterruptibleMask, It as CurrentRedactedNames$1, J as SemVerFromString, Ja as setStackTraceLimit, Jn as context, Jr as setInputType, Jt as fromSetCookie, K as OptionFromOptionalKey, Ka as mapInput, Ki as head, Kr as fromStep, Kt as set, L as Int, La as getOrUndefined, Li as empty$6, Lr as updateContext, Lt as empty$4, M as DateTimeUtcFromString, Ma as flatMap$2, Mi as appendAll$1, Mn as failCauseUnsafe, Mr as tapError, Mt as setAll$1, N as Defect, Na as fromNullishOr, Ni as contains, Nn as offerUnsafe, Nr as timeoutOrElse, Nt as fromBody, Oa as getOrUndefined$1, On as takeWhile, Or as sleep, Ot as appendAll, P as DurationFromMillis, Pa as fromUndefinedOr, Pi as dedupe, Pn as unbounded, Pr as tryPromise, Pt as stripSearchAndHash, Q as TaggedError$1, Qa as format, Qi as map$1, Qn as ensuring$1, Qr as matchAll, Qt as stringOrRedacted, R as Json, Ra as isNone, Ri as filter$1, Rn as acquireRelease, Rr as useSpan, Rt as fromInput$1, Sa as min, Si as doneUnsafe, Sn as retry, Sr as provideContext, St as tag, Ta as Service$1, Ti as TracerEnabled$1, Tn as runHead, Tr as scope, Tt as format$1, U as Number$1, Ua as none, Ui as fromIterable, Un as cached, Ur as zip, Ut as parseRetryAfter$1, Va as map$2, Vi as flatMap$1, Vn as as, Vr as withParentSpan, Vt as isRedactedName, Wa as some, Wi as get$2, Wn as callback, Wr as zipWith, Wt as remove, X as Struct, Xa as Class, Xi as join, Xn as delay, Xt as make$6, Y as String$1, Ya as BaseProto, Yi as isReadonlyArrayNonEmpty, Yn as contextWith, Yr as toStep, Z as StructWithRest, Za as NodeInspectSymbol, Zi as lastNonEmpty, Zn as die$1, Zr as match$1, Zt as value, _a as try_, _n as mapEffect, _r as never, _t as isSchema, an as die, ao as constTrue, ar as forever, ba as max, bi as provide, bt as optionalKey, c as describeIssue, ca as map$3, ci as clockWith, cn as fail$1, co as dual, cr as fromOption, ct as decodeUnknownEffect, di as findError, dr as ignore, dt as fromJsonString, ei as repeat, en as transform$1, eo as redact, er as failCause, fa as getOrThrow, fi as hasInterrupts, fn as fromQueue, fr as interrupt, ga as succeed$1, gi as provide$1, gr as matchCauseEffect, ha as mapError$2, hi as mergeAll, hr as mapError, ii as toUpperCase, in as decodeText, io as constFalse, ir as forEach, it as decodeEffect, j as DateTimeUtc, ji as append, jn as endUnsafe, jr as sync, jt as redactUrl, k as ArraySchema, ka as getUnsafe, ki as TaggedClass, kn as toReadableStreamEffect, kr as succeed, kt as empty$3, la as toEntries, li as done, ln as filter, lo as identity, lr as fromResult, lt as encodeEffect, ma as isSuccess, mi as effect, mn as interruptWhen, mr as map, na as sort, ni as slice, nn as now, nt as Unknown, oa as fromEntries, on as empty$5, oo as constVoid, or as forkIn, ot as decodeResult, pa as isFailure, pi as isFailReason, pn as fromReadableStream, pr as isEffect, q as Record, qa as getStackTraceLimit, qn as catch_, qr as modifyDelay, qt as setAll, rn as concat$1, rr as fnUntraced, rt as declare, s as YamlDocument, sa as get$3, si as Clock, sn as ensuring, so as constant, st as decodeTo, ta as some$1, tn as transform, to as hasProperty, tr as flatMap, tt as Union, u as input, ua as fail$4, ui as fail$2, un as flattenIterable, uo as pipeArguments, ur as gen, ut as encodeResult, va as fromInputUnsafe, vi as succeed$2, vn as mapError$1, vr as onError, vt as makeFilter, wa as Reference, wi as fail$3, wr as runSync, wt as withDecodingDefaultKey, xa as millis, xi as _await, xn as provideContext$1, xt as refine, ya as isZero, yi as addFinalizer, yn as mkArrayBuffer, yr as onInterrupt, yt as optional, z as Literals, za as isSome, zn as all, zr as void_, zt as fromRecordUnsafe } from "./origin.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/References.js
 /**
 * Context reference for controlling whether tracing is enabled globally. When set to false,
@@ -733,6 +733,14 @@ const setHeader = /*#__PURE__*/ dual(3, (self, key, value) => makeWith$1(self.me
 */
 const setHeaders = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.method, self.url, self.urlParams, self.hash, setAll(self.headers, input), self.body));
 /**
+* Sets the `Authorization` header using a bearer token.
+*
+* @stability unstable
+* @category combinators
+* @since 4.0.0
+*/
+const bearerToken = /*#__PURE__*/ dual(2, (self, token) => setHeader(self, "Authorization", `Bearer ${stringOrRedacted(token)}`));
+/**
 * Sets the `Accept` header to the specified media type.
 *
 * @stability unstable
@@ -764,6 +772,22 @@ const setUrl = /*#__PURE__*/ dual(2, (self, url) => {
 	clone.hash = "";
 	return makeWith$1(self.method, clone.toString(), urlParams, hash, self.headers, self.body);
 });
+/**
+* Prepends a URL segment to the request URL, inserting or trimming one slash as needed.
+*
+* @stability unstable
+* @category combinators
+* @since 4.0.0
+*/
+const prependUrl = /*#__PURE__*/ dual(2, (self, path) => {
+	if (path === "") return self;
+	return makeWith$1(self.method, joinSegments(path, self.url), self.urlParams, self.hash, self.headers, self.body);
+});
+const joinSegments = (first, second) => {
+	const endsWithSlash = first.endsWith("/");
+	const startsWithSlash = second.startsWith("/");
+	return endsWithSlash && startsWithSlash ? first + second.slice(1) : !endsWithSlash && !startsWithSlash ? first + "/" + second : first + second;
+};
 /**
 * Sets query parameters from an input collection, replacing existing values for matching names.
 *
@@ -837,6 +861,18 @@ function toUrl(self) {
 */
 const TypeId$7 = "~effect/http/HttpIncomingMessage";
 /**
+* Creates a decoder that reads an incoming message's JSON body and decodes it with the supplied schema.
+*
+* @stability unstable
+* @category schemas
+* @since 4.0.0
+*/
+const schemaBodyJson = (schema, options) => {
+	const decode = decodeEffect(toCodecJson(schema));
+	const decodeJson = options?.reviver === void 0 ? void 0 : decodeEffect(fromJsonString(toCodecJson(schema), options));
+	return (self) => decodeJson === void 0 ? flatMap(self.json, (u) => decode(u, options)) : flatMap(self.text, (body) => body === "" ? flatMap(self.json, (u) => decode(u, options)) : decodeJson(body, options));
+};
+/**
 * Builds an inspectable object for an incoming message and redacts headers.
 * The body is left unread.
 *
@@ -892,6 +928,22 @@ const TypeId$6 = "~effect/http/HttpClientResponse";
 * @since 4.0.0
 */
 const fromWeb = (request, source) => new WebHttpClientResponse(request, source);
+/**
+* Pattern matches on a response status, checking exact status handlers before status-class handlers and `orElse`.
+*
+* @stability unstable
+* @category pattern matching
+* @since 4.0.0
+*/
+const matchStatus = /*#__PURE__*/ dual(2, (self, cases) => {
+	const status = self.status;
+	if (cases[status]) return cases[status](self);
+	else if (status >= 200 && status < 300 && cases["2xx"]) return cases["2xx"](self);
+	else if (status >= 300 && status < 400 && cases["3xx"]) return cases["3xx"](self);
+	else if (status >= 400 && status < 500 && cases["4xx"]) return cases["4xx"](self);
+	else if (status >= 500 && status < 600 && cases["5xx"]) return cases["5xx"](self);
+	return cases.orElse(self);
+});
 /**
 * Succeeds with the response only when its status is in the 2xx range, otherwise fails with `HttpClientError`.
 *
@@ -1213,6 +1265,14 @@ const endSpanWithStatusError = (fiber, span, request, response) => {
 	}
 	span.end(fiber.getRef(TracerTimingEnabled) ? fiber.getRef(Clock).currentTimeNanosUnsafe() : BigInt(0), exit);
 };
+/**
+* Appends a transformation of the request object before sending it.
+*
+* @stability unstable
+* @category mapping
+* @since 4.0.0
+*/
+const mapRequest$1 = /*#__PURE__*/ dual(2, (self, f) => makeWith(self.postprocess, (request) => map(self.preprocess(request), f)));
 /**
 * Context reference for a predicate that disables client-side tracing for matching outgoing requests.
 *
@@ -5386,6 +5446,6 @@ function liveBackends(configuration, linearClient) {
 	const issueTracker = isSome(flatMap$2(configuration.issueTracker, () => linear)) ? linearIssueTracker : IssueTracker.none;
 	return mergeAll(ledger, issueTracker).pipe(provide$1(linearClient));
 }
-export { stageOf as a, IssueTracker as c, openRoadblocks as i, isCleared as n, Ledger as o, latestDeployment as r, requireTip as s, Backends as t };
+export { StatusCodeError as S, post as _, stageOf as a, HttpClientError as b, IssueTracker as c, mapRequest$1 as d, matchStatus as f, get as g, bodyJsonUnsafe as h, openRoadblocks as i, layer as l, bearerToken as m, isCleared as n, Ledger as o, schemaBodyJson as p, latestDeployment as r, requireTip as s, Backends as t, HttpClient as u, prependUrl as v, InvalidUrlError as x, setHeaders as y };
 
 //# sourceMappingURL=backends.mjs.map

@@ -37,19 +37,6 @@ export class Git extends Context.Service<
      * Both are revisions, such as a SHA or `refs/tags/v1.2.0`.
      */
     commits(from: Option.Option<string>, to: string): Stream.Stream<Commit, GitError>;
-    /**
-     * Makes an annotated tag on a commit, with github-actions[bot] as its
-     * tagger: a runner has no Git identity of its own.
-     */
-    createTag(name: string, commit: string, message: string): Effect.Effect<void, GitError>;
-    /**
-     * Pushes a tag to `origin`, with the credentials `actions/checkout` left.
-     * Fails if `origin` has a tag of that name already.
-     */
-    pushTag(name: string): Effect.Effect<void, GitError>;
-    deleteTag(name: string): Effect.Effect<void, GitError>;
-    /** Whether `origin` has a tag of that name. */
-    remoteHasTag(name: string): Effect.Effect<boolean, GitError>;
   }
 >()("narazu/Git") {
   /** Runs `git` in the workspace. */
@@ -131,38 +118,10 @@ export class Git extends Context.Service<
             }),
             "--",
           ]).pipe(splitOn("\0"), Stream.map(parseLogRecord)),
-        createTag: (name, commit, message) =>
-          Effect.asVoid(
-            text([
-              "-c",
-              `user.name=${TAGGER.name}`,
-              "-c",
-              `user.email=${TAGGER.email}`,
-              "tag",
-              "--annotate",
-              "--message",
-              message,
-              "--end-of-options",
-              name,
-              commit,
-            ]),
-          ),
-        pushTag: (name) => Effect.asVoid(text(["push", "--quiet", "origin", tagRevision(name)])),
-        deleteTag: (name) => Effect.asVoid(text(["tag", "--delete", "--end-of-options", name])),
-        remoteHasTag: (name) =>
-          Effect.map(text(["ls-remote", "--tags", "origin", tagRevision(name)]), (found) =>
-            String.isNonEmpty(String.trim(found)),
-          ),
       });
     }),
   );
 }
-
-/** The tagger of the tags Narazu makes: GitHub's own bot for workflows. */
-const TAGGER = {
-  name: "github-actions[bot]",
-  email: "41898282+github-actions[bot]@users.noreply.github.com",
-};
 
 /** The revision of a tag, which a branch of the same name can't shadow. */
 export const tagRevision = (tag: string): string => `refs/tags/${tag}`;

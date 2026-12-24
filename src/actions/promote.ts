@@ -1,4 +1,4 @@
-import { DateTime, Effect, Function, Match, Option, Schema, SemVer, Stream, String } from "effect";
+import { DateTime, Effect, Match, Option, Schema, SemVer, Stream, String } from "effect";
 import { Backends } from "../backends.ts";
 import { type LedgerConfiguration, ledgerConfiguration } from "../configuration.ts";
 import { takeSnapshot } from "../core/promote.ts";
@@ -6,6 +6,7 @@ import { latestDeployment, type Tip } from "../core/release.ts";
 import { describeOpenRoadblocks } from "../core/roadblock.ts";
 import { tagFor } from "../core/version.ts";
 import { Git, tagRevision } from "../git.ts";
+import { Tags } from "../tags.ts";
 import { Ledger, requireTip } from "../ledger.ts";
 import { requireOrigin } from "../origin.ts";
 import { type Projected, projectBeforePromotion, projectVersion } from "../projection.ts";
@@ -36,11 +37,11 @@ interface Final {
 
 /**
  * `narazu/action/promote`: promotes the origin's tip. It checks that no
- * roadblock is open, fixes the final version, pushes the Git tag on the
+ * roadblock is open, fixes the final version, creates the Git tag on the
  * release's commit, and marks the release promoted in the ledger with its
  * snapshot.
  *
- * Pushing the tag is the point of no return. If an earlier run got past it,
+ * Creating the tag is the point of no return. If an earlier run got past it,
  * the release's commit has the tag already, and this run picks up after it.
  */
 export const promote = Effect.gen(function* () {
@@ -69,16 +70,14 @@ export const promote = Effect.gen(function* () {
     const final = yield* Match.valueTags(projection, {
       Promoted: (promoted) =>
         Effect.gen(function* () {
-          yield* runner.notice(
-            `${short(commit)} already has the tag ${promoted.tag}, so an earlier run promoted it as far as the tag. Narazu finishes promoting it.`,
-          );
+          yield* runner.notice(alreadyTagged(commit, promoted.tag));
           return {
             version: promoted.version,
             tag: promoted.tag,
             history: yield* projectBeforePromotion(settings, commit),
           };
         }),
-      Projected: (projected) => pushTag(settings, tip, commit, projected),
+      Projected: (projected) => createTag(settings, tip, commit, projected),
     });
 
     const commits = yield* Stream.runCollect(
@@ -106,17 +105,17 @@ export const promote = Effect.gen(function* () {
 }).pipe(Effect.withSpan("promote"));
 
 /**
- * Checks that no roadblock is open, then tags the release's commit with its
- * projected version and pushes the tag: the point of no return. If the push
- * fails, the tag is deleted again, so nothing is left behind.
+ * Checks that no roadblock is open, then creates the tag of the release's
+ * projected version on its commit: the point of no return. A tag of that
+ * name on the commit is an earlier run's, and this run picks up after it.
  */
-const pushTag = Effect.fnUntraced(function* (
+const createTag = Effect.fnUntraced(function* (
   settings: LedgerConfiguration,
   tip: Tip,
   commit: string,
   projected: Projected,
 ) {
-  const git = yield* Git;
+  const tags = yield* Tags;
   const open = describeOpenRoadblocks(tip.release);
   if (Option.isSome(open)) {
     return yield* new PromoteError({
@@ -125,29 +124,27 @@ const pushTag = Effect.fnUntraced(function* (
   }
   const version = projected.versions.projected;
   const tag = tagFor(version, settings.tagPrefix);
-  yield* git.createTag(
-    tag,
-    commit,
-    `Narazu promoted the release ${tip.id} as ${SemVer.format(version)}.`,
-  );
-  yield* git.pushTag(tag).pipe(
-    Effect.catch((error) =>
-      Effect.gen(function* () {
-        yield* git.deleteTag(tag);
-        // If the remote can't say, the push's own error says more.
-        const taken = yield* Effect.orElseSucceed(git.remoteHasTag(tag), Function.constFalse);
-        if (taken) {
-          return yield* new PromoteError({
-            message: `Another release took ${SemVer.format(version)} first: the remote has the tag ${tag} already. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.`,
-          });
-        }
-        return yield* error;
-      }),
-    ),
-  );
+  const creation = yield* tags
+    .create(tag, commit, `Narazu promoted the release ${tip.id} as ${SemVer.format(version)}.`)
+    .pipe(
+      Effect.catchTag("TagTakenError", () =>
+        Effect.fail(
+          new PromoteError({
+            message: `Another release took ${SemVer.format(version)} first: the repository has the tag ${tag} already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.`,
+          }),
+        ),
+      ),
+    );
+  if (creation === "Existing") {
+    yield* (yield* Runner).notice(alreadyTagged(commit, tag));
+  }
   const final: Final = { version, tag, history: projected };
   return final;
 });
+
+/** The notice for a release whose commit an earlier run tagged. */
+const alreadyTagged = (commit: string, tag: string) =>
+  `${short(commit)} already has the tag ${tag}, so an earlier run promoted it as far as the tag. Narazu finishes promoting it.`;
 
 const short = (sha: string) => String.slice(sha, 0, 7);
 

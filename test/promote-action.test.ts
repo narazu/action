@@ -1,5 +1,6 @@
-// Integration tests: `narazu/action/promote`, with a fake ledger and a real repository with a remote.
+// Integration tests: `narazu/action/promote`, with a fake ledger and fake tags, and a real repository.
 import { describe, expect, it } from "@effect/vitest";
+import { GitHubNotAllowed } from "../src/github/errors.ts";
 import { Array, DateTime, Effect, Option, Record, Ref, String } from "effect";
 import { TestClock } from "effect/testing";
 import { deploy as deployAction } from "../src/actions/deploy.ts";
@@ -56,7 +57,7 @@ const tagged = (repository: TestRepository, tag: string) =>
 
 /**
  * A world where 1.2.0 is promoted, and a `fix` and a `feat` after it are
- * deployed to staging on `main`, with a remote. Returns the deployed commit.
+ * deployed to staging on `main`. Returns the deployed commit.
  */
 const deployedWorld = Effect.gen(function* () {
   const world = yield* makeWorld();
@@ -64,15 +65,14 @@ const deployedWorld = Effect.gen(function* () {
   yield* world.repository.tag("v1.2.0");
   const fix = yield* world.repository.commit("fix: speed up checkout");
   const feat = yield* world.repository.commit("feat: add a cart");
-  const remote = yield* world.repository.addRemote;
   yield* deploy(world);
-  return { world, remote, fix, feat };
+  return { world, fix, feat };
 });
 
 describe("narazu/action/promote", () => {
-  it.effect("tags the release's commit, pushes the tag and marks the release promoted", () =>
+  it.effect("tags the release's commit and marks the release promoted", () =>
     Effect.gen(function* () {
-      const { world, remote, fix, feat } = yield* deployedWorld;
+      const { world, fix, feat } = yield* deployedWorld;
       const deployment = (yield* theTip(world)).release.deployments;
 
       const { reported } = yield* promote(world);
@@ -87,11 +87,14 @@ describe("narazu/action/promote", () => {
       expect(reported.logs).toEqual([
         `Promoted the release release-1 as 1.3.0, with the tag v1.3.0 on ${String.slice(feat, 0, 7)}.`,
       ]);
-      expect(yield* tagged(world.repository, "v1.3.0")).toBe(feat);
-      expect(yield* tagged(remote, "v1.3.0")).toBe(feat);
-      expect(yield* remote.git("cat-file", "-p", "v1.3.0")).toContain(
-        "\n\nNarazu promoted the release release-1 as 1.3.0.",
-      );
+      expect(reported.notices).toEqual([]);
+      expect((yield* Ref.get(world.tags.state)).created).toEqual([
+        {
+          name: "v1.3.0",
+          commit: feat,
+          message: "Narazu promoted the release release-1 as 1.3.0.",
+        },
+      ]);
 
       const state = yield* Ref.get(world.ledger.state);
       expect(state.tips).toEqual({});
@@ -115,13 +118,13 @@ describe("narazu/action/promote", () => {
 
   it.effect("tags the release's commit, not the one the workflow checked out", () =>
     Effect.gen(function* () {
-      const { world, remote, feat } = yield* deployedWorld;
+      const { world, feat } = yield* deployedWorld;
       yield* world.repository.commit("feat!: drop the old cart");
 
       const { reported } = yield* promote(world);
 
       expect(reported.outputs["version"]).toBe("1.3.0");
-      expect(yield* tagged(remote, "v1.3.0")).toBe(feat);
+      expect(yield* tagged(world.repository, "v1.3.0")).toBe(feat);
     }),
   );
 
@@ -140,31 +143,34 @@ describe("narazu/action/promote", () => {
 
   it.effect("works out the next version when another release took this one first", () =>
     Effect.gen(function* () {
-      const { world, remote, feat } = yield* deployedWorld;
+      const { world, feat } = yield* deployedWorld;
       const start = yield* world.repository.git("rev-parse", "v1.2.0");
-      yield* remote.tag("v1.3.0", start);
+      yield* Ref.update(world.tags.state, (state) => ({
+        ...state,
+        elsewhere: { "v1.3.0": start },
+      }));
 
       const error = yield* failure(world);
       expect(error.message).toBe(
-        "Another release took 1.3.0 first: the remote has the tag v1.3.0 already. Nothing was changed. Run `narazu/action/promote` again to promote the release as the next version.",
+        "Another release took 1.3.0 first: the repository has the tag v1.3.0 already, on another commit. Nothing was changed. Run `narazu/action/promote` again to promote the release as the next version.",
       );
       expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
       expect(Option.isSome(yield* tipOf(world))).toBe(true);
 
-      // A new run checks out the repository again, with the remote's tags.
-      yield* world.repository.git("fetch", "--quiet", "--tags", "origin");
+      // A new run checks out the repository again, with its tags.
+      yield* world.repository.tag("v1.3.0", start);
       const { reported } = yield* promote(world);
       expect(reported.outputs["version"]).toBe("1.4.0");
-      expect(yield* tagged(remote, "v1.4.0")).toBe(feat);
+      expect(yield* tagged(world.repository, "v1.4.0")).toBe(feat);
     }),
   );
 
   it.effect("finishes promoting a release whose tag an earlier run pushed", () =>
     Effect.gen(function* () {
-      const { world, remote, fix, feat } = yield* deployedWorld;
+      const { world, fix, feat } = yield* deployedWorld;
       const error = yield* failure(failingToMarkPromoted(world));
       expect(error.message).toBe("Linear is down.");
-      expect(yield* tagged(remote, "v1.3.0")).toBe(feat);
+      expect(yield* tagged(world.repository, "v1.3.0")).toBe(feat);
 
       const { reported } = yield* promote(world);
 
@@ -172,7 +178,7 @@ describe("narazu/action/promote", () => {
       expect(reported.notices).toEqual([
         `${String.slice(feat, 0, 7)} already has the tag v1.3.0, so an earlier run promoted it as far as the tag. Narazu finishes promoting it.`,
       ]);
-      expect(yield* tags(remote)).toEqual(["v1.3.0"]);
+      expect((yield* Ref.get(world.tags.state)).created).toHaveLength(1);
       const [snapshot] = (yield* Ref.get(world.ledger.state)).promoted;
       expect(snapshot?.versions).toEqual({ final: version("1.3.0"), base: version("1.2.0") });
       expect(Array.map(snapshot?.commits ?? [], (commit) => commit.sha)).toEqual([fix, feat]);
@@ -188,6 +194,21 @@ describe("narazu/action/promote", () => {
       const { reported } = yield* promote(world);
 
       expect(reported.outputs["version"]).toBe("1.3.0");
+    }),
+  );
+
+  it.effect("finishes promoting when the repository has the tag, but the checkout doesn't", () =>
+    Effect.gen(function* () {
+      const { world, feat } = yield* deployedWorld;
+      yield* Ref.update(world.tags.state, (state) => ({ ...state, elsewhere: { "v1.3.0": feat } }));
+
+      const { reported } = yield* promote(world);
+
+      expect(reported.outputs["version"]).toBe("1.3.0");
+      expect(reported.notices).toEqual([
+        `${String.slice(feat, 0, 7)} already has the tag v1.3.0, so an earlier run promoted it as far as the tag. Narazu finishes promoting it.`,
+      ]);
+      expect((yield* Ref.get(world.ledger.state)).promoted[0]?.promotion.tag).toBe("v1.3.0");
     }),
   );
 
@@ -222,7 +243,7 @@ describe("narazu/action/promote", () => {
   describe("refuses", () => {
     it.effect("a roadblocked release, and lists its open roadblocks", () =>
       Effect.gen(function* () {
-        const { world, remote } = yield* deployedWorld;
+        const { world } = yield* deployedWorld;
         yield* runAction(roadblockAction, world, { inputs: { reason: "Checkout is slow." } });
         yield* runAction(roadblockAction, world, { inputs: { reason: "Legal." } });
         yield* runAction(roadblockAction, world, { inputs: { dismiss: "1" } });
@@ -234,7 +255,7 @@ describe("narazu/action/promote", () => {
           "The release release-1 is roadblocked, by roadblock 2 (Legal.) and roadblock 3 (The cart is empty.), so it can't be promoted. Fix or dismiss them first.",
         );
         expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
-        expect(yield* tags(remote)).toEqual([]);
+        expect((yield* Ref.get(world.tags.state)).created).toEqual([]);
         expect(Option.isSome(yield* tipOf(world))).toBe(true);
       }),
     );
@@ -297,15 +318,21 @@ describe("narazu/action/promote", () => {
       }),
     );
 
-    it.effect("a push that fails for another reason, with Git's own message", () =>
+    it.effect("a tag that can't be created, with why", () =>
       Effect.gen(function* () {
         const { world } = yield* deployedWorld;
-        yield* world.repository.git("remote", "set-url", "origin", "file:///nonexistent/narazu");
+        yield* Ref.update(world.tags.state, (state) => ({
+          ...state,
+          failing: Option.some(new GitHubNotAllowed({ status: 403 })),
+        }));
 
         const error = yield* failure(world);
 
-        expect(error._tag).toBe("GitError");
-        expect(error.message).toMatch(/^`git push --quiet origin refs\/tags\/v1.3.0` failed/);
+        expect(error).toMatchObject({
+          _tag: "TagError",
+          tag: "v1.3.0",
+          reason: { _tag: "GitHubNotAllowed", status: 403 },
+        });
         expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
         expect(Record.size((yield* Ref.get(world.ledger.state)).tips)).toBe(1);
       }),
