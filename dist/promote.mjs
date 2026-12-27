@@ -217,7 +217,7 @@ const report = fnUntraced(function* (result) {
 * too. `scripts/github-openapi.ts` downloads GitHub's description of this
 * version, the client is generated from it, and it asks for it.
 */
-const GITHUB_API_VERSION = "2022-11-28";
+const GITHUB_API_VERSION = "2026-03-10";
 // src/github/client.openapi.ts
 const Git_ref = StructWithRest(Struct({
 	"node_id": String$1,

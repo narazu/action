@@ -122,7 +122,7 @@ describe("GitHub's tags", () => {
       expect(github.requests[0]?.headers).toMatchObject({
         authorization: "Bearer ghs_secret",
         accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
+        "x-github-api-version": "2026-03-10",
         "user-agent": "narazu",
       });
     }),
