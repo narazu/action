@@ -3,9 +3,36 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Commit } from "./core/commits.ts";
 import { workspace } from "./runner.ts";
 
+/** `git` couldn't be started, or its output couldn't be read. */
+export class GitCouldNotRun extends Schema.TaggedError<GitCouldNotRun>()("GitCouldNotRun", {
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return `couldn't run: ${globalThis.String(this.cause)}`;
+  }
+}
+
+/** `git` ran, and exited with an error. */
+export class GitFailed extends Schema.TaggedError<GitFailed>()("GitFailed", {
+  exitCode: Schema.Int,
+  /** What it wrote to its error output, trimmed. */
+  output: Schema.String,
+}) {
+  override get message() {
+    return `failed with exit code ${this.exitCode}: ${this.output}`;
+  }
+}
+
+/** A `git` command failed. The reason says how. */
 export class GitError extends Schema.TaggedError<GitError>()("GitError", {
-  message: Schema.String,
-}) {}
+  /** The command, such as `git rev-parse HEAD`. */
+  command: Schema.String,
+  reason: Schema.Union([GitCouldNotRun, GitFailed]),
+}) {
+  override get message() {
+    return `\`${this.command}\` ${this.reason.message}`;
+  }
+}
 
 export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
   "ShallowCloneError",
@@ -50,7 +77,7 @@ export class Git extends Context.Service<
       const output = (gitArguments: readonly string[]): Stream.Stream<string, GitError> => {
         const command = `git ${Array.join(gitArguments, " ")}`;
         const failure = (cause: unknown) =>
-          new GitError({ message: `\`${command}\` couldn't run: ${globalThis.String(cause)}` });
+          new GitError({ command, reason: new GitCouldNotRun({ cause }) });
         return Effect.gen(function* () {
           const handle = yield* spawner.spawn(
             ChildProcess.make("git", gitArguments, { cwd: directory }),
@@ -64,9 +91,12 @@ export class Git extends Context.Service<
           const checkExitCode = Effect.gen(function* () {
             const exitCode = yield* handle.exitCode;
             if (Number(exitCode) !== 0) {
-              const message = String.trim(yield* Fiber.join(errorOutput));
               return yield* new GitError({
-                message: `\`${command}\` failed with exit code ${exitCode}: ${message}`,
+                command,
+                reason: new GitFailed({
+                  exitCode: Number(exitCode),
+                  output: String.trim(yield* Fiber.join(errorOutput)),
+                }),
               });
             }
           });

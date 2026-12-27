@@ -73,9 +73,44 @@ export const runLinks = Config.all({
   })),
 );
 
+/** `GITHUB_OUTPUT` isn't set, so outputs have nowhere to go. */
+export class OutputFileMissing extends Schema.TaggedError<OutputFileMissing>()(
+  "OutputFileMissing",
+  {},
+) {
+  override get message() {
+    return "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?";
+  }
+}
+
+/** The output's value contains the delimiter it would be written between. */
+export class OutputHasDelimiter extends Schema.TaggedError<OutputHasDelimiter>()(
+  "OutputHasDelimiter",
+  { output: Schema.String },
+) {
+  override get message() {
+    return `The value of the output ${this.output} contains its delimiter, so it can't be set.`;
+  }
+}
+
+/** The `GITHUB_OUTPUT` file couldn't be written. */
+export class OutputUnwritable extends Schema.TaggedError<OutputUnwritable>()("OutputUnwritable", {
+  output: Schema.String,
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return `Couldn't set the output ${this.output}: ${globalThis.String(this.cause)}`;
+  }
+}
+
+/** The runner couldn't be told something. The reason says what went wrong. */
 export class RunnerError extends Schema.TaggedError<RunnerError>()("RunnerError", {
-  message: Schema.String,
-}) {}
+  reason: Schema.Union([OutputFileMissing, OutputHasDelimiter, OutputUnwritable]),
+}) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 /** Escapes a message for a workflow command such as `::notice::`. */
 export function escapeCommandMessage(message: string): string {
@@ -142,17 +177,12 @@ export class Runner extends Context.Service<
 
       const output = Effect.fn("Runner.output")(function* (name: string, value: string) {
         if (Option.isNone(outputFile)) {
-          return yield* new RunnerError({
-            message:
-              "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?",
-          });
+          return yield* new RunnerError({ reason: new OutputFileMissing() });
         }
         // The multiline form, so a value can hold any character but the delimiter.
         const delimiter = yield* outputDelimiter;
         if (String.includes(value, delimiter)) {
-          return yield* new RunnerError({
-            message: `The value of the output ${name} contains its delimiter, so it can't be set.`,
-          });
+          return yield* new RunnerError({ reason: new OutputHasDelimiter({ output: name }) });
         }
         yield* fileSystem
           .writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, {
@@ -160,10 +190,7 @@ export class Runner extends Context.Service<
           })
           .pipe(
             Effect.mapError(
-              (cause) =>
-                new RunnerError({
-                  message: `Couldn't set the output ${name}: ${globalThis.String(cause)}`,
-                }),
+              (cause) => new RunnerError({ reason: new OutputUnwritable({ output: name, cause }) }),
             ),
           );
       });

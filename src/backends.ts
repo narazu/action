@@ -6,7 +6,7 @@ import { linearLedger } from "./backends/linear/ledger.ts";
 import { LinearClient } from "./backends/linear/client.ts";
 import type { LedgerConfiguration } from "./configuration.ts";
 import { IssueTracker } from "./issue-tracker.ts";
-import { Ledger, LedgerError } from "./ledger.ts";
+import { Ledger, LedgerError, LedgerNotABackend } from "./ledger.ts";
 import { Publishers } from "./publisher.ts";
 
 /** What building the backends can fail with: a backend's own check, or an input it reads. */
@@ -58,9 +58,7 @@ export function liveBackends(
       Layer.effect(
         Ledger,
         Effect.fail(
-          new LedgerError({
-            message: `The ledger \`${configuration.ledger}\` isn't set up under \`backends\`.`,
-          }),
+          new LedgerError({ reason: new LedgerNotABackend({ ledger: configuration.ledger }) }),
         ),
       ),
     onSome: linearLedger,

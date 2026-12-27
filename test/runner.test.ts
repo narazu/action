@@ -18,6 +18,7 @@ import {
   reportFailure,
   repository,
   Runner,
+  OutputHasDelimiter,
   RunnerError,
   RunnerRecord,
 } from "../src/runner.ts";
@@ -95,9 +96,7 @@ describe("Runner.layer", () => {
           yield* runner.output("version", `x\n${delimiter}\ny`);
         }),
       ).pipe(Random.withSeed(SEED), Effect.flip);
-      expect(error.message).toMatchInlineSnapshot(
-        `"The value of the output version contains its delimiter, so it can't be set."`,
-      );
+      expect(error).toMatchObject({ reason: { _tag: "OutputHasDelimiter", output: "version" } });
     }),
   );
 
@@ -112,7 +111,7 @@ describe("Runner.layer", () => {
           return yield* runner.output("version", "1.2.1");
         }).pipe(Effect.provide(runnerWith({ GITHUB_OUTPUT: folder }))),
       );
-      expect(error.message).toMatch(/^Couldn't set the output version: /);
+      expect(error).toMatchObject({ reason: { _tag: "OutputUnwritable", output: "version" } });
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
@@ -142,9 +141,7 @@ describe("Runner.layer", () => {
     Effect.gen(function* () {
       const runner = yield* Runner;
       const error = yield* Effect.flip(runner.output("version", "1.2.1"));
-      expect(error.message).toMatchInlineSnapshot(
-        `"GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?"`,
-      );
+      expect(error).toMatchObject({ reason: { _tag: "OutputFileMissing" } });
     }).pipe(Effect.provide(runnerWith({}))),
   );
 });
@@ -175,10 +172,12 @@ describe("reportFailure", () => {
 
   it.effect("reports an expected error's own message, and still fails", () =>
     Effect.gen(function* () {
-      const { exit, errors } = yield* reported(new RunnerError({ message: "It went wrong." }));
+      const { exit, errors } = yield* reported(
+        new RunnerError({ reason: new OutputHasDelimiter({ output: "version" }) }),
+      );
       expect(errors).toMatchInlineSnapshot(`
         [
-          "It went wrong.",
+          "The value of the output version contains its delimiter, so it can't be set.",
         ]
       `);
       expect(Exit.isFailure(exit)).toBe(true);

@@ -38749,7 +38749,37 @@ const runLinks = all({
 	repository: `${server}/${repository}`,
 	run: `${server}/${repository}/actions/runs/${runId}`
 })));
-var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
+/** `GITHUB_OUTPUT` isn't set, so outputs have nowhere to go. */
+var OutputFileMissing = class extends TaggedError()("OutputFileMissing", {}) {
+	get message() {
+		return "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?";
+	}
+};
+/** The output's value contains the delimiter it would be written between. */
+var OutputHasDelimiter = class extends TaggedError()("OutputHasDelimiter", { output: String$2 }) {
+	get message() {
+		return `The value of the output ${this.output} contains its delimiter, so it can't be set.`;
+	}
+};
+/** The `GITHUB_OUTPUT` file couldn't be written. */
+var OutputUnwritable = class extends TaggedError()("OutputUnwritable", {
+	output: String$2,
+	cause: Defect()
+}) {
+	get message() {
+		return `Couldn't set the output ${this.output}: ${globalThis.String(this.cause)}`;
+	}
+};
+/** The runner couldn't be told something. The reason says what went wrong. */
+var RunnerError = class extends TaggedError()("RunnerError", { reason: Union([
+	OutputFileMissing,
+	OutputHasDelimiter,
+	OutputUnwritable
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /** Escapes a message for a workflow command such as `::notice::`. */
 function escapeCommandMessage(message) {
 	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
@@ -38778,10 +38808,13 @@ var Runner = class Runner extends Service()("narazu/Runner") {
 		const fileSystem = yield* FileSystem;
 		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
 		const output = fn("Runner.output")(function* (name, value) {
-			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
+			if (isNone(outputFile)) return yield* new RunnerError({ reason: new OutputFileMissing() });
 			const delimiter = yield* outputDelimiter;
-			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
-			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
+			if (includes(value, delimiter)) return yield* new RunnerError({ reason: new OutputHasDelimiter({ output: name }) });
+			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ reason: new OutputUnwritable({
+				output: name,
+				cause
+			}) })));
 		});
 		return Runner.of({
 			output,

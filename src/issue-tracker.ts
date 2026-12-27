@@ -1,14 +1,19 @@
 import { Context, Effect, Layer, Schema } from "effect";
+import { LinearFailure } from "./backends/linear/failures.ts";
 import type { Commit } from "./core/commits.ts";
 
 /**
  * The issue tracker couldn't be read, or answered something Narazu can't
- * make sense of. The message says which, and what to do about it.
+ * make sense of. The reason says which, and its message what to do about it.
  */
 export class IssueTrackerError extends Schema.TaggedError<IssueTrackerError>()(
   "IssueTrackerError",
-  { message: Schema.String },
-) {}
+  { reason: LinearFailure },
+) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 /** What a deployment brings in, for the issue tracker to find the issues it ships. */
 export interface Changes {

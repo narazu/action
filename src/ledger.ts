@@ -1,14 +1,69 @@
 import { Context, Effect, Option, Schema, type SemVer } from "effect";
+import { LinearFailure, LinearLedgerProblem } from "./backends/linear/failures.ts";
 import type { Publications, Snapshot, Tip, UnpromotedRelease } from "./core/release.ts";
+
+/** The origin has a tip already, so another release can't be opened. */
+export class TipTaken extends Schema.TaggedError<TipTaken>()("TipTaken", {
+  origin: Schema.String,
+  /** The ledger's ID for the tip it has. */
+  tip: Schema.String,
+}) {
+  override get message() {
+    return `The origin \`${this.origin}\` already has a tip, ${this.tip}.`;
+  }
+}
+
+/** The release isn't its origin's tip any more, so it can't be changed as one. */
+export class NotTip extends Schema.TaggedError<NotTip>()("NotTip", {
+  /** How the ledger names the release, such as its URL. */
+  release: Schema.String,
+  origin: Schema.String,
+}) {
+  override get message() {
+    return `The release ${this.release} isn't the tip of \`${this.origin}\`.`;
+  }
+}
+
+/** The release isn't promoted, so it has no publications. */
+export class NotPromoted extends Schema.TaggedError<NotPromoted>()("NotPromoted", {
+  release: Schema.String,
+}) {
+  override get message() {
+    return `The release ${this.release} isn't promoted, so it has no publications.`;
+  }
+}
+
+/** The configuration's ledger isn't set up under `backends`. */
+export class LedgerNotABackend extends Schema.TaggedError<LedgerNotABackend>()(
+  "LedgerNotABackend",
+  {
+    ledger: Schema.String,
+  },
+) {
+  override get message() {
+    return `The ledger \`${this.ledger}\` isn't set up under \`backends\`.`;
+  }
+}
 
 /**
  * The ledger couldn't be read or written, refused a change, or holds
- * something Narazu can't make sense of. The message says which, and what to
- * do about it.
+ * something Narazu can't make sense of. The reason says which, and its
+ * message what to do about it.
  */
 export class LedgerError extends Schema.TaggedError<LedgerError>()("LedgerError", {
-  message: Schema.String,
-}) {}
+  reason: Schema.Union([
+    TipTaken,
+    NotTip,
+    NotPromoted,
+    LedgerNotABackend,
+    ...LinearFailure.members,
+    ...LinearLedgerProblem.members,
+  ]),
+}) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 /**
  * The ledger: the one backend that holds the unpromoted releases. Narazu

@@ -30,9 +30,17 @@ import {
   type UnpromotedRelease,
   withLedgerStage,
 } from "../../core/release.ts";
-import { Ledger, LedgerError } from "../../ledger.ts";
+import { Ledger, LedgerError, NotPromoted, NotTip, TipTaken } from "../../ledger.ts";
 import { LinearClient } from "./client.ts";
 import { calling, succeeded } from "./errors.ts";
+import {
+  DocumentUnreadable,
+  EnvironmentWithoutStage,
+  OriginWithoutPipeline,
+  ReleaseInOtherPipeline,
+  SeveralTips,
+  StateFromOtherOrigin,
+} from "./failures.ts";
 import { checkPipeline, type Pipeline } from "./pipeline.ts";
 import {
   PUBLICATIONS_TITLE,
@@ -81,10 +89,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
       const pipelineOf = (origin: string) =>
         Effect.mapError(
           Effect.fromOption(Record.get(pipelines, origin)),
-          () =>
-            new LedgerError({
-              message: `The origin \`${origin}\` has no pipeline under \`backends.linear.pipelines\`.`,
-            }),
+          () => new LedgerError({ reason: new OriginWithoutPipeline({ origin }) }),
         );
 
       const stageIdOf = (pipeline: Pipeline, release: UnpromotedRelease) => {
@@ -94,7 +99,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           Effect.fromOption(Record.get(pipeline.environmentStages, stage.environment)),
           () =>
             new LedgerError({
-              message: `The environment \`${stage.environment}\` has no stage under \`backends.linear.environments\`.`,
+              reason: new EnvironmentWithoutStage({ environment: stage.environment }),
             }),
         );
       };
@@ -116,7 +121,11 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           Effect.mapError(
             (problem) =>
               new LedgerError({
-                message: `Narazu can't read the ${document.title} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
+                reason: new DocumentUnreadable({
+                  title: document.title,
+                  release: release.url,
+                  problem,
+                }),
               }),
           ),
         );
@@ -127,9 +136,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           const pipeline = yield* pipelineOf(snapshot.origin);
           const release = yield* releaseIn(pipeline, snapshot.id);
           if (Option.isNone(documentTitled(release, SNAPSHOT_TITLE))) {
-            return yield* new LedgerError({
-              message: `The release ${release.url} isn't promoted, so it has no publications.`,
-            });
+            return yield* new LedgerError({ reason: new NotPromoted({ release: release.url }) });
           }
           return release;
         });
@@ -192,7 +199,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             .pipe(calling(`reading the release ${id}`));
           if (release.pipeline.id !== pipeline.id) {
             return yield* new LedgerError({
-              message: `The release ${release.url} isn't in the pipeline of the origin \`${pipeline.origin}\`.`,
+              reason: new ReleaseInOtherPipeline({ release: release.url, origin: pipeline.origin }),
             });
           }
           return release;
@@ -211,10 +218,10 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           );
           if (ours.length > 1) {
             return yield* new LedgerError({
-              message: `Several open releases in the pipeline \`${pipeline.name}\` have Narazu's state: ${Array.join(
-                Array.map(ours, ({ release }) => release.url),
-                ", ",
-              )}. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.`,
+              reason: new SeveralTips({
+                pipeline: pipeline.name,
+                releases: Array.map(ours, ({ release }) => release.url),
+              }),
             });
           }
           const [only] = ours;
@@ -223,7 +230,11 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           const release = yield* readDocument(found, only.state, readState);
           if (release.origin !== origin) {
             return yield* new LedgerError({
-              message: `The release ${found.url} is in the pipeline of \`${origin}\`, but its state says it's from \`${release.origin}\`.`,
+              reason: new StateFromOtherOrigin({
+                release: found.url,
+                origin,
+                stateOrigin: release.origin,
+              }),
             });
           }
           const roadblocked = found.stage.id === pipeline.roadblockedStage;
@@ -242,7 +253,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             const existing = yield* tip(release.origin);
             if (Option.isSome(existing)) {
               return yield* new LedgerError({
-                message: `The origin \`${release.origin}\` already has a tip, ${existing.value.id}.`,
+                reason: new TipTaken({ origin: release.origin, tip: existing.value.id }),
               });
             }
             const { releaseCreate } = yield* linear
@@ -278,7 +289,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             const document = narazusState(current);
             if (Option.isNone(document) || current.stage.type !== "started") {
               return yield* new LedgerError({
-                message: `The release ${current.url} isn't the tip of \`${release.origin}\`.`,
+                reason: new NotTip({ release: current.url, origin: release.origin }),
               });
             }
             const { releaseUpdate } = yield* linear
@@ -323,7 +334,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             if (Option.isNone(existing)) {
               if (Option.isNone(narazusState(current)) || current.stage.type !== "started") {
                 return yield* new LedgerError({
-                  message: `The release ${current.url} isn't the tip of \`${snapshot.origin}\`.`,
+                  reason: new NotTip({ release: current.url, origin: snapshot.origin }),
                 });
               }
               const { documentCreate } = yield* linear

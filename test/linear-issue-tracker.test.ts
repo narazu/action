@@ -96,10 +96,14 @@ describe("The Linear issue tracker", () => {
           failing("IssueByNumber", responseError("Something broke", "INTERNAL_ERROR")),
         ),
       );
-      expect(error._tag).toBe("IssueTrackerError");
-      expect(error.message).toMatchInlineSnapshot(
-        `"Linear failed while looking for the issue NAR-12: Something broke"`,
-      );
+      expect(error).toMatchObject({
+        _tag: "IssueTrackerError",
+        reason: {
+          _tag: "LinearAnswered",
+          doing: "looking for the issue NAR-12",
+          messages: ["Something broke"],
+        },
+      });
     }),
   );
 
@@ -114,9 +118,12 @@ describe("The Linear issue tracker", () => {
           ),
         ),
       );
-      expect(error.message).toMatchInlineSnapshot(
-        `"Linear failed while looking for the issues linked to https://github.com/narazu/example/pull/5: The connection was reset"`,
-      );
+      expect(error).toMatchObject({
+        reason: {
+          _tag: "LinearUnreachable",
+          doing: `looking for the issues linked to ${PULL_REQUEST}`,
+        },
+      });
     }),
   );
 });

@@ -6,6 +6,7 @@ import { TestClock } from "effect/testing";
 import { deploy as deployAction } from "../src/actions/deploy.ts";
 import { promote as promoteAction } from "../src/actions/promote.ts";
 import { roadblock as roadblockAction } from "../src/actions/roadblock.ts";
+import { LinearUnreachable } from "../src/backends/linear/failures.ts";
 import { LedgerError } from "../src/ledger.ts";
 import {
   CONFIGURATION,
@@ -41,7 +42,16 @@ const failingToMarkPromoted = (world: World): World => ({
     ...world.ledger,
     ledger: {
       ...world.ledger.ledger,
-      markPromoted: () => Effect.fail(new LedgerError({ message: "Linear is down." })),
+      markPromoted: () =>
+        Effect.fail(
+          new LedgerError({
+            reason: new LinearUnreachable({
+              doing: "marking the release promoted",
+              problem: "Linear is down.",
+              cause: new Error("Linear is down."),
+            }),
+          }),
+        ),
     },
   },
 });
@@ -181,7 +191,7 @@ describe("narazu/action/promote", () => {
     Effect.gen(function* () {
       const { world, fix, feat } = yield* deployedWorld;
       const error = yield* failure(failingToMarkPromoted(world));
-      expect(error.message).toMatchInlineSnapshot(`"Linear is down."`);
+      expect(error).toMatchObject({ _tag: "LedgerError", reason: { _tag: "LinearUnreachable" } });
       expect(yield* tagged(world.repository, "v1.3.0")).toBe(feat);
 
       const { reported } = yield* promote(world);
