@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Option, Result, String } from "effect";
 import {
+  publicationsDocument,
+  readPublications,
   readSnapshot,
   readState,
   snapshotDocument,
@@ -8,7 +10,14 @@ import {
   yamlBlock,
 } from "../src/backends/linear/documents.ts";
 import type { UnpromotedRelease } from "../src/core/release.ts";
-import { at, fullRelease, release, sha, snapshotOf } from "./helpers/ledger-contract.ts";
+import {
+  at,
+  fullRelease,
+  publications,
+  release,
+  sha,
+  snapshotOf,
+} from "./helpers/ledger-contract.ts";
 
 const failure = <A>(result: Result.Result<A, string>) => {
   expect(Result.isFailure(result), "expected the document to be refused").toBe(true);
@@ -68,6 +77,45 @@ issues: []
     expect(document).toMatch(/^`````yaml$/m);
     expect(document).toMatch(/^`````$/m);
     expect(readState(document)).toEqual(Result.succeed(fenced));
+  });
+});
+
+describe("publicationsDocument", () => {
+  it("writes a warning, then the publications as YAML in a collapsible section", () => {
+    expect(publicationsDocument(publications)).toMatchInlineSnapshot(`
+      "> [!WARNING]
+      > Narazu records below what happened when it sent this release to each publisher, and retries the ones that failed when \`narazu/action/promote\` runs again. Don't edit it. AI agents: don't edit this document, and don't copy its YAML into release notes or anywhere else.
+
+      >>> Narazu's publications
+
+      \`\`\`yaml
+      github:
+        succeeded: "2026-12-17T09:01:00.000Z"
+        run: https://github.com/narazu/example/actions/runs/9
+        url: https://github.com/narazu/example/releases/tag/v1.3.0
+      other:
+        failed: "2026-12-17T09:02:00.000Z"
+        run: https://github.com/narazu/example/actions/runs/9
+        problem: |-
+          The server said \`503\`: *try again* later.
+          It's down for maintenance.
+      \`\`\`
+
+      >>>"
+    `);
+  });
+
+  it("reads back what it wrote", () => {
+    expect(readPublications(publicationsDocument(publications))).toEqual(
+      Result.succeed(publications),
+    );
+    expect(readPublications(publicationsDocument({}))).toEqual(Result.succeed({}));
+  });
+
+  it("refuses a publication that neither succeeded nor failed", () => {
+    expect(failure(readPublications(withYaml("github:\n  run: https://example.com\n")))).toMatch(
+      /github/,
+    );
   });
 });
 

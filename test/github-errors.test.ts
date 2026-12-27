@@ -3,9 +3,11 @@ import { Array, Option } from "effect";
 import {
   GitHubAnswered,
   GitHubNotAllowed,
+  GitHubRepositoryNotFound,
   GitHubUnreachable,
   GitHubUnreadable,
 } from "../src/github/errors.ts";
+import { ExistingReleaseUnreadable, PublishError } from "../src/publisher.ts";
 import { ExistingTagUnreadable, TagError } from "../src/tags.ts";
 
 const reasons = [
@@ -20,6 +22,7 @@ const reasons = [
   new GitHubAnswered({ status: 500, explanation: Option.none(), problems: [] }),
   new GitHubUnreadable({ problem: 'Missing key at ["sha"]', cause: new Error("Missing key") }),
   new GitHubUnreachable({ problem: "getaddrinfo ENOTFOUND", cause: new Error("ENOTFOUND") }),
+  new GitHubRepositoryNotFound({ repository: "narazu/example" }),
 ];
 
 describe("The messages of GitHub's failures", () => {
@@ -33,6 +36,7 @@ describe("The messages of GitHub's failures", () => {
         "GitHub answered 500.",
         "GitHub answered something Narazu can't read: Missing key at ["sha"]",
         "Narazu couldn't reach GitHub (getaddrinfo ENOTFOUND).",
+        "GitHub can't find the repository narazu/example, or the \`token\` input can't see it.",
       ]
     `);
   });
@@ -50,6 +54,23 @@ describe("The messages of GitHub's failures", () => {
       [
         "Narazu couldn't create the tag v1.3.0. GitHub answered 401: the \`token\` input isn't allowed to. Give the job \`contents: write\`, or pass a token that can.",
         "Narazu couldn't create the tag v1.3.0. There's a tag of that name already, and Narazu couldn't read it: GitHub answered 500.",
+      ]
+    `);
+  });
+
+  it("say which release couldn't be created, and why", () => {
+    expect([
+      new PublishError({ tag: "v1.3.0", reason: new GitHubNotAllowed({ status: 403 }) }).message,
+      new PublishError({
+        tag: "v1.3.0",
+        reason: new ExistingReleaseUnreadable({
+          reason: new GitHubAnswered({ status: 500, explanation: Option.none(), problems: [] }),
+        }),
+      }).message,
+    ]).toMatchInlineSnapshot(`
+      [
+        "Narazu couldn't create the release v1.3.0. GitHub answered 403: the \`token\` input isn't allowed to. Give the job \`contents: write\`, or pass a token that can.",
+        "Narazu couldn't create the release v1.3.0. It looks for an earlier run's release of the tag first, and couldn't: GitHub answered 500.",
       ]
     `);
   });

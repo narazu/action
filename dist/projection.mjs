@@ -1,4 +1,4 @@
-import { $t as ChildProcessSpawner, An as unwrap, Fa as getOrElse, Gi as getSomes, Ha as match, Ii as drop, Ln as join$1, Ni as contains, Q as TaggedError, Qi as map$2, Ri as filter, S as startBump, Ta as Service, Va as map$3, Wi as get, Xi as join, Xr as isNonEmpty, Y as String, Yt as make, _ as highestBy, ai as trim, b as addCommit, bn as mkString, dn as fromEffectDrain, ft as is, g as baseVersion, gn as mapAccum, h as applyBump, hn as map$1, in as decodeText, m as workspace, mi as effect, mr as map, nr as fn, oi as trimEnd, qi as headNonEmpty, ra as unappend, ri as split, rn as concat, rr as fnUntraced, sr as forkScoped, ur as gen, v as promotedVersion, vn as mapError, wn as runFold, x as finishBump, za as isSome } from "./origin.mjs";
+import { $ as TaggedError, C as startBump, Ma as Service, Qi as headNonEmpty, Ri as contains, Rn as join$1, S as finishBump, Tn as runFold, Ua as getOrElse, Ui as filter, Vi as drop, X as String, Xa as match, Xi as getSomes, Xt as make, Ya as map$3, Yi as get, _ as baseVersion, _n as mapAccum, an as decodeText, ar as fnUntraced, ca as unappend, ei as isNonEmpty, en as ChildProcessSpawner, fn as fromEffectDrain, fr as gen, g as applyBump, gn as map$1, gr as map, h as workspace, in as concat, ir as fn, jn as unwrap, li as trim, lr as forkScoped, pt as is, qa as isSome, ra as map$2, si as split, ta as join, ui as trimEnd, v as highestBy, vi as effect, x as addCommit, xn as mkString, y as promotedVersion, yn as mapError } from "./origin.mjs";
 // src/git.ts
 var GitError = class extends TaggedError()("GitError", { message: String }) {};
 var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String }) {};
@@ -117,6 +117,15 @@ const projectBeforePromotion = fn("projectBeforePromotion")(function* (configura
 	const git = yield* Git;
 	return yield* projectIgnoring(configuration, commit, yield* git.tagsPointingAt(commit));
 });
+/**
+* The latest promoted version in the commit's history: the highest promoted
+* tag on it or its ancestors, with its version. None before anything was
+* promoted.
+*/
+const latestPromotedIn = fn("latestPromotedIn")(function* (configuration, commit) {
+	const git = yield* Git;
+	return highestBy(promotedTags(configuration, yield* git.tagsMergedInto(commit)), (tag) => tag.version);
+});
 /** The commit's projected version, as if the `ignored` tags weren't there. */
 const projectIgnoring = fnUntraced(function* (configuration, commit, ignored) {
 	const git = yield* Git;
@@ -138,6 +147,6 @@ const projectIgnoring = fnUntraced(function* (configuration, commit, ignored) {
 		since
 	};
 });
-export { tagRevision as i, projectVersion as n, Git as r, projectBeforePromotion as t };
+export { tagRevision as a, Git as i, projectBeforePromotion as n, projectVersion as r, latestPromotedIn as t };
 
 //# sourceMappingURL=projection.mjs.map

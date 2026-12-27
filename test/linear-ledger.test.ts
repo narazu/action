@@ -7,6 +7,7 @@ import { Ledger, type LedgerError } from "../src/ledger.ts";
 import {
   deployment,
   fullRelease,
+  publications,
   release,
   sha,
   snapshotOf,
@@ -733,6 +734,75 @@ describe("The Linear ledger's errors", () => {
         const tip = yield* ledger.open(release("main"));
         yield* Ref.update(state, (current) => ({ ...current, refusing: [operation] }));
         expect((yield* refusal(ledger.update(tip))).message).toBe(message);
+      }),
+    ),
+  );
+
+  it.effect("writes a release's publications to a document, and updates it after", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const snapshot = yield* ledger.markPromoted(snapshotOf(tip));
+        yield* ledger.recordPublications(snapshot, publications);
+        yield* ledger.recordPublications(snapshot, {});
+        const documents = (yield* onlyRelease(state)).documents;
+        expect(Array.map(documents, (document) => document.title)).toEqual([
+          "Narazu",
+          "Narazu snapshot",
+          "Narazu publications",
+        ]);
+        expect(yield* ledger.publications(snapshot)).toEqual({});
+      }),
+    ),
+  );
+
+  it.effect("refuses publications for a release that isn't promoted, and says why", () =>
+    withLinear((ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        expect((yield* refusal(ledger.publications(snapshotOf(tip)))).message).toMatch(
+          /^The release https:\/\/\S+ isn't promoted, so it has no publications\.$/,
+        );
+      }),
+    ),
+  );
+
+  it.effect.each<readonly [string, string, string]>([
+    [
+      "DocumentCreate",
+      "Linear refused to write the Narazu publications document, without saying why.",
+      "Linear failed while writing the Narazu publications document: connection reset",
+    ],
+    [
+      "DocumentUpdate",
+      "Linear refused to update the Narazu publications document, without saying why.",
+      "Linear failed while updating the Narazu publications document: connection reset",
+    ],
+  ])("says when Linear refuses %s for publications, or fails", ([operation, refused, failed]) =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const snapshot = yield* ledger.markPromoted(snapshotOf(tip));
+        if (operation === "DocumentUpdate") yield* ledger.recordPublications(snapshot, {});
+
+        yield* Ref.update(state, (current) => ({ ...current, refusing: [operation] }));
+        expect((yield* refusal(ledger.recordPublications(snapshot, publications))).message).toBe(
+          refused,
+        );
+
+        yield* Ref.update(state, (current) => ({
+          ...current,
+          refusing: [],
+          failing: [
+            {
+              operation,
+              reason: new GraphQLClientError.TransportError({ description: "connection reset" }),
+            },
+          ],
+        }));
+        expect((yield* refusal(ledger.recordPublications(snapshot, publications))).message).toBe(
+          failed,
+        );
       }),
     ),
   );

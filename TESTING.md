@@ -20,7 +20,7 @@ Tests are cheap because the code keeps a **pure core** apart from everything ext
 - **Services** stand between the core and the outside. They're [Effect](https://effect.website) services, each with a live layer, and a test layer where a test needs to see or control what happens:
   - `Ledger`: reads and writes the origins' tips, marks a tip promoted, and keeps its snapshot. Each backend that can be the ledger is a layer of it, such as Linear's. Its test layer is a fake, in memory.
   - `IssueTracker`: the issues a deployment ships, from its commits and their pull requests. Each backend that can be the issue tracker is a layer of it, such as Linear's. Its test layer is a fake, in memory, which records what it was asked.
-  - A publisher service, to publish a snapshot, once there is one.
+  - `Publishers`: the backends a promoted release is sent to, each of which publishes a snapshot and gives where it shows it. GitHub Releases is one. Its test layer is a list of fakes (`test/helpers/publisher.ts`), which record what they were sent, and fail on demand.
   - `Git`: checking the clone isn't shallow, commits in a range, as a stream, ancestry and reading tags. It has only a live layer: tests use real repositories.
   - `Tags`: creates the Git tag of a promoted release, where the repository is hosted. Its live layer is GitHub's API. Its test layer is a fake, in memory, which also tags the test repository, as the next run's checkout would fetch the tag.
   - `Runner`: outputs, notices and errors. Its test layer records them. Inputs and the `GITHUB_*` context come from the environment, through Effect's `Config`, so tests set them with a `ConfigProvider`.
@@ -76,6 +76,7 @@ A fake is only as good as its likeness to the real thing. **One suite of tests, 
 
 - **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the suite runs against the Linear backend over a fake Linear API (`test/helpers/linear.ts`), which answers each GraphQL operation from memory, and pull requests say so. That checks the backend's own logic, but not that Linear answers the way the fake does.
 - **GitHub's tags** (`test/github-tags.test.ts`) run over a fake GitHub API (`test/helpers/github.ts`), which answers the Git operations Narazu calls from memory: what Narazu sends, tags already there, and GitHub's errors. They check why a request failed by the error's `reason`, not its message. The messages are checked in one place, `test/github-errors.test.ts`, with an inline snapshot of each.
+- **GitHub Releases** (`test/github-publisher.test.ts`) run over the same fake GitHub API, which answers the release operations too, with any status a test asks for. Its release notes only link the changes since the previous tag, so the tests check which tag Narazu asks GitHub to start from, not GitHub's own notes. They check failures by the error's `reason` too.
 - **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and archive it afterwards.

@@ -1,6 +1,6 @@
 // Integration tests: `narazu/action/promote`, with a fake ledger and fake tags, and a real repository.
 import { describe, expect, it } from "@effect/vitest";
-import { GitHubNotAllowed } from "../src/github/errors.ts";
+import { GitHubAnswered, GitHubNotAllowed } from "../src/github/errors.ts";
 import { Array, DateTime, Effect, Option, Record, Ref, String } from "effect";
 import { TestClock } from "effect/testing";
 import { deploy as deployAction } from "../src/actions/deploy.ts";
@@ -12,6 +12,7 @@ import {
   makeWorld,
   RUN,
   runAction,
+  runActionReporting,
   theTip,
   tipOf,
   type World,
@@ -57,17 +58,26 @@ const tagged = (repository: TestRepository, tag: string) =>
 
 /**
  * A world where 1.2.0 is promoted, and a `fix` and a `feat` after it are
- * deployed to staging on `main`. Returns the deployed commit.
+ * deployed to staging on `main`, with the `publishers`. Returns the deployed
+ * commit.
  */
-const deployedWorld = Effect.gen(function* () {
-  const world = yield* makeWorld();
-  yield* world.repository.commit("feat: start");
-  yield* world.repository.tag("v1.2.0");
-  const fix = yield* world.repository.commit("fix: speed up checkout");
-  const feat = yield* world.repository.commit("feat: add a cart");
-  yield* deploy(world);
-  return { world, fix, feat };
-});
+const deployedWorldWith = (publishers: Parameters<typeof makeWorld>[1]) =>
+  Effect.gen(function* () {
+    const world = yield* makeWorld(undefined, publishers);
+    yield* world.repository.commit("feat: start");
+    yield* world.repository.tag("v1.2.0");
+    const fix = yield* world.repository.commit("fix: speed up checkout");
+    const feat = yield* world.repository.commit("feat: add a cart");
+    yield* deploy(world);
+    return { world, fix, feat };
+  });
+
+const deployedWorld = deployedWorldWith([]);
+
+const PUBLISHERS = [
+  ["github", "GitHub Releases"],
+  ["other", "Other"],
+] as const;
 
 describe("narazu/action/promote", () => {
   it.effect("tags the release's commit and marks the release promoted", () =>
@@ -83,11 +93,13 @@ describe("narazu/action/promote", () => {
         version: "1.3.0",
         tag: "v1.3.0",
         commit: feat,
+        publications: "{}",
       });
       expect(reported.logs).toEqual([
         `Promoted the release release-1 as 1.3.0, with the tag v1.3.0 on ${String.slice(feat, 0, 7)}.`,
       ]);
       expect(reported.notices).toEqual([]);
+      expect((yield* Ref.get(world.ledger.state)).publications).toEqual({});
       expect((yield* Ref.get(world.tags.state)).created).toEqual([
         {
           name: "v1.3.0",
@@ -185,7 +197,7 @@ describe("narazu/action/promote", () => {
     }),
   );
 
-  it.effect("finishes promoting even if a roadblock was raised after the tag was pushed", () =>
+  it.effect("finishes promoting even if a roadblock was raised after the tag was created", () =>
     Effect.gen(function* () {
       const { world } = yield* deployedWorld;
       yield* Effect.flip(promote(failingToMarkPromoted(world)));
@@ -239,6 +251,174 @@ describe("narazu/action/promote", () => {
       expect(reported.outputs["origin"]).toBe("main");
     }),
   );
+
+  describe("publishing", () => {
+    it.effect("sends the promoted release to each publisher, and records the publications", () =>
+      Effect.gen(function* () {
+        const { world, feat } = yield* deployedWorldWith(PUBLISHERS);
+
+        const { reported } = yield* promote(world);
+
+        const state = yield* Ref.get(world.ledger.state);
+        const [snapshot] = state.promoted;
+        for (const fake of world.publishers) {
+          expect(yield* Ref.get(fake.written)).toEqual([snapshot]);
+        }
+        expect(state.publications).toEqual({
+          "release-1": {
+            github: {
+              _tag: "Succeeded",
+              at: NOW,
+              run: RUN,
+              url: "https://github.example.com/v1.3.0",
+            },
+            other: {
+              _tag: "Succeeded",
+              at: NOW,
+              run: RUN,
+              url: "https://other.example.com/v1.3.0",
+            },
+          },
+        });
+        expect(reported.outputs["publications"]).toMatchInlineSnapshot(
+          `"{"github":"https://github.example.com/v1.3.0","other":"https://other.example.com/v1.3.0"}"`,
+        );
+        expect(reported.logs).toEqual([
+          `Promoted the release release-1 as 1.3.0, with the tag v1.3.0 on ${String.slice(feat, 0, 7)}.`,
+          "Published 1.3.0 to GitHub Releases: https://github.example.com/v1.3.0",
+          "Published 1.3.0 to Other: https://other.example.com/v1.3.0",
+        ]);
+      }),
+    );
+
+    it.effect("fails while a publication failed, and the next run retries only that one", () =>
+      Effect.gen(function* () {
+        const { world, feat } = yield* deployedWorldWith(PUBLISHERS);
+        const [github, other] = world.publishers;
+        yield* Ref.set(
+          other!.failing,
+          Option.some(
+            new GitHubAnswered({ status: 503, explanation: Option.none(), problems: [] }),
+          ),
+        );
+
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(`
+          "Narazu promoted 1.3.0, but couldn't publish it to every publisher:
+          - Other: Narazu couldn't create the release v1.3.0. GitHub answered 503.
+          Run \`narazu/action/promote\` again to retry them."
+        `);
+        const failed = yield* Ref.get(world.ledger.state);
+        expect(failed.tips).toEqual({});
+        expect(failed.publications["release-1"]?.["other"]).toEqual({
+          _tag: "Failed",
+          at: NOW,
+          run: RUN,
+          problem: "Narazu couldn't create the release v1.3.0. GitHub answered 503.",
+        });
+
+        yield* Ref.set(other!.failing, Option.none());
+        const retry = yield* promote(world);
+
+        expect(yield* Ref.get(github!.asked)).toBe(1);
+        expect(yield* Ref.get(other!.written)).toEqual(failed.promoted);
+        expect(retry.reported.notices).toMatchInlineSnapshot(`
+          [
+            "The origin \`main\` has no unpromoted release, so there's nothing to promote. Narazu sends its latest promoted release, 1.3.0, to the publishers it hasn't reached: Other.",
+          ]
+        `);
+        expect(retry.reported.outputs).toEqual({
+          origin: "main",
+          release: "release-1",
+          version: "1.3.0",
+          tag: "v1.3.0",
+          commit: feat,
+          publications:
+            '{"github":"https://github.example.com/v1.3.0","other":"https://other.example.com/v1.3.0"}',
+        });
+        const retried = yield* Ref.get(world.ledger.state);
+        expect(
+          Record.map(retried.publications["release-1"] ?? {}, (publication) => publication._tag),
+        ).toEqual({
+          github: "Succeeded",
+          other: "Succeeded",
+        });
+      }),
+    );
+
+    it.effect("reports each failed publication, and retries them all on the next run", () =>
+      Effect.gen(function* () {
+        const { world, feat } = yield* deployedWorldWith(PUBLISHERS);
+        const down = Option.some(
+          new GitHubAnswered({ status: 503, explanation: Option.none(), problems: [] }),
+        );
+        for (const publisher of world.publishers) yield* Ref.set(publisher.failing, down);
+
+        const failed = yield* TestClock.setTime(DateTime.toEpochMillis(NOW)).pipe(
+          Effect.andThen(runActionReporting(promoteAction, world)),
+        );
+        const error = yield* Effect.flip(Effect.fromResult(failed.outcome));
+        expect(error._tag).toBe("PromoteError");
+        expect(error.message).toMatchInlineSnapshot(`
+            "Narazu promoted 1.3.0, but couldn't publish it to every publisher:
+            - GitHub Releases: Narazu couldn't create the release v1.3.0. GitHub answered 503.
+            - Other: Narazu couldn't create the release v1.3.0. GitHub answered 503.
+            Run \`narazu/action/promote\` again to retry them."
+          `);
+        expect(failed.reported.logs).toEqual([
+          `Promoted the release release-1 as 1.3.0, with the tag v1.3.0 on ${String.slice(feat, 0, 7)}.`,
+        ]);
+        expect(failed.reported.errors).toMatchInlineSnapshot(`
+          [
+            "Couldn't publish 1.3.0 to GitHub Releases: Narazu couldn't create the release v1.3.0. GitHub answered 503.",
+            "Couldn't publish 1.3.0 to Other: Narazu couldn't create the release v1.3.0. GitHub answered 503.",
+          ]
+        `);
+
+        for (const publisher of world.publishers) yield* Ref.set(publisher.failing, Option.none());
+        expect((yield* promote(world)).reported.notices).toMatchInlineSnapshot(`
+          [
+            "The origin \`main\` has no unpromoted release, so there's nothing to promote. Narazu sends its latest promoted release, 1.3.0, to the publishers it hasn't reached: GitHub Releases, Other.",
+          ]
+        `);
+      }),
+    );
+
+    it.effect("publishes a release whose tag an earlier run pushed", () =>
+      Effect.gen(function* () {
+        const { world } = yield* deployedWorldWith(PUBLISHERS);
+        yield* Effect.flip(promote(failingToMarkPromoted(world)));
+        expect(yield* Ref.get(world.publishers[0]!.asked)).toBe(0);
+
+        yield* promote(world);
+
+        const [snapshot] = (yield* Ref.get(world.ledger.state)).promoted;
+        expect(yield* Ref.get(world.publishers[0]!.written)).toEqual([snapshot]);
+      }),
+    );
+
+    it.effect("refuses with no tip once every publisher has the latest promoted release", () =>
+      Effect.gen(function* () {
+        const { world } = yield* deployedWorldWith(PUBLISHERS);
+        yield* promote(world);
+
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The origin \`main\` has no unpromoted release, so there's nothing to promote, and its latest promoted release, 1.3.0, has been sent to every publisher."`,
+        );
+      }),
+    );
+
+    it.effect("refuses with no tip when the ledger doesn't have the latest promoted release", () =>
+      Effect.gen(function* () {
+        // v1.2.0 was tagged outside Narazu.
+        const { world } = yield* deployedWorldWith(PUBLISHERS);
+        yield* Ref.update(world.ledger.state, (state) => ({ ...state, tips: {} }));
+
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The origin \`main\` has no unpromoted release, so there's nothing to promote."`,
+        );
+      }),
+    );
+  });
 
   describe("refuses", () => {
     it.effect("a roadblocked release, and lists its open roadblocks", () =>

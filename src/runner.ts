@@ -42,6 +42,22 @@ export const workflowRun = Config.all({
 });
 
 /**
+ * The repository the workflow runs in, from `GITHUB_REPOSITORY`, which
+ * GitHub sets to `owner/name`. Anything else is refused.
+ */
+export const repository = Config.schema(
+  Schema.String.check(
+    Schema.isPattern(/^[^/]+\/[^/]+$/, { message: "`GITHUB_REPOSITORY` must be `owner/name`" }),
+  ),
+  "GITHUB_REPOSITORY",
+).pipe(
+  Config.map((slug) => {
+    const parts = String.split(slug, "/");
+    return { owner: Array.headNonEmpty(parts), name: Array.lastNonEmpty(parts) };
+  }),
+);
+
+/**
  * Where the workflow run is, as links: the repository, and the run itself.
  * GitHub Enterprise Server runs have their own server's URL.
  */
