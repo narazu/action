@@ -21,8 +21,17 @@ import { input, Runner, runLinks, workflowRun } from "../runner.ts";
 
 /** The deployment can't be recorded, because of how the workflow or the configuration is set up. */
 export class DeployError extends Schema.TaggedError<DeployError>()("DeployError", {
-  message: Schema.String,
-}) {}
+  environment: Schema.String,
+  /** The environments the configuration declares. */
+  declared: Schema.Array(Schema.String),
+}) {
+  override get message() {
+    const declared = Array.isReadonlyArrayNonEmpty(this.declared)
+      ? `The environments are ${quoted(this.declared)}.`
+      : "There are none: declare them under `environments`.";
+    return `The environment \`${this.environment}\` isn't declared in the configuration. ${declared}`;
+  }
+}
 
 export interface DeployResult {
   /** The projected version, or the promoted version if the commit is already promoted. */
@@ -67,12 +76,7 @@ export const deploy = Effect.gen(function* () {
   const settings = yield* ledgerConfiguration;
   const environment = yield* environmentName;
   if (!Array.contains(settings.environments, environment)) {
-    const declared = Array.isReadonlyArrayNonEmpty(settings.environments)
-      ? `The environments are ${quoted(settings.environments)}.`
-      : "There are none: declare them under `environments`.";
-    return yield* new DeployError({
-      message: `The environment \`${environment}\` isn't declared in the configuration. ${declared}`,
-    });
+    return yield* new DeployError({ environment, declared: settings.environments });
   }
   const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
   yield* git.requireFullHistory;

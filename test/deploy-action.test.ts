@@ -377,9 +377,11 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { inputs: { environment: "production" } });
-        expect(error.message).toMatchInlineSnapshot(
-          `"The environment \`production\` isn't declared in the configuration. The environments are \`dev\`, \`staging\`."`,
-        );
+        expect(error).toMatchObject({
+          _tag: "DeployError",
+          environment: "production",
+          declared: ["dev", "staging"],
+        });
         expect(yield* tipOf(world)).toEqual(Option.none());
       }),
     );
@@ -392,9 +394,11 @@ describe("narazu/action/deploy", () => {
           "ledger: linear\nbackends:\n  linear:\n    pipelines: {}\n    environments: {}\n",
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The environment \`staging\` isn't declared in the configuration. There are none: declare them under \`environments\`."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "DeployError",
+          environment: "staging",
+          declared: [],
+        });
       }),
     );
 
@@ -418,9 +422,10 @@ describe("narazu/action/deploy", () => {
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "ConfigurationError",
+          reason: { _tag: "NoLedger" },
+        });
       }),
     );
 
@@ -429,9 +434,10 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/heads/nar-6" } });
-        expect(error.message).toMatchInlineSnapshot(
-          `"The branch \`nar-6\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input."`,
-        );
+        expect(error).toMatchObject({
+          _tag: "OriginError",
+          reason: { _tag: "BranchWithoutOrigin", branch: "nar-6" },
+        });
       }),
     );
 
@@ -440,9 +446,7 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/tags/v1.0.0" } });
-        expect(error.message).toMatchInlineSnapshot(
-          `"This run isn't on a branch, so it has no origin. Set the \`origin\` input."`,
-        );
+        expect(error).toMatchObject({ _tag: "OriginError", reason: { _tag: "NotOnBranch" } });
       }),
     );
 
@@ -451,9 +455,10 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { inputs: { origin: "release" } });
-        expect(error.message).toMatchInlineSnapshot(
-          `"There's no origin called \`release\`. The origins are \`main\`, \`hotfix\`."`,
-        );
+        expect(error).toMatchObject({
+          _tag: "OriginError",
+          reason: { _tag: "UnknownOrigin", origin: "release", origins: ["main", "hotfix"] },
+        });
       }),
     );
 

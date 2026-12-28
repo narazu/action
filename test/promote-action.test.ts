@@ -173,9 +173,10 @@ describe("narazu/action/promote", () => {
       }));
 
       const error = yield* failure(world);
-      expect(error.message).toMatchInlineSnapshot(
-        `"Another release took 1.3.0 first: the repository has the tag v1.3.0 already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version."`,
-      );
+      expect(error).toMatchObject({
+        _tag: "PromoteError",
+        reason: { _tag: "VersionTaken", version: "1.3.0", tag: "v1.3.0" },
+      });
       expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
       expect(Option.isSome(yield* tipOf(world))).toBe(true);
 
@@ -312,11 +313,19 @@ describe("narazu/action/promote", () => {
           ),
         );
 
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(`
-          "Narazu promoted 1.3.0, but couldn't publish it to every publisher:
-          - Other: Narazu couldn't create the release v1.3.0. GitHub answered 503.
-          Run \`narazu/action/promote\` again to retry them."
-        `);
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "PromoteError",
+          reason: {
+            _tag: "PublicationsFailed",
+            version: "1.3.0",
+            failures: [
+              {
+                publisher: "Other",
+                problem: "Narazu couldn't create the release v1.3.0. GitHub answered 503.",
+              },
+            ],
+          },
+        });
         const failed = yield* Ref.get(world.ledger.state);
         expect(failed.tips).toEqual({});
         expect(failed.publications["release-1"]?.["other"]).toEqual({
@@ -367,13 +376,18 @@ describe("narazu/action/promote", () => {
           Effect.andThen(runActionReporting(promoteAction, world)),
         );
         const error = yield* Effect.flip(Effect.fromResult(failed.outcome));
-        expect(error._tag).toBe("PromoteError");
-        expect(error.message).toMatchInlineSnapshot(`
-            "Narazu promoted 1.3.0, but couldn't publish it to every publisher:
-            - GitHub Releases: Narazu couldn't create the release v1.3.0. GitHub answered 503.
-            - Other: Narazu couldn't create the release v1.3.0. GitHub answered 503.
-            Run \`narazu/action/promote\` again to retry them."
-          `);
+        const problem = "Narazu couldn't create the release v1.3.0. GitHub answered 503.";
+        expect(error).toMatchObject({
+          _tag: "PromoteError",
+          reason: {
+            _tag: "PublicationsFailed",
+            version: "1.3.0",
+            failures: [
+              { publisher: "GitHub Releases", problem },
+              { publisher: "Other", problem },
+            ],
+          },
+        });
         expect(failed.reported.logs).toEqual([
           `Promoted the release release-1 as 1.3.0, with the tag v1.3.0 on ${String.slice(feat, 0, 7)}.`,
         ]);
@@ -411,9 +425,12 @@ describe("narazu/action/promote", () => {
         const { world } = yield* deployedWorldWith(PUBLISHERS);
         yield* promote(world);
 
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The origin \`main\` has no unpromoted release, so there's nothing to promote, and its latest promoted release, 1.3.0, has been sent to every publisher."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "NoTipError",
+          origin: "main",
+          purpose: "promote",
+          sentLatest: Option.some("1.3.0"),
+        });
       }),
     );
 
@@ -423,9 +440,12 @@ describe("narazu/action/promote", () => {
         const { world } = yield* deployedWorldWith(PUBLISHERS);
         yield* Ref.update(world.ledger.state, (state) => ({ ...state, tips: {} }));
 
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The origin \`main\` has no unpromoted release, so there's nothing to promote."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "NoTipError",
+          origin: "main",
+          purpose: "promote",
+          sentLatest: Option.none(),
+        });
       }),
     );
   });
@@ -441,9 +461,14 @@ describe("narazu/action/promote", () => {
 
         const error = yield* failure(world);
 
-        expect(error.message).toMatchInlineSnapshot(
-          `"The release release-1 is roadblocked, by roadblock 2 (Legal.) and roadblock 3 (The cart is empty.), so it can't be promoted. Fix or dismiss them first."`,
-        );
+        expect(error).toMatchObject({
+          _tag: "PromoteError",
+          reason: {
+            _tag: "ReleaseRoadblocked",
+            release: "release-1",
+            roadblocks: "roadblock 2 (Legal.) and roadblock 3 (The cart is empty.)",
+          },
+        });
         expect(yield* tags(world.repository)).toEqual(["v1.2.0"]);
         expect((yield* Ref.get(world.tags.state)).created).toEqual([]);
         expect(Option.isSome(yield* tipOf(world))).toBe(true);
@@ -454,9 +479,12 @@ describe("narazu/action/promote", () => {
       Effect.gen(function* () {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The origin \`main\` has no unpromoted release, so there's nothing to promote."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "NoTipError",
+          origin: "main",
+          purpose: "promote",
+          sentLatest: Option.none(),
+        });
       }),
     );
 
@@ -465,9 +493,10 @@ describe("narazu/action/promote", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         yield* world.ledger.ledger.open(release("main"));
-        expect((yield* failure(world)).message).toBe(
-          `The repository doesn't have ${String.slice(sha("a"), 0, 7)}, the commit the release was last deployed with, so history may have been rewritten. Deploy the release again, then promote it.`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "PromoteError",
+          reason: { _tag: "CommitMissing", commit: sha("a") },
+        });
       }),
     );
 
@@ -479,9 +508,10 @@ describe("narazu/action/promote", () => {
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toMatchInlineSnapshot(
-          `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
-        );
+        expect(yield* failure(world)).toMatchObject({
+          _tag: "ConfigurationError",
+          reason: { _tag: "NoLedger" },
+        });
       }),
     );
 
@@ -490,9 +520,7 @@ describe("narazu/action/promote", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/tags/v1.0.0" } });
-        expect(error.message).toMatchInlineSnapshot(
-          `"This run isn't on a branch, so it has no origin. Set the \`origin\` input."`,
-        );
+        expect(error).toMatchObject({ _tag: "OriginError", reason: { _tag: "NotOnBranch" } });
       }),
     );
 

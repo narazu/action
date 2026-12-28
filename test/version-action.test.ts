@@ -320,10 +320,10 @@ describe("narazu/action/version", () => {
       Effect.gen(function* () {
         const repository = yield* configuredRepository;
         const error = yield* failure(repository, { inputs: { origin: "release" } });
-        expect(error._tag).toBe("OriginError");
-        expect(error.message).toMatchInlineSnapshot(
-          `"There's no origin called \`release\`. The origins are \`main\`, \`hotfix\`."`,
-        );
+        expect(error).toMatchObject({
+          _tag: "OriginError",
+          reason: { _tag: "UnknownOrigin", origin: "release" },
+        });
       }),
     );
 
@@ -416,10 +416,13 @@ describe("narazu/action/version", () => {
       yield* repository.git("add", ".");
       yield* repository.commit("feat: a");
       const error = yield* failure(repository);
-      expect(error._tag).toBe("ConfigurationError");
-      expect(error.message).toMatchInlineSnapshot(
-        `".github/narazu.yaml: \`tag_prefix\` isn't a setting Narazu knows"`,
-      );
+      expect(error).toMatchObject({
+        _tag: "ConfigurationError",
+        reason: {
+          _tag: "ConfigurationInvalid",
+          problem: expect.stringMatching(/`tag_prefix` isn't a setting Narazu knows/),
+        },
+      });
     }),
   );
 
@@ -431,9 +434,6 @@ describe("narazu/action/version", () => {
       const clone = yield* repository.shallowClone;
       const error = yield* failure(clone);
       expect(error._tag).toBe("ShallowCloneError");
-      expect(error.message).toMatchInlineSnapshot(
-        `"The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with \`fetch-depth: 0\` (in \`actions/checkout\`)."`,
-      );
     }),
   );
 

@@ -26,7 +26,11 @@ var GitError = class extends TaggedError()("GitError", {
 		return `\`${this.command}\` ${this.reason.message}`;
 	}
 };
-var ShallowCloneError = class extends TaggedError()("ShallowCloneError", { message: String }) {};
+var ShallowCloneError = class extends TaggedError()("ShallowCloneError", {}) {
+	get message() {
+		return "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).";
+	}
+};
 /** What Narazu needs from Git. Tests use a real repository, so there's only the live layer. */
 var Git = class Git extends Service()("narazu/Git") {
 	/** Runs `git` in the workspace. */
@@ -61,7 +65,7 @@ var Git = class Git extends Service()("narazu/Git") {
 		return Git.of({
 			requireFullHistory: gen(function* () {
 				const shallow = yield* text(["rev-parse", "--is-shallow-repository"]);
-				if (trim(shallow) === "true") return yield* new ShallowCloneError({ message: "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`)." });
+				if (trim(shallow) === "true") return yield* new ShallowCloneError();
 			}),
 			head: map(text(["rev-parse", "HEAD"]), trim),
 			tags: lines(["tag", "--list"]),

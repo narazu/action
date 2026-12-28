@@ -1,9 +1,79 @@
-import { $ as TaggedError, Cr as provide, E as layer, G as NumberFromString, Ka as isNone, Kr as withSpan, Mr as succeed, O as option, Si as provideMerge, T as runMain, X as String, Xa as match, _r as mapError, ar as fnUntraced, bi as mergeAll, d as reportFailure, dr as fromResult, fr as gen, gr as map, ht as isInt, i as requireOrigin, l as Runner, m as workflowRun, mt as isGreaterThanOrEqualTo, o as ledgerConfiguration, oi as slice, ot as decodeOption, p as runLinks, qa as isSome, rn as now, u as input, w as valueTags } from "./origin.mjs";
+import { $ as TaggedError, Cr as provide, E as layer, G as NumberFromString, K as Option, Ka as isNone, Kr as withSpan, Mr as succeed, O as option, R as Int, Si as provideMerge, T as runMain, X as String, Xa as match, _r as mapError, ar as fnUntraced, bi as mergeAll, d as reportFailure, dr as fromResult, fr as gen, gr as map, ht as isInt, i as requireOrigin, l as Runner, m as workflowRun, mt as isGreaterThanOrEqualTo, nt as Union, o as ledgerConfiguration, oi as slice, ot as decodeOption, p as runLinks, qa as isSome, rn as now, u as input, w as valueTags } from "./origin.mjs";
 import { a as stageOf, c as requireTip, o as Ledger, r as latestDeployment, t as Backends } from "./backends.mjs";
 import { i as raiseRoadblock, n as dismissRoadblock, r as parseIssues, t as describeOpenRoadblocks } from "./roadblock2.mjs";
 // src/actions/roadblock.ts
 /** The roadblock can't be raised or dismissed, because of the inputs, the configuration or the tip. */
-var RoadblockError = class extends TaggedError()("RoadblockError", { message: String }) {};
+/** Both `reason` and `dismiss` are set. */
+var BothReasonAndDismiss = class extends TaggedError()("BothReasonAndDismiss", {}) {
+	get message() {
+		return "Both `reason` and `dismiss` are set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one.";
+	}
+};
+/** Neither `reason` nor `dismiss` is set. */
+var NeitherReasonNorDismiss = class extends TaggedError()("NeitherReasonNorDismiss", {}) {
+	get message() {
+		return "Neither `reason` nor `dismiss` is set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one.";
+	}
+};
+/** `note` is set when raising a roadblock. */
+var NoteWhenRaising = class extends TaggedError()("NoteWhenRaising", {}) {
+	get message() {
+		return "`note` is for dismissing a roadblock. Leave it out when raising one.";
+	}
+};
+/** `issues` is set when dismissing a roadblock. */
+var IssuesWhenDismissing = class extends TaggedError()("IssuesWhenDismissing", {}) {
+	get message() {
+		return "`issues` is for raising a roadblock. Leave it out when dismissing one.";
+	}
+};
+/** `dismiss` isn't a roadblock's number. */
+var NotARoadblockNumber = class extends TaggedError()("NotARoadblockNumber", { dismiss: String }) {
+	get message() {
+		return `\`dismiss\` is \`${this.dismiss}\`, which isn't a roadblock's number. Roadblocks are numbered from 1.`;
+	}
+};
+/** The release's open roadblocks, as `describeOpenRoadblocks` lists them, if it has any. */
+const OpenRoadblocks = Option(String);
+const openList = (open) => match(open, {
+	onSome: (list) => `The open ones are ${list}.`,
+	onNone: () => "None of its roadblocks are open."
+});
+/** The release has no roadblock with that number. */
+var NoSuchRoadblock = class extends TaggedError()("NoSuchRoadblock", {
+	number: Int,
+	/** How many roadblocks the release has. */
+	count: Int,
+	open: OpenRoadblocks
+}) {
+	get message() {
+		return `The release has no roadblock ${this.number}: it has ${this.count}. ${openList(this.open)}`;
+	}
+};
+/** The roadblock is already resolved or dismissed. */
+var RoadblockAlreadyCleared = class extends TaggedError()("RoadblockAlreadyCleared", {
+	number: Int,
+	/** How it was cleared, such as `dismissed`. */
+	clearing: String,
+	open: OpenRoadblocks
+}) {
+	get message() {
+		return `Roadblock ${this.number} is already ${this.clearing}. ${openList(this.open)}`;
+	}
+};
+var RoadblockError = class extends TaggedError()("RoadblockError", { reason: Union([
+	BothReasonAndDismiss,
+	NeitherReasonNorDismiss,
+	NoteWhenRaising,
+	IssuesWhenDismissing,
+	NotARoadblockNumber,
+	NoSuchRoadblock,
+	RoadblockAlreadyCleared
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /** The `reason` input: raises a roadblock with it. */
 const reasonInput = option(input("reason"));
 /** The `issues` input: the issues a fix has to reference, for a roadblock being raised. */
@@ -20,9 +90,9 @@ const requestedChange = gen(function* () {
 	const issues = yield* issuesInput;
 	const dismiss = yield* dismissInput;
 	const note = yield* noteInput;
-	if (isSome(reason) && isSome(dismiss)) return yield* new RoadblockError({ message: "Both `reason` and `dismiss` are set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one." });
+	if (isSome(reason) && isSome(dismiss)) return yield* new RoadblockError({ reason: new BothReasonAndDismiss() });
 	if (isSome(reason)) {
-		if (isSome(note)) return yield* new RoadblockError({ message: "`note` is for dismissing a roadblock. Leave it out when raising one." });
+		if (isSome(note)) return yield* new RoadblockError({ reason: new NoteWhenRaising() });
 		return {
 			_tag: "Raise",
 			reason: reason.value,
@@ -33,16 +103,16 @@ const requestedChange = gen(function* () {
 		};
 	}
 	if (isSome(dismiss)) {
-		if (isSome(issues)) return yield* new RoadblockError({ message: "`issues` is for raising a roadblock. Leave it out when dismissing one." });
+		if (isSome(issues)) return yield* new RoadblockError({ reason: new IssuesWhenDismissing() });
 		const number = decodeOption(RoadblockNumber)(dismiss.value);
-		if (isNone(number)) return yield* new RoadblockError({ message: `\`dismiss\` is \`${dismiss.value}\`, which isn't a roadblock's number. Roadblocks are numbered from 1.` });
+		if (isNone(number)) return yield* new RoadblockError({ reason: new NotARoadblockNumber({ dismiss: dismiss.value }) });
 		return {
 			_tag: "Dismiss",
 			number: number.value,
 			note
 		};
 	}
-	return yield* new RoadblockError({ message: "Neither `reason` nor `dismiss` is set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one." });
+	return yield* new RoadblockError({ reason: new NeitherReasonNorDismiss() });
 });
 /**
 * `narazu/action/roadblock`: raises a roadblock on an origin's tip, or
@@ -77,7 +147,7 @@ const roadblock = gen(function* () {
 				at: now$1,
 				note,
 				run: links.run
-			})).pipe(mapError((refusal) => new RoadblockError({ message: refusalMessage(before, number, refusal) })), map((dismissed) => ({
+			})).pipe(mapError((refusal) => new RoadblockError({ reason: refusalReason(before, number, refusal) })), map((dismissed) => ({
 				release: dismissed,
 				number,
 				done: `Dismissed roadblock ${number} on the release ${id}.`
@@ -103,12 +173,17 @@ const roadblock = gen(function* () {
 	}).pipe(provide(backends.layerFor(settings)));
 }).pipe(withSpan("roadblock"));
 const clearingDescription = (clearing) => clearing._tag === "Resolved" ? `resolved, by the deployment of ${slice(clearing.commit, 0, 7)}` : "dismissed";
-const refusalMessage = (release, number, refusal) => {
-	const openList = match(describeOpenRoadblocks(release), {
-		onSome: (list) => `The open ones are ${list}.`,
-		onNone: () => "None of its roadblocks are open."
+const refusalReason = (release, number, refusal) => {
+	const open = describeOpenRoadblocks(release);
+	return refusal._tag === "NoSuchRoadblock" ? new NoSuchRoadblock({
+		number,
+		count: refusal.count,
+		open
+	}) : new RoadblockAlreadyCleared({
+		number,
+		clearing: clearingDescription(refusal.clearing),
+		open
 	});
-	return refusal._tag === "NoSuchRoadblock" ? `The release has no roadblock ${number}: it has ${refusal.count}. ${openList}` : `Roadblock ${number} is already ${clearingDescription(refusal.clearing)}. ${openList}`;
 };
 const report = fnUntraced(function* (result) {
 	const runner = yield* Runner;
