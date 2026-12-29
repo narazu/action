@@ -3,6 +3,8 @@ import { Array, Option, String } from "effect";
 /** A commit as Git gives it. */
 export interface Commit {
   readonly sha: string;
+  /** The author's name. */
+  readonly author: string;
   readonly message: string;
 }
 

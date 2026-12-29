@@ -126,6 +126,17 @@ describe("readSnapshot", () => {
     );
     expect(failure(readSnapshot(document))).toBe("`commits.0.sha` Missing key");
   });
+
+  it("takes missing issues as none", () => {
+    const snapshot = snapshotOf({ id: "release-1", release: fullRelease("main") });
+    const document = String.replace(
+      snapshotDocument(snapshot),
+      "issues:\n  - NAR-12\n  - NAR-15\n",
+      "",
+    );
+    expect(document).not.toContain("NAR-15");
+    expect(readSnapshot(document)).toEqual(Result.succeed({ ...snapshot, issues: [] }));
+  });
 });
 
 describe("readState", () => {

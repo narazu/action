@@ -7041,35 +7041,6 @@ const getUnsafe = /*#__PURE__*/ dual(2, (self, index) => {
 	return self[i];
 });
 /**
-* Splits a non-empty array into its first element and the remaining elements.
-*
-* **When to use**
-*
-* Use when you have a `NonEmptyReadonlyArray` and need both its first element
-* and the remaining elements as separate values.
-*
-* **Details**
-*
-* Returns a tuple `[head, tail]` and requires a `NonEmptyReadonlyArray`.
-*
-* **Example** (Destructuring head and tail)
-*
-* ```ts import.meta.vitest
-* import { Array } from "effect"
-*
-* Array.unprepend([1, 2, 3, 4]) // => [1, [2, 3, 4]]
-* ```
-*
-* @see {@link unappend} for splitting a non-empty array into init and last
-* @see {@link headNonEmpty} for getting only the first element
-* @see {@link tailNonEmpty} for getting only the elements after the first
-*
-* @stability stable
-* @category splitting
-* @since 2.0.0
-*/
-const unprepend = (self) => [headNonEmpty(self), tailNonEmpty(self)];
-/**
 * Splits a non-empty array into all elements except the last, and the last
 * element.
 *
@@ -7198,29 +7169,6 @@ const last = (self) => isReadonlyArrayNonEmpty(self) ? some$1(lastNonEmpty(self)
 */
 const lastNonEmpty = (self) => self[self.length - 1];
 /**
-* Returns all elements except the first of a `NonEmptyReadonlyArray`.
-*
-* **When to use**
-*
-* Use to get all elements after the first when the array is known to be non-empty.
-*
-* **Example** (Getting the tail of a non-empty array)
-*
-* ```ts import.meta.vitest
-* import { Array } from "effect"
-*
-* Array.tailNonEmpty([1, 2, 3, 4]) // => [2, 3, 4]
-* ```
-*
-* @see {@link tail} — safe version for possibly-empty arrays
-* @see {@link initNonEmpty} — all elements except the last
-*
-* @stability stable
-* @category getters
-* @since 2.0.0
-*/
-const tailNonEmpty = (self) => self.slice(1);
-/**
 * Returns all elements except the last of a `NonEmptyReadonlyArray`.
 *
 * **When to use**
@@ -7243,6 +7191,40 @@ const tailNonEmpty = (self) => self.slice(1);
 * @since 2.0.0
 */
 const initNonEmpty = (self) => self.slice(0, -1);
+const clampCount = (n, length) => Math.min(normalize$2(n), length);
+/**
+* Removes the first `n` elements, creating a new array.
+*
+* **When to use**
+*
+* Use to keep the suffix of an iterable after skipping a fixed number of
+* leading elements.
+*
+* **Details**
+*
+* `n` is rounded down and clamped to `[0, length]`. `NaN` is treated as `0`.
+* When `n <= 0`, this returns a copy of the full array.
+*
+* **Example** (Dropping from the start)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.drop([1, 2, 3, 4, 5], 2) // => [3, 4, 5]
+* ```
+*
+* @see {@link dropRight} for removing a fixed number of elements from the end
+* @see {@link dropWhile} for removing a prefix based on a predicate instead of a fixed count
+* @see {@link take} for keeping a fixed number of elements from the start
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const drop = /*#__PURE__*/ dual(2, (self, n) => {
+	const input = fromIterable$1(self);
+	return input.slice(clampCount(n, input.length), input.length);
+});
 /**
 * Returns the first element matching a predicate, refinement, or mapping
 * function, wrapped in `Option`.
@@ -7275,6 +7257,31 @@ const initNonEmpty = (self) => self.slice(0, -1);
 * @since 2.0.0
 */
 const findFirst = findFirst$1;
+/**
+* Reverses an iterable into a new array.
+*
+* **When to use**
+*
+* Use to reverse an iterable into a new array without mutating the original
+* input.
+*
+* **Details**
+*
+* Preserves `NonEmptyArray` in the return type.
+*
+* **Example** (Reversing an array)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.reverse([1, 2, 3, 4]) // => [4, 3, 2, 1]
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const reverse = (self) => Array$1.from(self).reverse();
 /**
 * Sorts an array by the given `Order`, returning a new array.
 *
@@ -7335,6 +7342,40 @@ const sort = /*#__PURE__*/ dual(2, (self, O) => {
 * @since 2.0.0
 */
 const sortWith = /*#__PURE__*/ dual(3, (self, f, order) => Array$1.from(self).map((a) => [a, f(a)]).sort(([, a], [, b]) => order(a, b)).map(([_]) => _));
+/**
+* Combines elements from two iterables pairwise using a function. If the
+* iterables differ in length, extra elements are discarded.
+*
+* **When to use**
+*
+* Use when zipping two iterables in an array pipeline and each pair should
+* become a computed array element instead of a tuple.
+*
+* **Example** (Zipping with addition)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.zipWith([1, 2, 3], [4, 5, 6], (a, b) => a + b) // => [5, 7, 9]
+* ```
+*
+* @see {@link zip} — zip into tuples
+*
+* @stability stable
+* @category zipping
+* @since 2.0.0
+*/
+const zipWith$2 = /*#__PURE__*/ dual(3, (self, that, f) => {
+	const as = fromIterable$1(self);
+	const bs = fromIterable$1(that);
+	if (isReadonlyArrayNonEmpty(as) && isReadonlyArrayNonEmpty(bs)) {
+		const out = [f(headNonEmpty(as), headNonEmpty(bs))];
+		const len = Math.min(as.length, bs.length);
+		for (let i = 1; i < len; i++) out[i] = f(as[i], bs[i]);
+		return out;
+	}
+	return [];
+});
 /**
 * Returns a membership-test function using a custom equivalence.
 *
@@ -9716,6 +9757,8 @@ const mapBoth = /*#__PURE__*/ dual(2, (self, options) => matchCauseEffect$1(self
 }));
 /** @internal */
 const orDie$1 = (self) => catch_$1(self, die$4);
+/** @internal */
+const orElseSucceed$1 = /*#__PURE__*/ dual(2, (self, f) => catch_$1(self, (error) => sync$1(() => f(error))));
 /** @internal */
 const ignoreCauseLogger = (log) => log === "Unhandled" ? (...message) => withFiber$1((fiber) => {
 	const level = fiber.getRef(UnhandledLogLevel);
@@ -13189,6 +13232,28 @@ const toUpperCase = (self) => self.toUpperCase();
 */
 const toLowerCase = (self) => self.toLowerCase();
 /**
+* Replaces matches in a string using `String.prototype.replace`.
+*
+* **Details**
+*
+* String search values and non-global regular expressions replace the first
+* match; global regular expressions replace every match.
+*
+* **Example** (Replacing a substring)
+*
+* ```ts import.meta.vitest
+* import { pipe, String } from "effect"
+*
+* pipe("abc", String.replace("b", "d")) // => "adc"
+* String.replace("hello world", "world", "Effect") // => "hello Effect"
+* ```
+*
+* @stability stable
+* @category transforming
+* @since 2.0.0
+*/
+const replace = /*#__PURE__*/ dual(3, (self, searchValue, replaceValue) => self.replace(searchValue, replaceValue));
+/**
 * Removes whitespace from both ends of a string.
 *
 * **Example** (Trimming whitespace)
@@ -15815,6 +15880,49 @@ const ignore = ignore$1;
 * @since 4.0.0
 */
 const ignoreCause = ignoreCause$1;
+/**
+* Recovers from a typed failure by producing a fallback success value.
+*
+* **Details**
+*
+* If the source effect succeeds, its value is preserved. If it fails in the
+* error channel, `orElseSucceed` evaluates the fallback with that error and
+* succeeds with the returned value, removing the typed error from the returned
+* effect.
+*
+* Defects and interruptions are not recovered by this operator.
+*
+* **Gotchas**
+*
+* If the cause contains a defect, the handler is skipped and every typed error
+* is converted to a defect, preserving reason order and interrupts. An
+* interruption alongside a typed error does not prevent recovery.
+*
+* **Example** (Replacing failures with a value)
+*
+* ```ts import.meta.vitest
+* import { Effect, Exit } from "effect"
+*
+* const validate = (age: number): Effect.Effect<number, string> => {
+*   if (age < 0) {
+*     return Effect.fail("NegativeAgeError")
+*   } else if (age < 18) {
+*     return Effect.fail("IllegalAgeError")
+*   } else {
+*     return Effect.succeed(age)
+*   }
+* }
+*
+* const program = Effect.orElseSucceed(validate(-1), (error) => error === "IllegalAgeError" ? 18 : 0)
+*
+* Effect.runSyncExit(program) // => Exit.succeed(0)
+* ```
+*
+* @stability stable
+* @category error handling
+* @since 2.0.0
+*/
+const orElseSucceed = orElseSucceed$1;
 /**
 * Applies a timeout to an effect, lazily evaluating `orElse` after interrupting
 * the source and waiting for its cleanup if the timeout is reached.
@@ -26575,6 +26683,54 @@ function BigInt$3() {
 function trim$1() {
 	return transform$2(trim$2);
 }
+function parseJson(options) {
+	return transformEffect$1((input, parseOptions) => try_({
+		try: () => JSON.parse(input, options?.reviver),
+		catch: () => new InvalidValue({ expected: "a valid JSON string" }, input, parseOptions)
+	}));
+}
+/**
+* Stringifies a present value using `JSON.stringify`.
+*
+* **When to use**
+*
+* Use when you need a schema getter to serialize a present decoded value to
+* JSON text during encoding.
+*
+* **Details**
+*
+* - Skips `None` inputs.
+* - If `JSON.stringify` throws or returns `undefined`, fails with
+*   `SchemaIssue.InvalidValue`.
+* - Supports optional `replacer` and `space` options, matching
+*   `JSON.stringify`.
+*
+* **Example** (Stringifying JSON)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, SchemaGetter } from "effect"
+*
+* const stringify = SchemaGetter.stringifyJson()
+* const result = await Effect.runPromise(SchemaGetter.run(stringify, Option.some({ a: 1 }), {}))
+* result // => Option.some("{\"a\":1}")
+* ```
+*
+* @see {@link parseJson} for the inverse operation
+*
+* @stability stable
+* @category encoding
+* @since 4.0.0
+*/
+function stringifyJson(options) {
+	return transformEffect$1((input, parseOptions) => try_({
+		try: () => {
+			const output = JSON.stringify(input, options?.replacer, options?.space);
+			if (output === void 0) throw new TypeError("Value cannot be represented as JSON");
+			return output;
+		},
+		catch: () => new InvalidValue({ expected: "a JSON-serializable value" }, input, parseOptions)
+	}));
+}
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/BigDecimal.js
 /**
 * Decimal numbers and arithmetic for cases where JavaScript `number` rounding
@@ -26866,6 +27022,13 @@ const toExponential = (n) => {
 * @since 2.0.0
 */
 const isZero = (n) => n.value === bigint0;
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/content.js
+const ContentTypeId = /*#__PURE__*/ Symbol.for("~effect/Schema/content");
+/** @internal */
+function setContent(operation, content) {
+	Object.defineProperty(operation, ContentTypeId, { value: content });
+	return operation;
+}
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaTransformation.js
 /**
 * Constructs schema middleware from its decode and encode functions.
@@ -27315,6 +27478,47 @@ function optionFromOptionalKey() {
 		decode: some$1,
 		encode: flatten$5
 	});
+}
+/**
+* Decodes a JSON string with `JSON.parse` and encodes a value with
+* `JSON.stringify`.
+*
+* **When to use**
+*
+* Use when you need a schema transformation to decode JSON stored or
+* transmitted as a string, usually before composing with another schema that
+* validates the parsed structure.
+*
+* **Details**
+*
+* The `reviver` option is passed to `JSON.parse` during decoding. The
+* `replacer` and `space` options are passed to `JSON.stringify` during
+* encoding. Decode fails with `InvalidValue` for invalid JSON, and encode can
+* fail with `InvalidValue` when `JSON.stringify` cannot serialize the value.
+*
+* **Example** (Parsing JSON)
+*
+* ```ts import.meta.vitest
+* import { Schema, SchemaTransformation } from "effect"
+*
+* const schema = Schema.String.pipe(
+*   Schema.decodeTo(Schema.Unknown, SchemaTransformation.fromJsonString())
+* )
+* Schema.decodeSync(schema)("{\"ok\":true}") // => { ok: true }
+* ```
+*
+* @see {@link uint8ArrayFromBase64String}
+* @see {@link fromFormData}
+*
+* @stability stable
+* @category decoding
+* @since 4.0.0
+*/
+function fromJsonString$1(options) {
+	return new Transformation(parseJson(options ?? {}), setContent(stringifyJson(options), {
+		mediaType: "application/json",
+		preserveSchema: options?.reviver === void 0 && options?.replacer === void 0
+	}));
 }
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/SchemaAST.js
 /**
@@ -29429,6 +29633,10 @@ const Json$1 = /*#__PURE__*/ new Declaration([], () => (input, ast, options) => 
 	toCodecJson: () => void 0,
 	toCodecStringTree: () => unknownToStringTree
 });
+/** @internal */
+const unknownToJson = /*#__PURE__*/ new Link(Json$1, /*#__PURE__*/ passthrough());
+/** @internal */
+const objectKeywordToJson = /*#__PURE__*/ new Link(/*#__PURE__*/ new Union$1([/*#__PURE__*/ new Arrays(false, [], [Json$1]), /*#__PURE__*/ new Objects([], [/*#__PURE__*/ new IndexSignature(string, Json$1)])]), /*#__PURE__*/ passthrough());
 /**
 * Returns true if the value is a StringTree value.
 *
@@ -29553,6 +29761,8 @@ const value$1 = (self) => {
 	if (redactedRegistry.has(self)) return redactedRegistry.get(self);
 	else throw new Error("Unable to get redacted value" + (self.label ? ` with label: "${self.label}"` : ""));
 };
+/** @internal */
+const stringOrRedacted = (val) => typeof val === "string" ? val : value$1(val);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Redacted.js
 /**
 * Wraps sensitive values so normal output does not reveal them.
@@ -32567,6 +32777,12 @@ function make$8(ast, options) {
 	return self;
 }
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schema/toCodec.js
+/** @internal */
+function toCodecJson$1(schema) {
+	return make$8(toCodecJsonAST(schema.ast), { schema });
+}
+/** @internal */
+const toCodecJsonAST = /*#__PURE__*/ makeCodecDerivation(toCodecJsonASTStep);
 function makeCodecDerivation(step, options) {
 	const deriveBody = memoize((owner) => {
 		const body = replaceContext(owner, void 0);
@@ -32593,6 +32809,44 @@ function makeReorder(getPriority) {
 		if (!sortedTypes.some((ast, index) => ast !== types[index])) return types;
 		return sortedTypes;
 	};
+}
+const toCodecJsonReorder = /*#__PURE__*/ makeReorder((ast) => {
+	switch (ast._tag) {
+		case "BigInt":
+		case "Symbol":
+		case "UniqueSymbol": return 0;
+		default: return 1;
+	}
+});
+function toCodecJsonASTStep(ast, recur) {
+	switch (ast._tag) {
+		case "Declaration": {
+			const getLink = ast.annotations?.toCodecJson ?? ast.annotations?.toCodec;
+			if (!isFunction(getLink)) return replaceEncoding(ast, [unknownToJson]);
+			const link = getLink(ast.typeParameters.map((tp) => make$8(toEncoded$1(tp))));
+			return link === void 0 ? ast : replaceEncoding(ast, [mapLink(link, recur)]);
+		}
+		case "Unknown": return replaceEncoding(ast, [unknownToJson]);
+		case "ObjectKeyword": return replaceEncoding(ast, [objectKeywordToJson]);
+		case "Undefined":
+		case "Void":
+		case "Literal":
+		case "Number": return ast.toCodecJson();
+		case "UniqueSymbol":
+		case "Symbol":
+		case "BigInt": return ast.toCodecStringTree();
+		case "Objects":
+			validateCanonicalObjectPropertyNames(ast);
+			return ast.recur(recur, parameterFromString);
+		case "Union": {
+			const sortedTypes = toCodecJsonReorder(ast.types);
+			if (sortedTypes !== ast.types) return new Union$1(sortedTypes, ast.options, ast.annotations, ast.checks, ast.encoding, ast.context, ast.encodingChecks).recur(recur);
+			return ast.recur(recur);
+		}
+		case "Arrays":
+		case "Suspend": return ast.recur(recur);
+	}
+	return ast;
 }
 /** @internal */
 function toCodecStringTree$1(schema) {
@@ -33527,6 +33781,29 @@ function decodeUnknownEffect(schema, options) {
 		return fromIssueEffect(parser(input, options));
 	};
 }
+/**
+* Decodes a typed input (the schema's `Encoded` type) against a schema,
+* returning an `Effect` that succeeds with the decoded value or fails with a
+* {@link SchemaError}.
+*
+* **When to use**
+*
+* Use when you need to decode input already typed as the schema's `Encoded`
+* type in an `Effect` whose failure channel is `SchemaError`.
+*
+* **Details**
+*
+* For `unknown` input use {@link decodeUnknownEffect}.
+* Options may be provided either when creating the decoder or when applying it;
+* application options override creation options.
+*
+* @see {@link SchemaParser.decodeEffect} for the adapter that fails with `SchemaIssue.Issue` directly
+*
+* @stability stable
+* @category decoding
+* @since 4.0.0
+*/
+const decodeEffect = decodeUnknownEffect;
 /**
 * Decodes a typed input (the schema's `Encoded` type) against a schema,
 * returning an `Option` that is `Some` with the decoded value on success or
@@ -34804,6 +35081,86 @@ function isNonEmpty(annotations) {
 	return makeIsMinLength(1, 1, annotations);
 }
 /**
+* Validates that a string contains at least the specified number of Unicode code points.
+*
+* **Details**
+*
+* The bound must be finite; it is rounded down and clamped to zero. This check
+* corresponds to `minLength` in JSON Schema and guides arbitrary generation by
+* code point count.
+*
+* **Gotchas**
+*
+* Code points are not grapheme clusters: combining marks and joined emoji can
+* contribute multiple code points to one visible character. Unpaired UTF-16
+* surrogates count as one code point each. This check does not normalize strings.
+*
+* @see {@link isMinLength} for counting UTF-16 code units
+* @see {@link isMaxCodePoints}
+* @see {@link isBetweenCodePoints}
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function isMinCodePoints(minCodePoints, annotations) {
+	minCodePoints = normalizeCardinality(minCodePoints);
+	return makeFilter((input) => countCodePointsUpTo(input, minCodePoints) >= minCodePoints, {
+		expected: `a string with at least ${minCodePoints} code points`,
+		representation: {
+			id: "effect/schema/isMinCodePoints",
+			payload: { minCodePoints }
+		},
+		toJsonSchema: () => ({ minLength: minCodePoints }),
+		arbitraryConstraint: { minCodePoints },
+		...annotations
+	});
+}
+/**
+* Validates that a string contains at most the specified number of Unicode code points.
+*
+* **Details**
+*
+* The bound must be finite; it is rounded down and clamped to zero. This check
+* corresponds to `maxLength` in JSON Schema and guides arbitrary generation by
+* code point count.
+*
+* **Gotchas**
+*
+* Code points are not grapheme clusters: combining marks and joined emoji can
+* contribute multiple code points to one visible character. Unpaired UTF-16
+* surrogates count as one code point each. This check does not normalize strings.
+*
+* @see {@link isMaxLength} for counting UTF-16 code units
+* @see {@link isMinCodePoints}
+* @see {@link isBetweenCodePoints}
+* @stability stable
+* @category validation
+* @since 4.0.0
+*/
+function isMaxCodePoints(maxCodePoints, annotations) {
+	maxCodePoints = normalizeCardinality(maxCodePoints);
+	return makeFilter((input) => countCodePointsUpTo(input, maxCodePoints + 1) <= maxCodePoints, {
+		expected: `a string with at most ${maxCodePoints} code points`,
+		representation: {
+			id: "effect/schema/isMaxCodePoints",
+			payload: { maxCodePoints }
+		},
+		toJsonSchema: () => ({ maxLength: maxCodePoints }),
+		arbitraryConstraint: { maxCodePoints },
+		...annotations
+	});
+}
+function countCodePointsUpTo(input, limit) {
+	if (limit === 0) return 0;
+	let count = 0;
+	for (const _ of input) if (++count >= limit) break;
+	return count;
+}
+function normalizeCardinality(value) {
+	if (!globalThis.Number.isFinite(value)) throw new globalThis.RangeError(`Expected a finite number, got ${value}`);
+	return Math.max(0, Math.floor(value));
+}
+/**
 * Validates that all items in an array are unique according to Effect equality.
 *
 * **Details**
@@ -34905,6 +35262,40 @@ function Defect(options) {
 }
 globalThis.RegExp;
 globalThis.URL;
+const JsonString = /*#__PURE__*/ String$2.annotate({ expected: "a string that will be decoded as JSON" });
+/**
+* Returns a schema that decodes a JSON string and then decodes the parsed value
+* using the given schema.
+*
+* **Details**
+*
+* This is useful when working with JSON-encoded strings where the actual
+* structure of the value is known and described by an existing schema.
+*
+* During decoding, the resulting schema first parses the input string as JSON,
+* using `reviver` when provided, and then runs the provided schema on the
+* parsed result. During encoding, it first encodes with the provided schema and
+* then passes the result to `JSON.stringify` with the optional `replacer` and
+* `space`.
+*
+* **Example** (Formatting encoded JSON)
+*
+* ```ts import.meta.vitest
+* import { Schema } from "effect"
+*
+* const schema = Schema.Struct({ a: Schema.Number })
+* const schemaFromJsonString = Schema.fromJsonString(schema, { space: 2 })
+*
+* Schema.encodeSync(schemaFromJsonString)({ a: 1 }) // => "{\n  \"a\": 1\n}"
+* ```
+*
+* @stability stable
+* @category schemas
+* @since 4.0.0
+*/
+function fromJsonString(schema, options) {
+	return JsonString.pipe(decodeTo(schema, fromJsonString$1(options)));
+}
 globalThis.File;
 globalThis.URLSearchParams;
 /**
@@ -35406,6 +35797,32 @@ const TaggedError = (identifier) => {
 		return Error$1(identifier ?? tagValue)(struct, annotations);
 	};
 };
+/**
+* Derives a canonical JSON codec from a schema. The encoded form is `Json`, and
+* decoding produces the schema's `Type`.
+*
+* **Details**
+*
+* Derivation does not run transformations. Annotation links may be asynchronous,
+* may fail, and may use optional services; the consuming parser chooses the
+* execution and failure handling. Because hooks do not widen the returned
+* service types, links cannot require services not declared by the input schema.
+*
+* **Gotchas**
+*
+* Declarations without a `toCodecJson` or `toCodec` annotation use `Json` as
+* their encoded schema. This keeps codec construction total, but encoding or
+* decoding can still fail when declaration values are not JSON values. A
+* `toCodecJson` callback can return `undefined` when the declaration is already
+* in canonical JSON form. When derivation adds an artificial transformation,
+* checks and annotations remain on its source node rather than being copied to
+* the JSON target. Source checks still run after the transformation.
+*
+* @stability stable
+* @category converting
+* @since 4.0.0
+*/
+const toCodecJson = toCodecJson$1;
 /**
 * Converts a schema to the StringTree canonical codec, where every leaf value
 * becomes a string while preserving the original structure.
@@ -39852,6 +40269,18 @@ const actionConfiguration = gen(function* () {
 	if (isNone(configuration)) yield* (yield* Runner).notice(`There's no ${path}, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.`);
 	return getOrElse(configuration, () => DEFAULT_CONFIGURATION);
 }).pipe(withSpan("actionConfiguration"));
+/**
+* The configuration of an action that works on releases: deploy, roadblock
+* and promote. Fails if it names no ledger, since that's where releases are.
+*/
+const ledgerConfiguration = gen(function* () {
+	const configuration = yield* actionConfiguration;
+	if (isNone(configuration.ledger)) return yield* new ConfigurationError({ message: "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`." });
+	return {
+		...configuration,
+		ledger: configuration.ledger.value
+	};
+});
 // src/origin.ts
 var OriginError = class extends TaggedError()("OriginError", { message: String$2 }) {};
 const quoted = (origins) => join$2(map$6(origins, (origin) => `\`${origin.name}\``), ", ");
@@ -39893,6 +40322,6 @@ const requireOrigin = fnUntraced(function* (configuration, reference, pullReques
 	if (isNone(origin)) return yield* new OriginError({ message: `The branch \`${branch.value}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.` });
 	return origin.value.name;
 });
-export { declare as $, succeed$7 as $i, ignore as $n, isFailReason as $r, filter as $t, Defect as A, getStackTraceLimit as Aa, head as Ai, andThen as An, zip as Ar, fromRecordUnsafe as At, NumberFromString as B, constTrue as Ba, unappend as Bi, ensuring$2 as Bn, padEnd as Br, make$14 as Bt, runMain as C, liftPredicate as Ca, filterMap as Ci, offerUnsafe as Cn, uninterruptibleMask as Cr, setAll as Ct, Boolean$1 as D, some$1 as Da, fromIterable$1 as Di, join$1 as Dn, withFiber as Dr, CurrentRedactedNames$1 as Dt, ArraySchema as E, none$1 as Ea, flatten$3 as Ei, interrupt as En, void_ as Er, unwrap as Et, Json as F, format$2 as Fa, lastNonEmpty as Fi, catch_ as Fn, setInputType as Fr, remove$1 as Ft, String$2 as G, pipeArguments as Ga, map$7 as Gi, fnUntraced as Gn, trim$2 as Gr, transform$2 as Gt, OptionFromOptionalKey as H, constant as Ha, unprepend as Hi, failCause$2 as Hn, slice as Hr, value as Ht, Literals as I, currentFiberTypeId as Ia, map$6 as Ii, context as In, toStep as Ir, retryAfterDelay as It, TaggedError as J, failVoid as Ji, forkIn as Jn, clockWith as Jr, decodeText as Jt, Struct as K, toEntries as Ki, forEach$1 as Kn, trimEnd as Kr, now as Kt, NonEmptyArray as L, redact$2 as La, reduce as Li, contextWith as Ln, isNonEmpty$1 as Lr, set as Lt, Error$1 as M, BaseProto as Ma, initNonEmpty as Mi, asVoid as Mn, exponential as Mr, isRedactedName$1 as Mt, Finite as N, Class$1 as Na, isReadonlyArrayNonEmpty as Ni, cached as Nn, fromStep as Nr, merge as Nt, DateTimeUtc as O, Number$4 as Oa, get$2 as Oi, acquireRelease as On, withParentSpan as Or, empty$1 as Ot, Int as P, NodeInspectSymbol as Pa, join$2 as Pi, callback$1 as Pn, modifyDelay as Pr, parseRetryAfter as Pt, Unknown as Q, mapError$4 as Qi, gen as Qn, hasInterrupts as Qr, fail$1 as Qt, NullOr as R, hasProperty as Ra, some as Ri, delay as Rn, match$3 as Rr, setAll$1 as Rt, valueTags as S, isSome as Sa, filter$1 as Si, failCauseUnsafe as Sn, try_ as Sr, redactUrl as St, option as T, match$8 as Ta, flatMap$3 as Ti, makeUnsafe$3 as Tn, useSpan as Tr, stripSearchAndHash as Tt, Record as U, dual as Ua, fromEntries as Ui, flatMap$1 as Un, split as Ur, ChildProcessSpawner as Ut, Option as V, constVoid as Va, union$2 as Vi, fail$3 as Vn, repeat as Vr, make$15 as Vt, SemVerFromString as W, identity as Wa, get$3 as Wi, fn as Wn, toUpperCase as Wr, transform$1 as Wt, UndefinedOr as X, isFailure$1 as Xi, fromOption as Xn, fail$4 as Xr, empty$3 as Xt, TaggedStruct as Y, getOrThrow as Yi, forkScoped as Yn, done as Yr, die as Yt, Union as Z, isSuccess$1 as Zi, fromResult as Zn, findError as Zr, ensuring as Zt, promotedVersion as _, fromUndefinedOr as _a, appendAll$1 as _i, suspend as _n, suspend$2 as _r, omit as _t, actionConfiguration as a, min as aa, addFinalizer$1 as ai, map$1 as an, never as ar, encodeResult as at, finishBump as b, getOrUndefined$1 as ba, dedupeWith as bi, unwrap$3 as bn, timeoutOrElse as br, empty as bt, Runner as c, Service as ca, doneUnsafe as ci, mapError as cn, provide as cr, isInt as ct, runLinks as d, getOrUndefined as da, TracerEnabled as di, provideContext as dn, runSync$1 as dr, optional as dt, try_$2 as ea, effect as ei, flattenIterable as en, interrupt$1 as er, decodeOption as et, workflowRun as f, getUnsafe$1 as fa, TracerTimingEnabled as fi, retry as fn, scope as fr, optionalKey as ft, highestBy as g, fromNullishOr as ga, append$1 as gi, succeed$1 as gn, succeed$3 as gr, format as gt, baseVersion as h, flatMap$5 as ha, TaggedError$1 as hi, runHead as hn, sleep as hr, withDecodingDefaultKey as ht, requireOrigin as i, millis as ia, succeed$4 as ii, interruptWhen as in, matchCauseEffect as ir, encodeEffect as it, DurationFromMillis as j, setStackTraceLimit as ja, headNonEmpty as ji, as as jn, zipWith as jr, isHeaders as jt, DateTimeUtcFromString as k, mapInput as ka, getSomes as ki, all$1 as kn, withSpan as kr, fromInput$1 as kt, input as l, empty$8 as la, makeUnsafe$6 as li, mkArrayBuffer as ln, provideContext$2 as lr, isSchema as lt, applyBump as m, firstSomeOf as ma, TaggedClass as mi, runFold as mn, service as mr, tag as mt, matchOrigin as n, isZero$1 as na, provide$2 as ni, fromQueue as nn, map$3 as nr, decodeTo as nt, YamlDocument as o, seconds as oa, provide$3 as oi, mapAccum as on, onError as or, is as ot, workspace as p, merge$3 as pa, DisablePropagation as pi, runCollect as pn, scoped as pr, refine as pt, StructWithRest as q, fail$8 as qi, forever as qn, Clock as qr, concat as qt, originByName as r, max$1 as ra, provideMerge as ri, fromReadableStream as rn, mapError$2 as rr, decodeUnknownEffect as rt, describeIssue as s, Reference as sa, _await as si, mapEffect as sn, onInterrupt as sr, isGreaterThanOrEqualTo as st, branchOf as t, fromInputUnsafe$1 as ta, mergeAll$1 as ti, fromEffectDrain as tn, isEffect as tr, decodeResult as tt, reportFailure as u, get$4 as ua, fail$6 as ui, mkString as un, provideService$1 as ur, makeFilter as ut, tagFor as v, getOrElse as va, contains as vi, takeWhile as vn, sync as vr, CurrentRedactedNames as vt, layer as w, map$9 as wa, findFirst as wi, unbounded as wn, updateContext$1 as wr, fromBody as wt, startBump as x, isNone as xa, empty$6 as xi, endUnsafe as xn, tryPromise as xr, fromInput as xt, addCommit as y, getOrThrow$1 as ya, dedupe as yi, toReadableStreamEffect as yn, tapError$2 as yr, appendAll as yt, Number$1 as z, constFalse as za, sort as zi, die$2 as zn, matchAll as zr, fromSetCookie as zt };
+export { TaggedStruct as $, currentFiberTypeId as $a, reduce as $i, fail$3 as $n, padEnd as $r, ChildProcessSpawner as $t, Boolean$1 as A, merge$3 as Aa, TaggedError$1 as Ai, unwrap$3 as An, suspend$2 as Ar, fromInput as At, NonEmptyArray as B, liftPredicate as Ba, findFirst as Bi, andThen as Bn, withFiber as Br, isHeaders as Bt, valueTags as C, seconds as Ca, makeUnsafe$6 as Ci, runCollect as Cn, provideService$1 as Cr, toCodecJson as Ct, option as D, get$4 as Da, DisablePropagation as Di, suspend as Dn, service as Dr, CurrentRedactedNames as Dt, String$1 as E, empty$8 as Ea, TracerTimingEnabled as Ei, succeed$1 as En, scoped as Er, omit as Et, Error$1 as F, getOrElse as Fa, dedupeWith as Fi, makeUnsafe$3 as Fn, try_ as Fr, unwrap as Ft, Option as G, Number$4 as Ga, getSomes as Gi, catchIf as Gn, exponential as Gr, retryAfterDelay as Gt, NullOr as H, match$8 as Ha, flatten$3 as Hi, asVoid as Hn, withSpan as Hr, merge as Ht, Finite as I, getOrThrow$1 as Ia, drop as Ii, interrupt as In, uninterruptibleMask as Ir, CurrentRedactedNames$1 as It, SemVerFromString as J, setStackTraceLimit as Ja, initNonEmpty as Ji, context as Jn, setInputType as Jr, fromSetCookie as Jt, OptionFromOptionalKey as K, mapInput as Ka, head as Ki, catchTag as Kn, fromStep as Kr, set as Kt, Int as L, getOrUndefined$1 as La, empty$6 as Li, join$1 as Ln, updateContext$1 as Lr, empty$1 as Lt, DateTimeUtcFromString as M, flatMap$5 as Ma, appendAll$1 as Mi, failCauseUnsafe as Mn, tapError$2 as Mr, setAll as Mt, Defect as N, fromNullishOr as Na, contains as Ni, offerUnsafe as Nn, timeoutOrElse as Nr, fromBody as Nt, withDefault as O, getOrUndefined as Oa, Error$2 as Oi, takeWhile as On, sleep as Or, appendAll as Ot, DurationFromMillis as P, fromUndefinedOr as Pa, dedupe as Pi, unbounded as Pn, tryPromise as Pr, stripSearchAndHash as Pt, TaggedError as Q, format$2 as Qa, map$6 as Qi, ensuring$2 as Qn, matchAll as Qr, stringOrRedacted as Qt, Json as R, isNone as Ra, filter$1 as Ri, acquireRelease as Rn, useSpan as Rr, fromInput$1 as Rt, startBump as S, min as Sa, doneUnsafe as Si, retry as Sn, provideContext$2 as Sr, tag as St, layer as T, Service as Ta, TracerEnabled as Ti, runHead as Tn, scope as Tr, format as Tt, Number$1 as U, none$1 as Ua, fromIterable$1 as Ui, cached as Un, zip as Ur, parseRetryAfter as Ut, Null as V, map$9 as Va, flatMap$3 as Vi, as as Vn, withParentSpan as Vr, isRedactedName$1 as Vt, NumberFromString as W, some$1 as Wa, get$2 as Wi, callback$1 as Wn, zipWith as Wr, remove$1 as Wt, Struct as X, Class$1 as Xa, join$2 as Xi, delay as Xn, isNonEmpty$1 as Xr, make$15 as Xt, String$2 as Y, BaseProto as Ya, isReadonlyArrayNonEmpty as Yi, contextWith as Yn, toStep as Yr, make$14 as Yt, StructWithRest as Z, NodeInspectSymbol as Za, lastNonEmpty as Zi, die$2 as Zn, match$3 as Zr, value as Zt, highestBy as _, try_$2 as _a, provideMerge as _i, mapEffect as _n, never as _r, isSchema as _t, actionConfiguration as a, zipWith$2 as aa, trim$2 as ai, die as an, constTrue as ao, forever as ar, decodeOption as at, addCommit as b, max$1 as ba, provide$3 as bi, mkString as bn, orElseSucceed as br, optionalKey as bt, describeIssue as c, map$7 as ca, clockWith as ci, fail$1 as cn, dual as co, fromOption as cr, decodeUnknownEffect as ct, reportFailure as d, failVoid as da, findError as di, fromEffectDrain as dn, ignore as dr, fromJsonString as dt, reverse as ea, repeat as ei, transform$1 as en, redact$2 as eo, failCause$2 as er, UndefinedOr as et, runLinks as f, getOrThrow as fa, hasInterrupts as fi, fromQueue as fn, interrupt$1 as fr, is as ft, baseVersion as g, succeed$7 as ga, provide$2 as gi, mapAccum as gn, matchCauseEffect as gr, isMinCodePoints as gt, applyBump as h, mapError$4 as ha, mergeAll$1 as hi, map$1 as hn, mapError$2 as hr, isMaxCodePoints as ht, requireOrigin as i, union$2 as ia, toUpperCase as ii, decodeText as in, constFalse as io, forEach$1 as ir, decodeEffect as it, DateTimeUtc as j, firstSomeOf as ja, append$1 as ji, endUnsafe as jn, sync as jr, redactUrl as jt, ArraySchema as k, getUnsafe$1 as ka, TaggedClass as ki, toReadableStreamEffect as kn, succeed$3 as kr, empty as kt, Runner as l, toEntries as la, done as li, filter as ln, identity as lo, fromResult as lr, encodeEffect as lt, workspace as m, isSuccess$1 as ma, effect as mi, interruptWhen as mn, map$3 as mr, isInt as mt, matchOrigin as n, sort as na, slice as ni, now as nn, isNotUndefined as no, fn as nr, Unknown as nt, ledgerConfiguration as o, fromEntries as oa, trimEnd as oi, empty$3 as on, constVoid as oo, forkIn as or, decodeResult as ot, workflowRun as p, isFailure$1 as pa, isFailReason as pi, fromReadableStream as pn, isEffect as pr, isGreaterThanOrEqualTo as pt, Record as q, getStackTraceLimit as qa, headNonEmpty as qi, catch_ as qn, modifyDelay as qr, setAll$1 as qt, originByName as r, unappend as ra, split as ri, concat as rn, isTagged as ro, fnUntraced as rr, declare as rt, YamlDocument as s, get$3 as sa, Clock as si, ensuring as sn, constant as so, forkScoped as sr, decodeTo as st, branchOf as t, some as ta, replace as ti, transform$2 as tn, hasProperty as to, flatMap$1 as tr, Union as tt, input as u, fail$8 as ua, fail$4 as ui, flattenIterable as un, pipeArguments as uo, gen as ur, encodeResult as ut, promotedVersion as v, fromInputUnsafe$1 as va, succeed$4 as vi, mapError as vn, onError as vr, makeFilter as vt, runMain as w, Reference as wa, fail$6 as wi, runFold as wn, runSync$1 as wr, withDecodingDefaultKey as wt, finishBump as x, millis as xa, _await as xi, provideContext as xn, provide as xr, refine as xt, tagFor as y, isZero$1 as ya, addFinalizer$1 as yi, mkArrayBuffer as yn, onInterrupt as yr, optional as yt, Literals as z, isSome as za, filterMap as zi, all$1 as zn, void_ as zr, fromRecordUnsafe as zt };
 
 //# sourceMappingURL=origin.mjs.map

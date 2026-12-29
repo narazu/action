@@ -67,7 +67,7 @@ export const originInput = Config.option(input("origin"));
  * origin the run's branch matches. Fails if there's neither.
  */
 export const requireOrigin = Effect.fnUntraced(function* (
-  configuration: Configuration,
+  configuration: Pick<Configuration, "origins">,
   reference: string,
   pullRequestHead: string,
 ) {

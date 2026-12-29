@@ -1,5 +1,5 @@
-import { Br as padEnd, C as runMain, Da as some, Ea as none, Gn as fnUntraced, Hr as slice, Qn as gen, S as valueTags, Sa as isSome, T as option, Zn as fromResult, a as actionConfiguration, c as Runner, cr as provide, f as workflowRun, gt as format, kr as withSpan, l as input, n as matchOrigin, r as originByName, ri as provideMerge, t as branchOf, ti as mergeAll, u as reportFailure, v as tagFor, va as getOrElse, w as layer, wa as map, xa as isNone } from "./origin.mjs";
-import { r as Git, t as projectVersion } from "./projection.mjs";
+import { $r as padEnd, C as valueTags, D as option, Fa as getOrElse, Hr as withSpan, Ra as isNone, T as layer, Tt as format, Ua as none, Va as map, Wa as some, _i as provideMerge, a as actionConfiguration, d as reportFailure, hi as mergeAll, l as Runner, lr as fromResult, n as matchOrigin, ni as slice, p as workflowRun, r as originByName, rr as fnUntraced, t as branchOf, u as input, ur as gen, w as runMain, xr as provide, y as tagFor, za as isSome } from "./origin.mjs";
+import { n as projectVersion, r as Git } from "./projection.mjs";
 // src/actions/version.ts
 /** The `origin` input: the origin to report, if it's given. */
 const originName = option(input("origin"));

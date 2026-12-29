@@ -25,7 +25,7 @@ const sha = () => {
     "0",
   );
 };
-const commit = (message: string): Commit => ({ sha: sha(), message });
+const commit = (message: string): Commit => ({ sha: sha(), author: "Ada", message });
 // As `git revert` writes it: the reverted subject, quoted, then the SHA.
 const revertOf = (target: Commit): Commit =>
   commit(

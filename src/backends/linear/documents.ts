@@ -95,6 +95,9 @@ const Roadblocks = Schema.Array(Roadblock).pipe(Schema.withDecodingDefaultKey(Ef
 
 const Deployments = Schema.NonEmptyArray(Deployment);
 
+/** The issues a release ships. Missing from documents written before Narazu kept them. */
+const Issues = Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
+
 /** An unpromoted release's state, as the `Narazu` document's YAML. */
 const State = Schema.Struct({
   origin: Schema.String,
@@ -104,7 +107,7 @@ const State = Schema.Struct({
   }),
   deployments: Deployments,
   roadblocks: Roadblocks,
-  issues: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  issues: Issues,
 });
 
 /** A promoted release's snapshot, as the `Narazu snapshot` document's YAML. */
@@ -125,6 +128,7 @@ const SnapshotYaml = Schema.Struct({
   ),
   deployments: Deployments,
   roadblocks: Roadblocks,
+  issues: Issues,
   promotion: Schema.Struct({
     at: Schema.DateTimeUtcFromString,
     commit: Schema.String,

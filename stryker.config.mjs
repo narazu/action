@@ -5,10 +5,18 @@ export default {
   plugins: ["@stryker-mutator/vitest-runner", "./stryker.ignorers.mjs"],
   // Names of spans, services and errors, which can't change what Narazu does.
   ignorers: ["effect-names"],
-  // The entrypoints only wire the services together, and graphqlgen writes
-  // the *.graphql.ts files.
-  mutate: ["src/**/*.ts", "!src/entries/**", "!src/**/*.graphql.ts"],
+  // The entrypoints only wire the services together, graphqlgen writes the
+  // *.graphql.ts files, and openapigen the *.openapi.ts ones.
+  mutate: ["src/**/*.ts", "!src/entries/**", "!src/**/*.graphql.ts", "!src/**/*.openapi.ts"],
   reporters: ["progress", "clear-text", "html", "json"],
+  // Two workers on your machine, so a run doesn't take every core and heat it
+  // up. CI's runner has nothing else to do, so there Stryker takes them all.
+  ...(process.env["CI"] === "true" ? {} : { concurrency: 2 }),
+  // Re-tests only the mutants whose code or tests changed since the last run,
+  // from reports/stryker-incremental.json. CI has no such file, so it tests
+  // them all.
+  incremental: true,
+  incrementalFile: "reports/stryker-incremental.json",
   // Every change should be caught (TESTING.md), so a survivor fails the run.
   thresholds: { high: 100, low: 100, break: 100 },
   htmlReporter: { fileName: "reports/mutation/index.html" },

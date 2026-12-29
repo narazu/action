@@ -1,4 +1,4 @@
-import { Context, type Effect, type Option, Schema, type SemVer } from "effect";
+import { Context, Effect, Option, Schema, type SemVer } from "effect";
 import type { Snapshot, Tip, UnpromotedRelease } from "./core/release.ts";
 
 /**
@@ -39,3 +39,22 @@ export class Ledger extends Context.Service<
     ) => Effect.Effect<Option.Option<Snapshot>, LedgerError>;
   }
 >()("narazu/Ledger") {}
+
+/** The origin has no tip, so there's no release for the action to work on. */
+export class NoTipError extends Schema.TaggedError<NoTipError>()("NoTipError", {
+  message: Schema.String,
+}) {}
+
+/**
+ * The origin's tip, for an action that works on it. Fails if the origin has
+ * none. `purpose` is what the action does to it, such as `promote`.
+ */
+export const requireTip = Effect.fnUntraced(function* (origin: string, purpose: string) {
+  const tip = yield* (yield* Ledger).tip(origin);
+  if (Option.isNone(tip)) {
+    return yield* new NoTipError({
+      message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to ${purpose}.`,
+    });
+  }
+  return tip.value;
+});

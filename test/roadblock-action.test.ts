@@ -284,7 +284,7 @@ describe("narazu/action/roadblock", () => {
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
         expect(yield* failure(world, { inputs: { reason: "a" } })).toBe(
-          "The configuration names no ledger, so there's no release to roadblock. Set `ledger` to one of the `backends`.",
+          "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
         );
       }),
     );

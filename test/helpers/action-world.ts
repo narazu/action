@@ -5,8 +5,10 @@ import { Git } from "../../src/git.ts";
 import { IssueTracker } from "../../src/issue-tracker.ts";
 import { Ledger } from "../../src/ledger.ts";
 import { Runner, RunnerRecord } from "../../src/runner.ts";
+import { Tags } from "../../src/tags.ts";
 import { makeFakeIssueTracker } from "./issue-tracker.ts";
 import { makeFakeLedger } from "./ledger.ts";
+import { makeFakeTags } from "./tags.ts";
 import { makeTestRepository } from "./repository.ts";
 
 export const CONFIGURATION = `
@@ -44,12 +46,13 @@ export const makeWorld = (
       repository,
       ledger: yield* makeFakeLedger,
       issueTracker: yield* makeFakeIssueTracker(issueTracker),
+      tags: yield* makeFakeTags(repository),
     };
   });
 export type World = Effect.Success<ReturnType<typeof makeWorld>>;
 
 /** The services an action can use. */
-type ActionServices = Git | Runner | Backends | NodeServices.NodeServices;
+type ActionServices = Git | Runner | Backends | Tags | NodeServices.NodeServices;
 
 /**
  * Runs an action in the world's repository, with the environment the runner
@@ -89,7 +92,12 @@ export const runAction = <A, E>(
     return { result, reported };
   }).pipe(
     Effect.provide(
-      Layer.mergeAll(Git.layer, Runner.layerTest, backends).pipe(
+      Layer.mergeAll(
+        Git.layer,
+        Runner.layerTest,
+        backends,
+        Layer.succeed(Tags, world.tags.tags),
+      ).pipe(
         Layer.provideMerge(NodeServices.layer),
         Layer.provideMerge(ConfigProvider.layer(ConfigProvider.fromEnv({ env: environment }))),
       ),

@@ -17,6 +17,25 @@ export const numberedOpenRoadblocks = (
       : Result.failVoid,
   );
 
+/** The open roadblocks, as "roadblock 1 (reason) and roadblock 3 (reason)". None if there are none. */
+export const describeOpenRoadblocks = (release: UnpromotedRelease): Option.Option<string> =>
+  Option.map(
+    Option.liftPredicate(numberedOpenRoadblocks(release), Array.isReadonlyArrayNonEmpty),
+    (open) => {
+      const described = Array.map(open, ({ number, roadblock }) =>
+        Option.match(roadblock.reason, {
+          onSome: (reason) => `roadblock ${number} (${reason})`,
+          onNone: () => `roadblock ${number} (raised in the ledger, with no reason)`,
+        }),
+      );
+      const others = Array.initNonEmpty(described);
+      const last = Array.lastNonEmpty(described);
+      return Array.isReadonlyArrayNonEmpty(others)
+        ? `${Array.join(others, ", ")} and ${last}`
+        : last;
+    },
+  );
+
 /** What a workflow run raises. */
 export interface Raising {
   readonly reason: string;

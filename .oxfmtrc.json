@@ -6,6 +6,8 @@
     "reports/",
     ".stryker-tmp/",
     "**/*.graphql.ts",
-    "src/backends/linear/schema.graphql"
+    "src/backends/linear/schema.graphql",
+    "**/*.openapi.ts",
+    "src/github/openapi.json"
   ]
 }
