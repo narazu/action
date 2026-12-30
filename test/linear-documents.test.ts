@@ -181,10 +181,10 @@ describe("readSnapshot", () => {
     const snapshot = snapshotOf({ id: "release-1", release: fullRelease("main") });
     const document = String.replace(
       snapshotDocument(snapshot),
-      "issues:\n  - NAR-12\n  - NAR-15\n",
+      "issues:\n  - NAR-13\n  - NAR-14\n",
       "",
     );
-    expect(document).not.toContain("NAR-15");
+    expect(document).not.toBe(snapshotDocument(snapshot));
     expect(readSnapshot(document)).toEqual(Result.succeed({ ...snapshot, issues: [] }));
   });
 });

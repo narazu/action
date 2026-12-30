@@ -5,12 +5,12 @@ How Narazu is tested, from the fastest tests to the most realistic. The terms us
 > [!NOTE]
 > This is the plan: not every action is written yet. Narazu is written in TypeScript, as JavaScript actions.
 
-| Layer                             | What it tests                                | Against                                  | When it runs                               |
-| --------------------------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
-| [Unit](#unit-tests)               | The core's rules                             | Nothing external                         | Every pull request                         |
-| [Integration](#integration-tests) | The core, actions and Git together           | Fake backends, real Git                  | Every pull request                         |
-| [Contract](#contract-tests)       | Each backend against its service's interface | The fake, and real Linear and GitHub     | Pushes to `main`, and on demand            |
-| [End to end](#end-to-end-tests)   | Narazu in a real repository's workflows      | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand |
+| Layer                             | What it tests                                | Against                                  | When it runs                                                              |
+| --------------------------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| [Unit](#unit-tests)               | The core's rules                             | Nothing external                         | Every pull request                                                        |
+| [Integration](#integration-tests) | The core, actions and Git together           | Fake backends, real Git                  | Every pull request                                                        |
+| [Contract](#contract-tests)       | Each backend against its service's interface | The fake, and real Linear and GitHub     | Pushes to `main`, pull requests that touch the Linear code, and on demand |
+| [End to end](#end-to-end-tests)   | Narazu in a real repository's workflows      | `narazu/example`, real Linear and GitHub | Before every Narazu release, and on demand                                |
 
 ## How the code is split
 
@@ -76,14 +76,42 @@ The core, the actions and Git together, with fake backends.
 
 A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Ledger` interface, runs against the fake and against each real backend** (`test/helpers/ledger-contract.ts`). If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
 
-- **Linear:** a workspace kept only for tests, with its own release pipeline. It isn't set up yet. Until then, the suite runs against the Linear backend over a fake Linear API (`test/helpers/linear.ts`), which answers each GraphQL operation from memory, and pull requests say so. That checks the backend's own logic, but not that Linear answers the way the fake does.
+- **Linear, over a fake API** (`test/ledger.test.ts`): the suite runs against the Linear backend over `test/helpers/linear.ts`, which answers each GraphQL operation from memory. That checks the backend's own logic, but not that Linear answers the way the fake does.
+- **Linear itself** (`test/linear-contract.test.ts`): the same suite, in the Narazu team of our own Linear workspace, on [pipelines each run makes for itself](#running-them-against-linear). It runs when `LINEAR_TEST_API_KEY` is set, and is skipped otherwise. The key [isn't set up yet](#setting-up-linear), so until it is, pull requests that touch the Linear backend say they ran only against the fake.
 - **GitHub's tags** (`test/github-tags.test.ts`) run over a fake GitHub API (`test/helpers/github.ts`), which answers the Git operations Narazu calls from memory: what Narazu sends, tags already there, and GitHub's errors. They check why a request failed by the error's `reason`.
 - **GitHub Releases** (`test/github-publisher.test.ts`) run over the same fake GitHub API, which answers the release operations too, with any status a test asks for. Its release notes only link the changes since the previous tag, so the tests check which tag Narazu asks GitHub to start from, not GitHub's own notes. They check failures by the error's `reason` too.
 - **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
-- Tests name what they create uniquely, and archive it afterwards.
+- Tests name what they create uniquely, and clean it up afterwards.
 
-These need secrets, which pull requests from forks don't get. They run on pushes to `main`, and when a maintainer runs them on a pull request.
+### Running them against Linear
+
+Each run creates two release pipelines, for the origins `main` and `hotfix`, with unique names (`test/helpers/linear-pipelines.ts`). The releases a test makes move to Linear's trash when it ends, and the pipelines when the run ends, whether it passed or not. They aren't archived, because an archived release keeps its version, and the next test uses it again. A run deletes only what it created, by ID. `test/linear-pipelines.test.ts` checks all of this over the fake Linear API.
+
+The [Linear contract tests](.github/workflows/linear-contract.yaml) workflow runs them on pushes to `main`, on pull requests that touch the code they cover, and by hand on any branch. It needs a secret, which pull requests from forks don't get: there it runs nothing, passes, and leaves a notice. To test one, a maintainer reads the change, pushes it to a branch of this repository, and runs the workflow on that branch. Whatever code runs there can read the key, so read it first.
+
+On your machine, with a key limited as [below](#setting-up-linear):
+
+```sh
+LINEAR_TEST_API_KEY=... pnpm test test/linear-contract.test.ts
+```
+
+The variable isn't called `LINEAR_API_KEY`, which you may have set for something else, so `pnpm test` never writes to Linear by surprise.
+
+People work in this workspace, so:
+
+- The releases ship two issues made only for these tests, NAR-13 and NAR-14. Don't delete, close or archive them. No other issue is touched.
+- While a run goes, its two pipelines show in Linear's list, and afterwards in "Recently deleted" for 30 days. Our plan allows 15 pipelines in all.
+- A run that's killed can't clean up, and leaves its pipelines behind. They're called `Narazu contract tests <when it started> <random> main` or `hotfix`: delete them in Linear's settings, once no run is using them.
+
+### Setting up Linear
+
+A person does this once:
+
+1. Choose the account for the key, ideally a bot's. Make it an owner of the Narazu team, which lets it create and delete that team's pipelines. It doesn't need to be a workspace admin.
+2. From that account, create an API key with read and write access, **limited to the Narazu team**. Any code the workflow runs can read this key, so it shouldn't open other teams' issues.
+3. Add it to this repository as the Actions secret `LINEAR_TEST_API_KEY`, and run the workflow by hand. A run first checks that the key finds the team and both issues, and says what's missing.
+4. Check that no automation acts on the Narazu team's releases, or on issues when a release completes: it would act on the tests' too.
 
 ## End-to-end tests
 

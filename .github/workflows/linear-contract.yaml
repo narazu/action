@@ -1,0 +1,60 @@
+name: Linear contract tests
+
+# Runs the ledger's contract tests against the real Linear, in the Narazu team
+# (TESTING.md): on pushes to main, on pull requests that touch the code they
+# cover, and by hand on any branch.
+#
+# Pull requests from forks don't get secrets, so there, and until the secret
+# is added, nothing runs, and a notice says so. To test one, read it, push it
+# to a branch of this repository, and run this workflow on that branch.
+#
+# Don't make this a required check: GitHub would leave it pending on the pull
+# requests that don't touch these paths.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - src/backends/linear/**
+      - src/core/release.ts
+      - src/ledger.ts
+      - src/yaml.ts
+      - test/helpers/ledger-contract.ts
+      - test/helpers/linear-pipelines.ts
+      - test/helpers/operations/**
+      - test/linear-contract.test.ts
+      - pnpm-lock.yaml
+      - .github/workflows/linear-contract.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, since Linear limits how many pipelines a workspace has.
+# A run that's going isn't cancelled: it has pipelines to move to the trash.
+concurrency:
+  group: linear-contract
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    name: Run the ledger's contract tests against Linear
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the contract tests
+        env:
+          LINEAR_TEST_API_KEY: ${{ secrets.LINEAR_TEST_API_KEY }}
+        run: |
+          if [ -z "$LINEAR_TEST_API_KEY" ]; then
+            echo "::notice::Nothing ran against Linear: this run has no LINEAR_TEST_API_KEY secret. See TESTING.md."
+            exit 0
+          fi
+          pnpm test test/linear-contract.test.ts

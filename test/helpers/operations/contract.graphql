@@ -1,0 +1,60 @@
+# What the contract tests do in Linear, beside the ledger's
+# own operations: make pipelines, and move what they made to the trash.
+#
+# The mutations take plain variables, not Linear's input types: those would be
+# generated into src/backends/linear/schema.graphql.ts, and bundled in dist/.
+
+# The team with the key, which the pipelines belong to.
+query ContractTeam($key: String!) {
+  teams(filter: { key: { eq: $key } }, first: 1) {
+    nodes {
+      id
+    }
+  }
+}
+
+mutation ContractPipelineCreate($name: String!, $team: String!) {
+  releasePipelineCreate(input: { name: $name, teamIds: [$team], type: scheduled }) {
+    success
+    releasePipeline {
+      id
+    }
+  }
+}
+
+mutation ContractStageCreate($pipeline: String!, $name: String!, $position: Float!) {
+  releaseStageCreate(
+    input: {
+      pipelineId: $pipeline
+      name: $name
+      position: $position
+      type: started
+      color: "#5e6ad2"
+    }
+  ) {
+    success
+  }
+}
+
+# Moves a pipeline and its releases to the trash.
+mutation ContractPipelineDelete($id: String!) {
+  releasePipelineDelete(id: $id) {
+    success
+  }
+}
+
+# Every release in a pipeline, whatever its stage.
+query ContractReleases($pipeline: ID!) {
+  releases(filter: { pipeline: { id: { eq: $pipeline } } }, first: 250) {
+    nodes {
+      id
+    }
+  }
+}
+
+# Moves a release to the trash, which frees its version. An archived one keeps it.
+mutation ContractReleaseDelete($id: String!) {
+  releaseDelete(id: $id) {
+    success
+  }
+}
