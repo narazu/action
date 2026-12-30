@@ -360,7 +360,9 @@ describe("loadConfiguration", () => {
       Effect.gen(function* () {
         yield* fileSystem.writeFileString(path.join(workspace, "narazu.yaml"), "tag_prefix: v\n");
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
-        expect(error.message).toMatch(/^narazu\.yaml: `tag_prefix` isn't a setting/);
+        expect(error.message).toMatchInlineSnapshot(
+          `"narazu.yaml: \`tag_prefix\` isn't a setting Narazu knows"`,
+        );
       }),
     ),
   );
@@ -398,9 +400,6 @@ describe("ledgerConfiguration", () => {
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
-  const NO_LEDGER =
-    "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.";
-
   it.effect("gives the configuration, with the ledger it names", () =>
     Effect.gen(function* () {
       const configuration = yield* read(
@@ -415,14 +414,18 @@ describe("ledgerConfiguration", () => {
   it.effect("fails when the configuration names no ledger", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(read(Option.some("tag-prefix: v\n")));
-      expect(error.message).toBe(NO_LEDGER);
+      expect(error.message).toMatchInlineSnapshot(
+        `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
+      );
     }),
   );
 
   it.effect("fails when there's no configuration file", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(read(Option.none()));
-      expect(error.message).toBe(NO_LEDGER);
+      expect(error.message).toMatchInlineSnapshot(
+        `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
+      );
     }),
   );
 });

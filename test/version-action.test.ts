@@ -62,7 +62,7 @@ describe("narazu/action/version", () => {
         baseVersion: Option.some("0.0.0"),
         promoted: false,
       });
-      expect(reported.logs[0]).toBe("2 commit(s) since the start of history:");
+      expect(reported.logs[0]).toMatchInlineSnapshot(`"2 commit(s) since the start of history:"`);
 
       yield* repository.commit("feat: first feature");
       expect((yield* version(repository)).result.version).toBe("0.1.0");
@@ -148,7 +148,11 @@ describe("narazu/action/version", () => {
         baseVersion: Option.none(),
         promoted: true,
       });
-      expect(reported.logs).toEqual(["This commit is already promoted, as 1.2.0."]);
+      expect(reported.logs).toMatchInlineSnapshot(`
+        [
+          "This commit is already promoted, as 1.2.0.",
+        ]
+      `);
     }),
   );
 
@@ -317,7 +321,9 @@ describe("narazu/action/version", () => {
         const repository = yield* configuredRepository;
         const error = yield* failure(repository, { inputs: { origin: "release" } });
         expect(error._tag).toBe("OriginError");
-        expect(error.message).toMatch(/There's no origin called `release`/);
+        expect(error.message).toMatchInlineSnapshot(
+          `"There's no origin called \`release\`. The origins are \`main\`, \`hotfix\`."`,
+        );
       }),
     );
 
@@ -328,9 +334,11 @@ describe("narazu/action/version", () => {
           environment: { GITHUB_REF: "refs/tags/v1.0.0" },
         });
         expect(result).toMatchObject({ origin: Option.none(), version: "0.0.1" });
-        expect(reported.notices).toEqual([
-          "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it.",
-        ]);
+        expect(reported.notices).toMatchInlineSnapshot(`
+          [
+            "This run isn't on a branch, so it has no origin. The projected version doesn't depend on it.",
+          ]
+        `);
       }),
     );
 
@@ -341,7 +349,11 @@ describe("narazu/action/version", () => {
           environment: { GITHUB_REF: "refs/heads/feature/x" },
         });
         expect(result).toMatchObject({ origin: Option.none(), version: "0.0.1" });
-        expect(Array.join(reported.notices, "\n")).toMatch(/matches no origin/);
+        expect(reported.notices).toMatchInlineSnapshot(`
+          [
+            "The branch \`feature/x\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.",
+          ]
+        `);
       }),
     );
   });
@@ -352,7 +364,12 @@ describe("narazu/action/version", () => {
       yield* repository.commit("feat: a");
       const { result, reported } = yield* version(repository);
       expect(result.version).toBe("0.1.0");
-      expect(Array.join(reported.notices, "\n")).toMatch(/There's no \.github\/narazu\.yaml/);
+      expect(reported.notices).toMatchInlineSnapshot(`
+        [
+          "There's no .github/narazu.yaml, so Narazu uses its defaults: no origins, tag prefix \`v\`, and the default bump rules.",
+          "The branch \`main\` matches no origin. The projected version doesn't depend on it, but \`narazu/action/deploy\` would refuse it.",
+        ]
+      `);
     }),
   );
 
@@ -400,7 +417,9 @@ describe("narazu/action/version", () => {
       yield* repository.commit("feat: a");
       const error = yield* failure(repository);
       expect(error._tag).toBe("ConfigurationError");
-      expect(error.message).toMatch(/`tag_prefix` isn't a setting Narazu knows/);
+      expect(error.message).toMatchInlineSnapshot(
+        `".github/narazu.yaml: \`tag_prefix\` isn't a setting Narazu knows"`,
+      );
     }),
   );
 
@@ -412,7 +431,9 @@ describe("narazu/action/version", () => {
       const clone = yield* repository.shallowClone;
       const error = yield* failure(clone);
       expect(error._tag).toBe("ShallowCloneError");
-      expect(error.message).toMatch(/fetch-depth: 0/);
+      expect(error.message).toMatchInlineSnapshot(
+        `"The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with \`fetch-depth: 0\` (in \`actions/checkout\`)."`,
+      );
     }),
   );
 

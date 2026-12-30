@@ -167,10 +167,12 @@ describe("narazu/action/deploy", () => {
       });
       yield* world.repository.commit("fix: the login (NAR-1)");
       const { reported } = yield* deploy(world);
-      expect(reported.logs[1]).toBe("It ships NAR-1.");
+      expect(reported.logs[1]).toMatchInlineSnapshot(`"It ships NAR-1."`);
 
       yield* world.repository.commit("Fix the checkout (#5)\n\nAlso NAR-2.");
-      expect((yield* deploy(world)).reported.logs[1]).toBe("It ships NAR-2, NAR-3.");
+      expect((yield* deploy(world)).reported.logs[1]).toMatchInlineSnapshot(
+        `"It ships NAR-2, NAR-3."`,
+      );
       expect((yield* theTip(world)).release.issues).toEqual(["NAR-1", "NAR-2", "NAR-3"]);
     }),
   );
@@ -226,8 +228,8 @@ describe("narazu/action/deploy", () => {
       yield* world.repository.commit("fix: b");
       const { reported } = yield* deploy(world);
       expect(reported.outputs).toMatchObject({ roadblocked: "false", resolved: "1" });
-      expect(reported.logs[2]).toBe(
-        "Resolved the roadblock raised in the ledger, which has no reason.",
+      expect(reported.logs[2]).toMatchInlineSnapshot(
+        `"Resolved the roadblock raised in the ledger, which has no reason."`,
       );
     }),
   );
@@ -245,9 +247,11 @@ describe("narazu/action/deploy", () => {
       yield* world.repository.commit("fix: NAR-1");
       const { reported } = yield* deploy(world);
       expect(reported.outputs).toMatchObject({ roadblocked: "true", resolved: "0" });
-      expect(reported.notices).toEqual([
-        "The roadblocks linked to issues stay open: the configuration names no issue tracker (`issues`), so Narazu can't tell which issues a deployment ships. Dismiss them, or set `issues` to one of the `backends`.",
-      ]);
+      expect(reported.notices).toMatchInlineSnapshot(`
+        [
+          "The roadblocks linked to issues stay open: the configuration names no issue tracker (\`issues\`), so Narazu can't tell which issues a deployment ships. Dismiss them, or set \`issues\` to one of the \`backends\`.",
+        ]
+      `);
     }),
   );
 
@@ -300,9 +304,11 @@ describe("narazu/action/deploy", () => {
       yield* world.repository.commit("fix: c");
 
       const { reported } = yield* deploy(world);
-      expect(reported.notices).toEqual([
-        "The repository doesn't have fffffff, the commit the release was last deployed with, so history may have been rewritten. Narazu looks for the issues the release ships in all of its commits.",
-      ]);
+      expect(reported.notices).toMatchInlineSnapshot(`
+        [
+          "The repository doesn't have fffffff, the commit the release was last deployed with, so history may have been rewritten. Narazu looks for the issues the release ships in all of its commits.",
+        ]
+      `);
       expect((yield* askedMessages(world))[1]).toEqual(["fix: c", "fix: b"]);
     }),
   );
@@ -356,9 +362,11 @@ describe("narazu/action/deploy", () => {
         roadblocked: "false",
         resolved: "0",
       });
-      expect(reported.notices).toEqual([
-        "This commit is already promoted, as 1.2.0, so there's no release to record the deployment on.",
-      ]);
+      expect(reported.notices).toMatchInlineSnapshot(`
+        [
+          "This commit is already promoted, as 1.2.0, so there's no release to record the deployment on.",
+        ]
+      `);
       expect(yield* tipOf(world)).toEqual(Option.none());
     }),
   );
@@ -369,8 +377,8 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { inputs: { environment: "production" } });
-        expect(error.message).toBe(
-          "The environment `production` isn't declared in the configuration. The environments are `dev`, `staging`.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"The environment \`production\` isn't declared in the configuration. The environments are \`dev\`, \`staging\`."`,
         );
         expect(yield* tipOf(world)).toEqual(Option.none());
       }),
@@ -384,8 +392,8 @@ describe("narazu/action/deploy", () => {
           "ledger: linear\nbackends:\n  linear:\n    pipelines: {}\n    environments: {}\n",
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toBe(
-          "The environment `staging` isn't declared in the configuration. There are none: declare them under `environments`.",
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The environment \`staging\` isn't declared in the configuration. There are none: declare them under \`environments\`."`,
         );
       }),
     );
@@ -395,7 +403,10 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { inputs: { environment: " " } });
-        expect(error.message).toMatch(/The `environment` input is blank/);
+        expect(error.message).toMatchInlineSnapshot(`
+          "SchemaError(The \`environment\` input is blank
+            at ["INPUT_ENVIRONMENT"])"
+        `);
       }),
     );
 
@@ -407,8 +418,8 @@ describe("narazu/action/deploy", () => {
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
         yield* world.repository.commit("fix: a");
-        expect((yield* failure(world)).message).toBe(
-          "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
+        expect((yield* failure(world)).message).toMatchInlineSnapshot(
+          `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
         );
       }),
     );
@@ -418,8 +429,8 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/heads/nar-6" } });
-        expect(error.message).toBe(
-          "The branch `nar-6` matches no origin. Add an origin for it to the configuration, or set the `origin` input.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"The branch \`nar-6\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input."`,
         );
       }),
     );
@@ -429,8 +440,8 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { environment: { GITHUB_REF: "refs/tags/v1.0.0" } });
-        expect(error.message).toBe(
-          "This run isn't on a branch, so it has no origin. Set the `origin` input.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"This run isn't on a branch, so it has no origin. Set the \`origin\` input."`,
         );
       }),
     );
@@ -440,8 +451,8 @@ describe("narazu/action/deploy", () => {
         const world = yield* makeWorld();
         yield* world.repository.commit("fix: a");
         const error = yield* failure(world, { inputs: { origin: "release" } });
-        expect(error.message).toBe(
-          "There's no origin called `release`. The origins are `main`, `hotfix`.",
+        expect(error.message).toMatchInlineSnapshot(
+          `"There's no origin called \`release\`. The origins are \`main\`, \`hotfix\`."`,
         );
       }),
     );

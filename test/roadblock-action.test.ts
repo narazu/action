@@ -76,10 +76,12 @@ describe("narazu/action/roadblock", () => {
           cleared: Option.none(),
         },
       ]);
-      expect(reported.logs).toEqual([
-        "Raised roadblock 1 on the release release-1: Checkout is broken.",
-        "The release is roadblocked, by roadblock 1 (Checkout is broken.).",
-      ]);
+      expect(reported.logs).toMatchInlineSnapshot(`
+        [
+          "Raised roadblock 1 on the release release-1: Checkout is broken.",
+          "The release is roadblocked, by roadblock 1 (Checkout is broken.).",
+        ]
+      `);
     }),
   );
 
@@ -94,10 +96,12 @@ describe("narazu/action/roadblock", () => {
         reason: Option.some("c"),
         issues: [],
       });
-      expect(reported.logs).toEqual([
-        "Raised roadblock 3 on the release release-1: c",
-        "The release is roadblocked, by roadblock 2 (b) and roadblock 3 (c).",
-      ]);
+      expect(reported.logs).toMatchInlineSnapshot(`
+        [
+          "Raised roadblock 3 on the release release-1: c",
+          "The release is roadblocked, by roadblock 2 (b) and roadblock 3 (c).",
+        ]
+      `);
     }),
   );
 
@@ -122,10 +126,12 @@ describe("narazu/action/roadblock", () => {
         open("c"),
         open("d"),
       ]);
-      expect(reported.logs).toEqual([
-        "Dismissed roadblock 2 on the release release-1.",
-        "The release is roadblocked, by roadblock 1 (a), roadblock 3 (c) and roadblock 4 (d).",
-      ]);
+      expect(reported.logs).toMatchInlineSnapshot(`
+        [
+          "Dismissed roadblock 2 on the release release-1.",
+          "The release is roadblocked, by roadblock 1 (a), roadblock 3 (c) and roadblock 4 (d).",
+        ]
+      `);
     }),
   );
 
@@ -141,10 +147,12 @@ describe("narazu/action/roadblock", () => {
         expect((yield* theTip(world)).release.roadblocks[1]?.cleared).toEqual(
           dismissedBy(Option.none()),
         );
-        expect(reported.logs).toEqual([
-          "Dismissed roadblock 2 on the release release-1.",
-          "The release isn't roadblocked any more: it's back in staging.",
-        ]);
+        expect(reported.logs).toMatchInlineSnapshot(`
+          [
+            "Dismissed roadblock 2 on the release release-1.",
+            "The release isn't roadblocked any more: it's back in staging.",
+          ]
+        `);
       }),
   );
 
@@ -154,10 +162,12 @@ describe("narazu/action/roadblock", () => {
 
       const { reported } = yield* roadblock(world, { inputs: { dismiss: "2" } });
 
-      expect(reported.logs).toEqual([
-        "Dismissed roadblock 2 on the release release-1.",
-        "The release is roadblocked, by roadblock 1 (raised in the ledger, with no reason).",
-      ]);
+      expect(reported.logs).toMatchInlineSnapshot(`
+        [
+          "Dismissed roadblock 2 on the release release-1.",
+          "The release is roadblocked, by roadblock 1 (raised in the ledger, with no reason).",
+        ]
+      `);
     }),
   );
 
@@ -195,8 +205,10 @@ describe("narazu/action/roadblock", () => {
     it.effect("both `reason` and `dismiss`", () =>
       Effect.gen(function* () {
         const world = yield* worldWithTip([open("a")]);
-        expect(yield* failure(world, { inputs: { reason: "b", dismiss: "1" } })).toBe(
-          "Both `reason` and `dismiss` are set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one.",
+        expect(
+          yield* failure(world, { inputs: { reason: "b", dismiss: "1" } }),
+        ).toMatchInlineSnapshot(
+          `"Both \`reason\` and \`dismiss\` are set. Set \`reason\` to raise a roadblock, or \`dismiss\` to dismiss one."`,
         );
       }),
     );
@@ -204,8 +216,8 @@ describe("narazu/action/roadblock", () => {
     it.effect("neither `reason` nor `dismiss`", () =>
       Effect.gen(function* () {
         const world = yield* worldWithTip();
-        expect(yield* failure(world)).toBe(
-          "Neither `reason` nor `dismiss` is set. Set `reason` to raise a roadblock, or `dismiss` to dismiss one.",
+        expect(yield* failure(world)).toMatchInlineSnapshot(
+          `"Neither \`reason\` nor \`dismiss\` is set. Set \`reason\` to raise a roadblock, or \`dismiss\` to dismiss one."`,
         );
       }),
     );
@@ -213,8 +225,8 @@ describe("narazu/action/roadblock", () => {
     it.effect("a `note` when raising", () =>
       Effect.gen(function* () {
         const world = yield* worldWithTip();
-        expect(yield* failure(world, { inputs: { reason: "a", note: "b" } })).toBe(
-          "`note` is for dismissing a roadblock. Leave it out when raising one.",
+        expect(yield* failure(world, { inputs: { reason: "a", note: "b" } })).toMatchInlineSnapshot(
+          `"\`note\` is for dismissing a roadblock. Leave it out when raising one."`,
         );
       }),
     );
@@ -222,8 +234,10 @@ describe("narazu/action/roadblock", () => {
     it.effect("`issues` when dismissing", () =>
       Effect.gen(function* () {
         const world = yield* worldWithTip([open("a")]);
-        expect(yield* failure(world, { inputs: { dismiss: "1", issues: "NAR-12" } })).toBe(
-          "`issues` is for raising a roadblock. Leave it out when dismissing one.",
+        expect(
+          yield* failure(world, { inputs: { dismiss: "1", issues: "NAR-12" } }),
+        ).toMatchInlineSnapshot(
+          `"\`issues\` is for raising a roadblock. Leave it out when dismissing one."`,
         );
       }),
     );
@@ -242,8 +256,8 @@ describe("narazu/action/roadblock", () => {
     it.effect("a number the release has no roadblock for, and lists the open ones", () =>
       Effect.gen(function* () {
         const world = yield* worldWithTip([open("a"), resolved("b")]);
-        expect(yield* failure(world, { inputs: { dismiss: "3" } })).toBe(
-          "The release has no roadblock 3: it has 2. The open ones are roadblock 1 (a).",
+        expect(yield* failure(world, { inputs: { dismiss: "3" } })).toMatchInlineSnapshot(
+          `"The release has no roadblock 3: it has 2. The open ones are roadblock 1 (a)."`,
         );
       }),
     );
@@ -261,8 +275,8 @@ describe("narazu/action/roadblock", () => {
       Effect.gen(function* () {
         const world = yield* worldWithTip([open("a"), open("b")]);
         yield* roadblock(world, { inputs: { dismiss: "1" } });
-        expect(yield* failure(world, { inputs: { dismiss: "1" } })).toBe(
-          "Roadblock 1 is already dismissed. The open ones are roadblock 2 (b).",
+        expect(yield* failure(world, { inputs: { dismiss: "1" } })).toMatchInlineSnapshot(
+          `"Roadblock 1 is already dismissed. The open ones are roadblock 2 (b)."`,
         );
       }),
     );
@@ -270,8 +284,8 @@ describe("narazu/action/roadblock", () => {
     it.effect("an origin with no tip", () =>
       Effect.gen(function* () {
         const world = yield* makeWorld();
-        expect(yield* failure(world, { inputs: { reason: "a" } })).toBe(
-          "The origin `main` has no unpromoted release, so there's nothing to roadblock.",
+        expect(yield* failure(world, { inputs: { reason: "a" } })).toMatchInlineSnapshot(
+          `"The origin \`main\` has no unpromoted release, so there's nothing to roadblock."`,
         );
       }),
     );
@@ -283,8 +297,8 @@ describe("narazu/action/roadblock", () => {
           ".github/narazu.yaml",
           String.replace(CONFIGURATION, "ledger: linear\n", ""),
         );
-        expect(yield* failure(world, { inputs: { reason: "a" } })).toBe(
-          "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
+        expect(yield* failure(world, { inputs: { reason: "a" } })).toMatchInlineSnapshot(
+          `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
         );
       }),
     );
@@ -297,7 +311,9 @@ describe("narazu/action/roadblock", () => {
             inputs: { reason: "a" },
             environment: { GITHUB_REF: "refs/tags/v1.0.0" },
           }),
-        ).toBe("This run isn't on a branch, so it has no origin. Set the `origin` input.");
+        ).toMatchInlineSnapshot(
+          `"This run isn't on a branch, so it has no origin. Set the \`origin\` input."`,
+        );
       }),
     );
   });

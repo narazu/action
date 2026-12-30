@@ -94,7 +94,9 @@ describe("Runner.layer", () => {
           yield* runner.output("version", `x\n${delimiter}\ny`);
         }),
       ).pipe(Random.withSeed(SEED), Effect.flip);
-      expect(error.message).toMatch(/contains its delimiter/);
+      expect(error.message).toMatchInlineSnapshot(
+        `"The value of the output version contains its delimiter, so it can't be set."`,
+      );
     }),
   );
 
@@ -139,7 +141,9 @@ describe("Runner.layer", () => {
     Effect.gen(function* () {
       const runner = yield* Runner;
       const error = yield* Effect.flip(runner.output("version", "1.2.1"));
-      expect(error.message).toMatch(/GITHUB_OUTPUT isn't set/);
+      expect(error.message).toMatchInlineSnapshot(
+        `"GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?"`,
+      );
     }).pipe(Effect.provide(runnerWith({}))),
   );
 });
@@ -171,7 +175,11 @@ describe("reportFailure", () => {
   it.effect("reports an expected error's own message, and still fails", () =>
     Effect.gen(function* () {
       const { exit, errors } = yield* reported(new RunnerError({ message: "It went wrong." }));
-      expect(errors).toEqual(["It went wrong."]);
+      expect(errors).toMatchInlineSnapshot(`
+        [
+          "It went wrong.",
+        ]
+      `);
       expect(Exit.isFailure(exit)).toBe(true);
     }),
   );

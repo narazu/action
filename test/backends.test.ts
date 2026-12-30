@@ -47,7 +47,9 @@ describe("Backends.layer", () => {
           backends.layerFor({ ...configuration, backends: { linear: Option.none() } }),
         ),
       );
-      expect(error.message).toBe("The ledger `linear` isn't set up under `backends`.");
+      expect(error.message).toMatchInlineSnapshot(
+        `"The ledger \`linear\` isn't set up under \`backends\`."`,
+      );
     }).pipe(
       Effect.provide(
         Layer.merge(
