@@ -61,6 +61,7 @@ Fast and deterministic, with nothing external.
 - **Roadblocks:** a roadblock's number is its place among the release's roadblocks, from 1. Dismissing refuses a number the release doesn't have, and a roadblock already cleared. The `issues` input is split on commas and whitespace, uppercased and deduplicated.
 - **Snapshots:** a release's snapshot keeps its commits oldest first, each with its author and the bump it contributed, and the release's deployments, roadblocks and issues.
 - **Configuration:** parsing and validating `.github/narazu.yaml`. One ledger at most, which names a backend that's set up under `backends`.
+- **Action files:** each action's `action.yaml` holds an expression (`${{ }}`) only in an input's default. GitHub evaluates expressions anywhere in the file, descriptions included, and refuses to load an action whose expression uses a context it doesn't allow there, such as `secrets`.
 
 ## Integration tests
 

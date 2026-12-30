@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ${{ github.token }}
   linear-api-key:
-    description: A Linear API key that can read and write releases. Needed when Linear is a backend. Set it from a repository secret, such as `${{ secrets.LINEAR_API_KEY }}`.
+    description: A Linear API key that can read and write releases. Needed when Linear is a backend. Set it from a repository secret, such as one named `LINEAR_API_KEY`.
     required: false
 
 outputs:
