@@ -1,6 +1,13 @@
 import { Option, Result } from "effect";
 import { describe, expect, it } from "vitest";
-import { branchOf, matchOrigin, OriginError, originByName } from "../src/origin.ts";
+import {
+  BranchInSeveralOrigins,
+  branchOf,
+  matchOrigin,
+  OriginError,
+  originByName,
+  UnknownOrigin,
+} from "../src/origin.ts";
 
 const origins = [
   { name: "main", branch: "main" },
@@ -23,9 +30,15 @@ describe("matchOrigin", () => {
   it("refuses a branch that matches two origins", () => {
     const overlapping = [...origins, { name: "all-hotfixes", branch: "hotfix/**" }];
     const result = matchOrigin(overlapping, "hotfix/login");
-    expect(Result.isFailure(result) && result.failure).toBeInstanceOf(OriginError);
-    expect(Result.isFailure(result) && result.failure.message).toMatchInlineSnapshot(
-      `"The branch \`hotfix/login\` matches more than one origin (\`hotfix\`, \`all-hotfixes\`). A branch belongs to one origin at most."`,
+    expect(Result.getFailure(result)).toEqual(
+      Option.some(
+        new OriginError({
+          reason: new BranchInSeveralOrigins({
+            branch: "hotfix/login",
+            origins: ["hotfix", "all-hotfixes"],
+          }),
+        }),
+      ),
     );
   });
 });
@@ -37,15 +50,21 @@ describe("originByName", () => {
 
   it("names the configured origins when there's no such origin", () => {
     const result = originByName(origins, "release");
-    expect(Result.isFailure(result) && result.failure.message).toMatchInlineSnapshot(
-      `"There's no origin called \`release\`. The origins are \`main\`, \`hotfix\`."`,
+    expect(Result.getFailure(result)).toEqual(
+      Option.some(
+        new OriginError({
+          reason: new UnknownOrigin({ origin: "release", origins: ["main", "hotfix"] }),
+        }),
+      ),
     );
   });
 
   it("says when no origins are configured", () => {
     const result = originByName([], "release");
-    expect(Result.isFailure(result) && result.failure.message).toMatchInlineSnapshot(
-      `"There's no origin called \`release\`. No origins are configured."`,
+    expect(Result.getFailure(result)).toEqual(
+      Option.some(
+        new OriginError({ reason: new UnknownOrigin({ origin: "release", origins: [] }) }),
+      ),
     );
   });
 });

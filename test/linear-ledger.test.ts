@@ -100,28 +100,34 @@ describe("The Linear ledger, when it starts", () => {
           pipeline("web-hotfixes"),
         ],
       });
-      expect(error.message).toBe(
-        Array.join(
-          [
-            "The Linear release pipeline `Pipeline web` (https://linear.app/narazu/pipeline/web), for the origin `main`, isn't set up for Narazu:",
-            "- It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.",
-            "- Its stage `Dev` is a planned stage. It must be a started stage, since releases deployed to `dev` move to.",
-            "- It has no stage called `Staging`, which releases deployed to `staging` move to.",
-            "- It has no stage called `Roadblocked`, which roadblocked releases move to.",
-            "- It has no completed stage, which promoted releases move to.",
+      expect(error).toMatchObject({
+        reason: {
+          _tag: "PipelineNotSetUp",
+          pipeline: "Pipeline web",
+          url: "https://linear.app/narazu/pipeline/web",
+          origin: "main",
+          problems: [
+            "It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.",
+            "Its stage `Dev` is a planned stage. It must be a started stage, since releases deployed to `dev` move to.",
+            "It has no stage called `Staging`, which releases deployed to `staging` move to.",
+            "It has no stage called `Roadblocked`, which roadblocked releases move to.",
+            "It has no completed stage, which promoted releases move to.",
           ],
-          "\n",
-        ),
-      );
+        },
+      });
     }),
   );
 
   it.effect("says which pipeline it can't find", () =>
     Effect.gen(function* () {
       const error = yield* startupError({ ...initialLinearState, pipelines: [pipeline("web")] });
-      expect(error.message).toMatchInlineSnapshot(
-        `"Linear failed while reading the release pipeline \`web-hotfixes\` of the origin \`hotfix\`: Entity not found: ReleasePipeline web-hotfixes"`,
-      );
+      expect(error).toMatchObject({
+        reason: {
+          _tag: "LinearAnswered",
+          doing: "reading the release pipeline `web-hotfixes` of the origin `hotfix`",
+          messages: ["Entity not found: ReleasePipeline web-hotfixes"],
+        },
+      });
     }),
   );
 
@@ -142,10 +148,12 @@ describe("The Linear ledger, when it starts", () => {
         ...linearConfiguration,
         roadblockedStage: "Blocked",
       });
-      expect(error.message).toMatchInlineSnapshot(`
-        "The Linear release pipeline \`Pipeline web\` (https://linear.app/narazu/pipeline/web), for the origin \`main\`, isn't set up for Narazu:
-        - It has no stage called \`Blocked\`, which roadblocked releases move to."
-      `);
+      expect(error).toMatchObject({
+        reason: {
+          _tag: "PipelineNotSetUp",
+          problems: ["It has no stage called `Blocked`, which roadblocked releases move to."],
+        },
+      });
     }),
   );
 });
@@ -244,9 +252,9 @@ describe("The Linear ledger's releases", () => {
             deployments: [deployment("production", sha("a"), "2026-12-16T16:00:00Z")],
           }),
         );
-        expect(error.message).toMatchInlineSnapshot(
-          `"The environment \`production\` has no stage under \`backends.linear.environments\`."`,
-        );
+        expect(error).toMatchObject({
+          reason: { _tag: "EnvironmentWithoutStage", environment: "production" },
+        });
         expect(yield* releases(state)).toEqual([]);
       }),
     ),
@@ -256,9 +264,7 @@ describe("The Linear ledger's releases", () => {
     withLinear((ledger) =>
       Effect.gen(function* () {
         const error = yield* refusal(ledger.tip("beta"));
-        expect(error.message).toMatchInlineSnapshot(
-          `"The origin \`beta\` has no pipeline under \`backends.linear.pipelines\`."`,
-        );
+        expect(error).toMatchObject({ reason: { _tag: "OriginWithoutPipeline", origin: "beta" } });
       }),
     ),
   );
@@ -289,9 +295,9 @@ describe("The Linear ledger's releases", () => {
         const tip = yield* ledger.open(release("main"));
         yield* Ref.update(state, (current) => ({ ...current, refusing: ["ReleaseUpdate"] }));
         const error = yield* refusal(ledger.markPromoted(snapshotOf(tip)));
-        expect(error.message).toMatchInlineSnapshot(
-          `"Linear refused to mark the release promoted, without saying why."`,
-        );
+        expect(error).toMatchObject({
+          reason: { _tag: "LinearRefused", doing: "to mark the release promoted" },
+        });
         expect(yield* ledger.tip("main")).toEqual(Option.none());
 
         yield* Ref.update(state, (current) => ({ ...current, refusing: [] }));
@@ -399,9 +405,16 @@ describe("The Linear ledger, when people change releases in Linear", () => {
           ],
         }));
         const error = yield* refusal(ledger.tip("main"));
-        expect(error.message).toBe(
-          `Several open releases in the pipeline \`web\` have Narazu's state: https://linear.app/narazu/release/${tip.id}, https://linear.app/narazu/release/copy. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "SeveralTips",
+            pipeline: "web",
+            releases: [
+              `https://linear.app/narazu/release/${tip.id}`,
+              "https://linear.app/narazu/release/copy",
+            ],
+          },
+        });
       }),
     ),
   );
@@ -415,9 +428,14 @@ describe("The Linear ledger, when people change releases in Linear", () => {
           documents: [{ id: "state", title: STATE_TITLE, content: "Narazu's state was here." }],
         }));
         const error = yield* refusal(ledger.tip("main"));
-        expect(error.message).toBe(
-          `Narazu can't read the ${STATE_TITLE} document of the release https://linear.app/narazu/release/${tip.id}: it has no fenced YAML block. Narazu writes it, so it may have been edited by hand.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "DocumentUnreadable",
+            title: STATE_TITLE,
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            problem: "it has no fenced YAML block",
+          },
+        });
       }),
     ),
   );
@@ -428,9 +446,14 @@ describe("The Linear ledger, when people change releases in Linear", () => {
         const tip = yield* ledger.open(release("main"));
         yield* change(state, (fake) => withState(fake, release("hotfix")));
         const error = yield* refusal(ledger.tip("main"));
-        expect(error.message).toBe(
-          `The release https://linear.app/narazu/release/${tip.id} is in the pipeline of \`main\`, but its state says it's from \`hotfix\`.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "StateFromOtherOrigin",
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            origin: "main",
+            stateOrigin: "hotfix",
+          },
+        });
       }),
     ),
   );
@@ -444,9 +467,14 @@ describe("The Linear ledger, when people change releases in Linear", () => {
           documents: [{ id: "state", title: STATE_TITLE, content: null }],
         }));
         const error = yield* refusal(ledger.tip("main"));
-        expect(error.message).toBe(
-          `Narazu can't read the Narazu document of the release https://linear.app/narazu/release/${tip.id}: it's empty. Narazu writes it, so it may have been edited by hand.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "DocumentUnreadable",
+            title: "Narazu",
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            problem: "it's empty",
+          },
+        });
       }),
     ),
   );
@@ -466,9 +494,14 @@ describe("The Linear ledger, when people change releases in Linear", () => {
           ),
         }));
         const error = yield* refusal(ledger.snapshot("main", snapshotOf(tip).versions.final));
-        expect(error.message).toBe(
-          `Narazu can't read the Narazu snapshot document of the release https://linear.app/narazu/release/${tip.id}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "DocumentUnreadable",
+            title: "Narazu snapshot",
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            problem,
+          },
+        });
       }),
     ),
   );
@@ -479,9 +512,13 @@ describe("The Linear ledger, when people change releases in Linear", () => {
         yield* ledger.open(release("main"));
         const hotfix = yield* ledger.open(release("hotfix"));
         const error = yield* refusal(ledger.update({ id: hotfix.id, release: release("main") }));
-        expect(error.message).toBe(
-          `The release https://linear.app/narazu/release/${hotfix.id} isn't in the pipeline of the origin \`main\`.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "ReleaseInOtherPipeline",
+            release: `https://linear.app/narazu/release/${hotfix.id}`,
+            origin: "main",
+          },
+        });
       }),
     ),
   );
@@ -492,9 +529,13 @@ describe("The Linear ledger, when people change releases in Linear", () => {
         const tip = yield* ledger.open(release("main"));
         yield* change(state, (fake) => ({ ...fake, stageId: "web-canceled" }));
         const error = yield* refusal(ledger.markPromoted(snapshotOf(tip)));
-        expect(error.message).toBe(
-          `The release https://linear.app/narazu/release/${tip.id} isn't the tip of \`main\`.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "NotTip",
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            origin: "main",
+          },
+        });
         expect(
           Array.map((yield* onlyRelease(state)).documents, (document) => document.title),
         ).toEqual(["Narazu"]);
@@ -508,9 +549,13 @@ describe("The Linear ledger, when people change releases in Linear", () => {
         const tip = yield* ledger.open(release("main"));
         yield* change(state, (fake) => ({ ...fake, stageId: "web-canceled" }));
         const error = yield* refusal(ledger.update(tip));
-        expect(error.message).toBe(
-          `The release https://linear.app/narazu/release/${tip.id} isn't the tip of \`main\`.`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "NotTip",
+            release: `https://linear.app/narazu/release/${tip.id}`,
+            origin: "main",
+          },
+        });
       }),
     ),
   );
@@ -527,9 +572,13 @@ describe("The Linear ledger's errors", () => {
       const error = yield* startupError(
         failing("Pipeline", responseError("Authentication required", "AUTHENTICATION_ERROR")),
       );
-      expect(error.message).toMatchInlineSnapshot(
-        `"Linear failed while reading the release pipeline \`web\` of the origin \`main\`: Authentication required. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`."`,
-      );
+      expect(error).toMatchObject({
+        reason: {
+          _tag: "LinearNotAllowed",
+          doing: "reading the release pipeline `web` of the origin `main`",
+          messages: ["Authentication required"],
+        },
+      });
     }),
   );
 
@@ -551,9 +600,12 @@ describe("The Linear ledger's errors", () => {
             }),
           ),
         );
-        expect(error.message).toMatchInlineSnapshot(
-          `"Linear failed while reading the release pipeline \`web\` of the origin \`main\`: Too many requests; Authentication required. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`."`,
-        );
+        expect(error).toMatchObject({
+          reason: {
+            _tag: "LinearNotAllowed",
+            messages: ["Too many requests", "Authentication required"],
+          },
+        });
       }),
   );
 
@@ -647,7 +699,9 @@ describe("The Linear ledger's errors", () => {
   ])("says when %s fails while %s", ([operation, , act, doing]) =>
     Effect.gen(function* () {
       const { error, tip } = yield* failingAfterOpening(operation, act);
-      expect(error.message).toBe(`Linear failed while ${doing(tip)}: Something broke`);
+      expect(error).toMatchObject({
+        reason: { _tag: "LinearAnswered", doing: doing(tip), messages: ["Something broke"] },
+      });
     }),
   );
 
@@ -656,10 +710,10 @@ describe("The Linear ledger's errors", () => {
       Effect.gen(function* () {
         yield* Ref.update(state, (current) => ({ ...current, refusing: ["IssueToReleaseCreate"] }));
         expect(
-          (yield* refusal(ledger.open({ ...release("main"), issues: ["NAR-12"] }))).message,
-        ).toMatchInlineSnapshot(
-          `"Linear refused to add the issue NAR-12 to the release, without saying why."`,
-        );
+          yield* refusal(ledger.open({ ...release("main"), issues: ["NAR-12"] })),
+        ).toMatchObject({
+          reason: { _tag: "LinearRefused", doing: "to add the issue NAR-12 to the release" },
+        });
       }),
     ),
   );
@@ -669,11 +723,9 @@ describe("The Linear ledger's errors", () => {
       Effect.gen(function* () {
         const tip = yield* ledger.open(release("main"));
         yield* Ref.update(state, (current) => ({ ...current, refusing: ["DocumentCreate"] }));
-        expect(
-          (yield* refusal(ledger.markPromoted(snapshotOf(tip)))).message,
-        ).toMatchInlineSnapshot(
-          `"Linear refused to write the Narazu snapshot document, without saying why."`,
-        );
+        expect(yield* refusal(ledger.markPromoted(snapshotOf(tip)))).toMatchObject({
+          reason: { _tag: "LinearRefused", doing: "to write the Narazu snapshot document" },
+        });
       }),
     ),
   );
@@ -683,9 +735,13 @@ describe("The Linear ledger's errors", () => {
       (ledger) =>
         Effect.gen(function* () {
           const error = yield* refusal(ledger.tip("main"));
-          expect(error.message).toMatchInlineSnapshot(
-            `"Linear failed while reading the open releases of the pipeline \`web\`: Linear's answer isn't what Narazu expects (Expected string, got null at ["releases"]). Linear may have changed its API."`,
-          );
+          expect(error).toMatchObject({
+            reason: {
+              _tag: "LinearUnreadable",
+              doing: "reading the open releases of the pipeline `web`",
+              problem: 'Expected string, got null at ["releases"]',
+            },
+          });
         }),
       failing(
         "OpenReleases",
@@ -701,9 +757,13 @@ describe("The Linear ledger's errors", () => {
       (ledger) =>
         Effect.gen(function* () {
           const error = yield* refusal(ledger.tip("main"));
-          expect(error.message).toMatchInlineSnapshot(
-            `"Linear failed while reading the open releases of the pipeline \`web\`: connection reset"`,
-          );
+          expect(error).toMatchObject({
+            reason: {
+              _tag: "LinearUnreachable",
+              doing: "reading the open releases of the pipeline `web`",
+              problem: "connection reset",
+            },
+          });
         }),
       failing(
         "OpenReleases",
@@ -713,27 +773,31 @@ describe("The Linear ledger's errors", () => {
   );
 
   it.effect.each<readonly [string, string]>([
-    ["ReleaseCreate", "Linear refused to open a release, without saying why."],
-    ["DocumentCreate", `Linear refused to write the ${STATE_TITLE} document, without saying why.`],
-    ["LinkCreate", "Linear refused to link a workflow run to the release, without saying why."],
-  ])("says when Linear refuses %s", ([operation, message]) =>
+    ["ReleaseCreate", "to open a release"],
+    ["DocumentCreate", `to write the ${STATE_TITLE} document`],
+    ["LinkCreate", "to link a workflow run to the release"],
+  ])("says when Linear refuses %s", ([operation, doing]) =>
     withLinear((ledger, state) =>
       Effect.gen(function* () {
         yield* Ref.update(state, (current) => ({ ...current, refusing: [operation] }));
-        expect((yield* refusal(ledger.open(release("main")))).message).toBe(message);
+        expect(yield* refusal(ledger.open(release("main")))).toMatchObject({
+          reason: { _tag: "LinearRefused", doing },
+        });
       }),
     ),
   );
 
   it.effect.each<readonly [string, string]>([
-    ["ReleaseUpdate", "Linear refused to update the release, without saying why."],
-    ["DocumentUpdate", `Linear refused to update the ${STATE_TITLE} document, without saying why.`],
-  ])("says when Linear refuses %s", ([operation, message]) =>
+    ["ReleaseUpdate", "to update the release"],
+    ["DocumentUpdate", `to update the ${STATE_TITLE} document`],
+  ])("says when Linear refuses %s", ([operation, doing]) =>
     withLinear((ledger, state) =>
       Effect.gen(function* () {
         const tip = yield* ledger.open(release("main"));
         yield* Ref.update(state, (current) => ({ ...current, refusing: [operation] }));
-        expect((yield* refusal(ledger.update(tip))).message).toBe(message);
+        expect(yield* refusal(ledger.update(tip))).toMatchObject({
+          reason: { _tag: "LinearRefused", doing },
+        });
       }),
     ),
   );
@@ -760,24 +824,16 @@ describe("The Linear ledger's errors", () => {
     withLinear((ledger) =>
       Effect.gen(function* () {
         const tip = yield* ledger.open(release("main"));
-        expect((yield* refusal(ledger.publications(snapshotOf(tip)))).message).toMatch(
-          /^The release https:\/\/\S+ isn't promoted, so it has no publications\.$/,
-        );
+        expect(yield* refusal(ledger.publications(snapshotOf(tip)))).toMatchObject({
+          reason: { _tag: "NotPromoted", release: `https://linear.app/narazu/release/${tip.id}` },
+        });
       }),
     ),
   );
 
   it.effect.each<readonly [string, string, string]>([
-    [
-      "DocumentCreate",
-      "Linear refused to write the Narazu publications document, without saying why.",
-      "Linear failed while writing the Narazu publications document: connection reset",
-    ],
-    [
-      "DocumentUpdate",
-      "Linear refused to update the Narazu publications document, without saying why.",
-      "Linear failed while updating the Narazu publications document: connection reset",
-    ],
+    ["DocumentCreate", "to write the Narazu publications document", "writing"],
+    ["DocumentUpdate", "to update the Narazu publications document", "updating"],
   ])("says when Linear refuses %s for publications, or fails", ([operation, refused, failed]) =>
     withLinear((ledger, state) =>
       Effect.gen(function* () {
@@ -786,9 +842,9 @@ describe("The Linear ledger's errors", () => {
         if (operation === "DocumentUpdate") yield* ledger.recordPublications(snapshot, {});
 
         yield* Ref.update(state, (current) => ({ ...current, refusing: [operation] }));
-        expect((yield* refusal(ledger.recordPublications(snapshot, publications))).message).toBe(
-          refused,
-        );
+        expect(yield* refusal(ledger.recordPublications(snapshot, publications))).toMatchObject({
+          reason: { _tag: "LinearRefused", doing: refused },
+        });
 
         yield* Ref.update(state, (current) => ({
           ...current,
@@ -800,9 +856,13 @@ describe("The Linear ledger's errors", () => {
             },
           ],
         }));
-        expect((yield* refusal(ledger.recordPublications(snapshot, publications))).message).toBe(
-          failed,
-        );
+        expect(yield* refusal(ledger.recordPublications(snapshot, publications))).toMatchObject({
+          reason: {
+            _tag: "LinearUnreachable",
+            doing: `${failed} the Narazu publications document`,
+            problem: "connection reset",
+          },
+        });
       }),
     ),
   );

@@ -38749,7 +38749,37 @@ const runLinks = all({
 	repository: `${server}/${repository}`,
 	run: `${server}/${repository}/actions/runs/${runId}`
 })));
-var RunnerError = class extends TaggedError()("RunnerError", { message: String$2 }) {};
+/** `GITHUB_OUTPUT` isn't set, so outputs have nowhere to go. */
+var OutputFileMissing = class extends TaggedError()("OutputFileMissing", {}) {
+	get message() {
+		return "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?";
+	}
+};
+/** The output's value contains the delimiter it would be written between. */
+var OutputHasDelimiter = class extends TaggedError()("OutputHasDelimiter", { output: String$2 }) {
+	get message() {
+		return `The value of the output ${this.output} contains its delimiter, so it can't be set.`;
+	}
+};
+/** The `GITHUB_OUTPUT` file couldn't be written. */
+var OutputUnwritable = class extends TaggedError()("OutputUnwritable", {
+	output: String$2,
+	cause: Defect()
+}) {
+	get message() {
+		return `Couldn't set the output ${this.output}: ${globalThis.String(this.cause)}`;
+	}
+};
+/** The runner couldn't be told something. The reason says what went wrong. */
+var RunnerError = class extends TaggedError()("RunnerError", { reason: Union([
+	OutputFileMissing,
+	OutputHasDelimiter,
+	OutputUnwritable
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /** Escapes a message for a workflow command such as `::notice::`. */
 function escapeCommandMessage(message) {
 	return pipe(message, replaceAll("%", "%25"), replaceAll("\r", "%0D"), replaceAll("\n", "%0A"));
@@ -38778,10 +38808,13 @@ var Runner = class Runner extends Service()("narazu/Runner") {
 		const fileSystem = yield* FileSystem;
 		const outputFile = yield* String$1("GITHUB_OUTPUT").pipe(option);
 		const output = fn("Runner.output")(function* (name, value) {
-			if (isNone(outputFile)) return yield* new RunnerError({ message: "GITHUB_OUTPUT isn't set, so the action can't set outputs. Is it running in GitHub Actions?" });
+			if (isNone(outputFile)) return yield* new RunnerError({ reason: new OutputFileMissing() });
 			const delimiter = yield* outputDelimiter;
-			if (includes(value, delimiter)) return yield* new RunnerError({ message: `The value of the output ${name} contains its delimiter, so it can't be set.` });
-			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ message: `Couldn't set the output ${name}: ${globalThis.String(cause)}` })));
+			if (includes(value, delimiter)) return yield* new RunnerError({ reason: new OutputHasDelimiter({ output: name }) });
+			yield* fileSystem.writeFileString(outputFile.value, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { flag: "a" }).pipe(mapError$2((cause) => new RunnerError({ reason: new OutputUnwritable({
+				output: name,
+				cause
+			}) })));
 		});
 		return Runner.of({
 			output,
@@ -40266,7 +40299,39 @@ function describeIssue(issue) {
 	return join$2(lines, "\n");
 }
 // src/configuration.ts
-var ConfigurationError = class extends TaggedError()("ConfigurationError", { message: String$2 }) {};
+/** The configuration file breaks a rule. `problem` says which, and where. */
+var ConfigurationInvalid = class extends TaggedError()("ConfigurationInvalid", {
+	source: String$2,
+	problem: String$2
+}) {
+	get message() {
+		return `${this.source}: ${this.problem}`;
+	}
+};
+/** The configuration file is there, but couldn't be read. */
+var ConfigurationUnreadable = class extends TaggedError()("ConfigurationUnreadable", {
+	path: String$2,
+	cause: Defect()
+}) {
+	get message() {
+		return `${this.path}: couldn't be read (${globalThis.String(this.cause)})`;
+	}
+};
+/** The configuration names no ledger, and the action works on releases. */
+var NoLedger = class extends TaggedError()("NoLedger", {}) {
+	get message() {
+		return "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.";
+	}
+};
+var ConfigurationError = class extends TaggedError()("ConfigurationError", { reason: Union([
+	ConfigurationInvalid,
+	ConfigurationUnreadable,
+	NoLedger
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
 const OriginSettings = Struct({ branch: NonEmptyString.annotate({ message: branchMessage }).pipe(annotateKey({ messageMissingKey: branchMessage })) }).annotate({
 	message: "must be a mapping with a `branch`",
@@ -40459,7 +40524,10 @@ function parseConfiguration(text, source) {
 	return mapError$4(decodeConfiguration(text, {
 		onExcessProperty: "error",
 		errors: "all"
-	}), (error) => new ConfigurationError({ message: `${source}: ${describeIssue(error.issue)}` }));
+	}), (error) => new ConfigurationError({ reason: new ConfigurationInvalid({
+		source,
+		problem: describeIssue(error.issue)
+	}) }));
 }
 /**
 * Reads and parses the configuration file at `path`, relative to `workspace`.
@@ -40468,7 +40536,10 @@ function parseConfiguration(text, source) {
 const loadConfiguration = fn("loadConfiguration")(function* (workspace, path) {
 	const fileSystem = yield* FileSystem;
 	const fullPath = (yield* Path$1).resolve(workspace, path);
-	const cannotRead = (cause) => new ConfigurationError({ message: `${path}: couldn't be read (${String(cause)})` });
+	const cannotRead = (cause) => new ConfigurationError({ reason: new ConfigurationUnreadable({
+		path,
+		cause
+	}) });
 	if (!(yield* fileSystem.exists(fullPath).pipe(mapError$2(cannotRead)))) return none$1();
 	const text = yield* fileSystem.readFileString(fullPath).pipe(mapError$2(cannotRead));
 	return some$1(yield* fromResult(parseConfiguration(text, path)));
@@ -40492,29 +40563,75 @@ const actionConfiguration = gen(function* () {
 */
 const ledgerConfiguration = gen(function* () {
 	const configuration = yield* actionConfiguration;
-	if (isNone(configuration.ledger)) return yield* new ConfigurationError({ message: "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`." });
+	if (isNone(configuration.ledger)) return yield* new ConfigurationError({ reason: new NoLedger() });
 	return {
 		...configuration,
 		ledger: configuration.ledger.value
 	};
 });
 // src/origin.ts
-var OriginError = class extends TaggedError()("OriginError", { message: String$2 }) {};
-const quoted = (origins) => join$2(map$6(origins, (origin) => `\`${origin.name}\``), ", ");
+const quoted = (names) => join$2(map$6(names, (name) => `\`${name}\``), ", ");
+const namesOf = (origins) => map$6(origins, (origin) => origin.name);
+/** The branch matches more than one origin's branch or pattern. */
+var BranchInSeveralOrigins = class extends TaggedError()("BranchInSeveralOrigins", {
+	branch: String$2,
+	origins: ArraySchema(String$2)
+}) {
+	get message() {
+		return `The branch \`${this.branch}\` matches more than one origin (${quoted(this.origins)}). A branch belongs to one origin at most.`;
+	}
+};
+/** The `origin` input names an origin the configuration doesn't have. */
+var UnknownOrigin = class extends TaggedError()("UnknownOrigin", {
+	/** The origin the input names. */
+	origin: String$2,
+	origins: ArraySchema(String$2)
+}) {
+	get message() {
+		const known = isReadonlyArrayNonEmpty(this.origins) ? `The origins are ${quoted(this.origins)}.` : "No origins are configured.";
+		return `There's no origin called \`${this.origin}\`. ${known}`;
+	}
+};
+/** The run isn't on a branch, and the `origin` input isn't set. */
+var NotOnBranch = class extends TaggedError()("NotOnBranch", {}) {
+	get message() {
+		return "This run isn't on a branch, so it has no origin. Set the `origin` input.";
+	}
+};
+/** The run's branch matches no origin, and the `origin` input isn't set. */
+var BranchWithoutOrigin = class extends TaggedError()("BranchWithoutOrigin", { branch: String$2 }) {
+	get message() {
+		return `The branch \`${this.branch}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.`;
+	}
+};
+var OriginError = class extends TaggedError()("OriginError", { reason: Union([
+	BranchInSeveralOrigins,
+	UnknownOrigin,
+	NotOnBranch,
+	BranchWithoutOrigin
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /**
 * The origin whose branch or pattern matches the branch, if one does. A
 * branch that matches none isn't an error: it just has no origin.
 */
 function matchOrigin(origins, branch) {
 	const matches = filter$1(origins, (origin) => match(make(origin.branch, { dot: true }), branch));
-	if (matches.length > 1) return fail$8(new OriginError({ message: `The branch \`${branch}\` matches more than one origin (${quoted(matches)}). A branch belongs to one origin at most.` }));
+	if (matches.length > 1) return fail$8(new OriginError({ reason: new BranchInSeveralOrigins({
+		branch,
+		origins: namesOf(matches)
+	}) }));
 	return succeed$7(get$2(matches, 0));
 }
 /** The origin with the given name, as an `origin` input names it. */
 function originByName(origins, name) {
-	return fromOption$2(findFirst(origins, (origin) => origin.name === name), () => {
-		return new OriginError({ message: `There's no origin called \`${name}\`. ${origins.length === 0 ? "No origins are configured." : `The origins are ${quoted(origins)}.`}` });
-	});
+	return fromOption$2(findFirst(origins, (origin) => origin.name === name), () => new OriginError({ reason: new UnknownOrigin({
+		origin: name,
+		origins: namesOf(origins)
+	}) }));
 }
 /**
 * The branch a workflow run is on: the pull request's head branch, or the
@@ -40534,9 +40651,9 @@ const requireOrigin = fnUntraced(function* (configuration, reference, pullReques
 	const named = yield* originInput;
 	if (isSome(named)) return (yield* fromResult(originByName(configuration.origins, named.value))).name;
 	const branch = branchOf(reference, pullRequestHead);
-	if (isNone(branch)) return yield* new OriginError({ message: "This run isn't on a branch, so it has no origin. Set the `origin` input." });
+	if (isNone(branch)) return yield* new OriginError({ reason: new NotOnBranch() });
 	const origin = yield* fromResult(matchOrigin(configuration.origins, branch.value));
-	if (isNone(origin)) return yield* new OriginError({ message: `The branch \`${branch.value}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.` });
+	if (isNone(origin)) return yield* new OriginError({ reason: new BranchWithoutOrigin({ branch: branch.value }) });
 	return origin.value.name;
 });
 export { TaggedError as $, Number$4 as $a, initNonEmpty as $i, die$2 as $n, toStep as $r, stringOrRedacted as $t, ArraySchema as A, seconds as Aa, TracerEnabled as Ai, toReadableStreamEffect as An, service as Ar, empty as At, Literals as B, flatMap$5 as Ba, dedupeWith as Bi, all$1 as Bn, uninterruptibleMask as Br, fromRecordUnsafe as Bt, startBump as C, succeed$7 as Ca, succeed$4 as Ci, retry as Cn, provide as Cr, tag as Ct, String$1 as D, max$1 as Da, doneUnsafe as Di, succeed$1 as Dn, runSync$1 as Dr, omit as Dt, layer as E, isZero$1 as Ea, _await as Ei, runHead as En, result$1 as Er, format as Et, DurationFromMillis as F, getOrUndefined as Fa, TaggedError$1 as Fi, unbounded as Fn, sync as Fr, stripSearchAndHash as Ft, NumberFromString as G, getOrUndefined$1 as Ga, findFirst as Gi, cached as Gn, withParentSpan as Gr, remove$1 as Gt, Null as H, fromUndefinedOr as Ha, empty$6 as Hi, as as Hn, useSpan as Hr, isRedactedName$1 as Ht, Error$1 as I, getUnsafe$1 as Ia, append$1 as Ii, makeUnsafe$3 as In, tapError$2 as Ir, unwrap as It, Record as J, liftPredicate as Ja, fromIterable$1 as Ji, catchTag as Jn, zipWith as Jr, setAll$1 as Jt, Option as K, isNone as Ka, flatMap$3 as Ki, callback$1 as Kn, withSpan as Kr, retryAfterDelay as Kt, Finite as L, merge$4 as La, appendAll$1 as Li, interrupt as Ln, timeoutOrElse as Lr, CurrentRedactedNames$1 as Lt, DateTimeUtc as M, Service as Ma, DisablePropagation as Mi, endUnsafe as Mn, succeed$3 as Mr, redactUrl as Mt, DateTimeUtcFromString as N, empty$8 as Na, Error$2 as Ni, failCauseUnsafe as Nn, succeedNone as Nr, setAll as Nt, option as O, millis as Oa, makeUnsafe$6 as Oi, suspend as On, scope as Or, CurrentRedactedNames as Ot, Defect as P, get$4 as Pa, TaggedClass as Pi, offerUnsafe as Pn, suspend$2 as Pr, fromBody as Pt, StructWithRest as Q, some$1 as Qa, headNonEmpty as Qi, delay as Qn, setInputType as Qr, value as Qt, Int as R, exists as Ra, contains as Ri, join$1 as Rn, tryPromise as Rr, empty$1 as Rt, finishBump as S, match$6 as Sa, provideMerge as Si, provideContext as Sn, orElseSucceed as Sr, refine as St, runMain as T, fromInputUnsafe$1 as Ta, provide$3 as Ti, runFold as Tn, provideService$1 as Tr, withDecodingDefaultKey as Tt, NullOr as U, getOrElse as Ua, filter$1 as Ui, asSome as Un, void_ as Ur, merge as Ut, NonEmptyArray as V, fromNullishOr as Va, drop as Vi, andThen as Vn, updateContext$1 as Vr, isHeaders as Vt, Number$1 as W, getOrThrow$1 as Wa, filterMap as Wi, asVoid as Wn, withFiber as Wr, parseRetryAfter as Wt, String$2 as X, match$8 as Xa, getSomes as Xi, context as Xn, fromStep as Xr, make$14 as Xt, SemVerFromString as Y, map$9 as Ya, get$2 as Yi, catch_ as Yn, exponential as Yr, fromSetCookie as Yt, Struct as Z, none$1 as Za, head as Zi, contextWith as Zn, modifyDelay as Zr, make$15 as Zt, baseVersion as _, failVoid as _a, isFailReason as _i, mapAccum as _n, identity as _o, mapError$2 as _r, isMinCodePoints as _t, actionConfiguration as a, reverse as aa, replace as ai, decodeText as an, NodeInspectSymbol as ao, fnUntraced as ar, decodeEffect as at, tagFor as b, isSuccess$1 as ba, mergeAll$1 as bi, mkArrayBuffer as bn, onError as br, optional as bt, describeIssue as c, unappend as ca, toUpperCase as ci, ensuring as cn, redact$2 as co, forkIn as cr, decodeTo as ct, reportFailure as d, fromEntries as da, Clock as di, flattenIterable as dn, isTagged as do, fromResult as dr, encodeResult as dt, isReadonlyArrayNonEmpty as ea, isNonEmpty$1 as ei, ChildProcessSpawner as en, mapInput as eo, ensuring$2 as er, TaggedStruct as et, repository as f, get$3 as fa, clockWith as fi, fromEffectDrain as fn, constFalse as fo, gen as fr, fromJsonString as ft, applyBump as g, fail$8 as ga, hasInterrupts as gi, map$1 as gn, dual as go, map$3 as gr, isMaxCodePoints as gt, workspace as h, toEntries as ha, findError as hi, interruptWhen as hn, constant as ho, isEffect as hr, isInt as ht, requireOrigin as i, reduce as ia, repeat as ii, concat as in, Class$1 as io, fn as ir, declare as it, Boolean$1 as j, Reference as ja, TracerTimingEnabled as ji, unwrap$3 as jn, sleep as jr, fromInput as jt, withDefault as k, min as ka, fail$6 as ki, takeWhile as kn, scoped as kr, appendAll as kt, Runner as l, union$2 as la, trim$2 as li, fail$1 as ln, hasProperty as lo, forkScoped as lr, decodeUnknownEffect as lt, workflowRun as m, map$7 as ma, fail$4 as mi, fromReadableStream as mn, constVoid as mo, interrupt$1 as mr, isGreaterThanOrEqualTo as mt, matchOrigin as n, lastNonEmpty as na, matchAll as ni, transform$2 as nn, setStackTraceLimit as no, failCause$2 as nr, Union as nt, ledgerConfiguration as o, some as oa, slice as oi, die as on, format$2 as oo, forEach$1 as or, decodeOption as ot, runLinks as p, getSomes$1 as pa, done as pi, fromQueue as pn, constTrue as po, ignore as pr, is as pt, OptionFromOptionalKey as q, isSome as qa, flatten$3 as qi, catchIf as qn, zip as qr, set as qt, originByName as r, map$6 as ra, padEnd as ri, now as rn, BaseProto as ro, flatMap$1 as rr, Unknown as rt, YamlDocument as s, sort as sa, split as si, empty$3 as sn, currentFiberTypeId as so, forever as sr, decodeResult as st, branchOf as t, join$2 as ta, match$3 as ti, transform$1 as tn, getStackTraceLimit as to, fail$3 as tr, UndefinedOr as tt, input as u, zipWith$2 as ua, trimEnd as ui, filter as un, isNotUndefined as uo, fromOption as ur, encodeEffect as ut, highestBy as v, getOrThrow as va, effect as vi, mapEffect as vn, pipeArguments as vo, matchCauseEffect as vr, isSchema as vt, valueTags as w, try_$2 as wa, addFinalizer$1 as wi, runCollect as wn, provideContext$2 as wr, toCodecJson as wt, addCommit as x, mapError$4 as xa, provide$2 as xi, mkString as xn, onInterrupt as xr, optionalKey as xt, promotedVersion as y, isFailure$1 as ya, merge$3 as yi, mapError as yn, never$1 as yr, makeFilter as yt, Json as z, firstSomeOf as za, dedupe as zi, acquireRelease as zn, try_ as zr, fromInput$1 as zt };

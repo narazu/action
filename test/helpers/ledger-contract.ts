@@ -177,10 +177,12 @@ export function ledgerContract<E>(name: string, layer: Layer.Layer<Ledger, E>) {
 
     test("refuses to open a second tip for an origin", (ledger) =>
       Effect.gen(function* () {
-        yield* ledger.open(release("main"));
+        const first = yield* ledger.open(release("main"));
         const error = yield* refusal(ledger.open(release("main", "1.4.0")));
-        expect(error._tag).toBe("LedgerError");
-        expect(error.message).toMatch(/`main` already has a tip/);
+        expect(error).toMatchObject({
+          _tag: "LedgerError",
+          reason: { _tag: "TipTaken", origin: "main", tip: first.id },
+        });
       }));
 
     test("keeps each origin's tip apart", (ledger) =>

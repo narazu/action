@@ -11,6 +11,7 @@ import type { LinearConfiguration } from "../../configuration.ts";
 import { LedgerError } from "../../ledger.ts";
 import type { LinearClient } from "./client.ts";
 import { calling } from "./errors.ts";
+import { PipelineNotSetUp } from "./failures.ts";
 
 /** What Narazu needs to know about an origin's pipeline, checked when the ledger starts. */
 export interface Pipeline {
@@ -77,10 +78,12 @@ export const checkPipeline = (
 
     if (Array.isReadonlyArrayNonEmpty(problems)) {
       return yield* new LedgerError({
-        message: `The Linear release pipeline \`${pipeline.name}\` (${pipeline.url}), for the origin \`${origin}\`, isn't set up for Narazu:\n${Array.join(
-          Array.map(problems, (problem) => `- ${problem}`),
-          "\n",
-        )}`,
+        reason: new PipelineNotSetUp({
+          pipeline: pipeline.name,
+          url: pipeline.url,
+          origin,
+          problems,
+        }),
       });
     }
     return {

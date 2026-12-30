@@ -1,6 +1,6 @@
 import { Array, Effect, Layer, Number, Option, Record, Ref, SemVer } from "effect";
 import type { Publications, Snapshot, Tip } from "../../src/core/release.ts";
-import { Ledger, LedgerError } from "../../src/ledger.ts";
+import { Ledger, LedgerError, NotPromoted, NotTip, TipTaken } from "../../src/ledger.ts";
 
 /** Everything the fake ledger holds, for tests to inspect. */
 export interface FakeLedgerState {
@@ -26,11 +26,7 @@ const promotedRelease = (current: FakeLedgerState, snapshot: Snapshot) =>
 const requirePromoted = (current: FakeLedgerState, snapshot: Snapshot) =>
   Option.isSome(promotedRelease(current, snapshot))
     ? Effect.void
-    : Effect.fail(
-        new LedgerError({
-          message: `The release ${snapshot.id} isn't promoted, so it has no publications.`,
-        }),
-      );
+    : Effect.fail(new LedgerError({ reason: new NotPromoted({ release: snapshot.id }) }));
 
 export const makeFakeLedger = Effect.gen(function* () {
   const state = yield* Ref.make<FakeLedgerState>({ tips: {}, promoted: [], publications: {} });
@@ -42,9 +38,10 @@ export const makeFakeLedger = Effect.gen(function* () {
     open: (release) =>
       Effect.gen(function* () {
         const current = yield* Ref.get(state);
-        if (Record.has(current.tips, release.origin)) {
+        const existing = Record.get(current.tips, release.origin);
+        if (Option.isSome(existing)) {
           return yield* new LedgerError({
-            message: `The origin \`${release.origin}\` already has a tip.`,
+            reason: new TipTaken({ origin: release.origin, tip: existing.value.id }),
           });
         }
         const tip: Tip = {
@@ -61,7 +58,7 @@ export const makeFakeLedger = Effect.gen(function* () {
         const existing = Record.get(current.tips, tip.release.origin);
         if (Option.isNone(existing) || existing.value.id !== tip.id) {
           return yield* new LedgerError({
-            message: `The release ${tip.id} isn't the tip of \`${tip.release.origin}\`.`,
+            reason: new NotTip({ release: tip.id, origin: tip.release.origin }),
           });
         }
         yield* Ref.set(state, {
@@ -78,7 +75,7 @@ export const makeFakeLedger = Effect.gen(function* () {
         const tip = Record.get(current.tips, snapshot.origin);
         if (Option.isNone(tip) || tip.value.id !== snapshot.id) {
           return yield* new LedgerError({
-            message: `The release ${snapshot.id} isn't the tip of \`${snapshot.origin}\`.`,
+            reason: new NotTip({ release: snapshot.id, origin: snapshot.origin }),
           });
         }
         yield* Ref.set(state, {

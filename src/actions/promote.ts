@@ -39,9 +39,66 @@ import { Runner, runLinks, workflowRun } from "../runner.ts";
 import { Tags } from "../tags.ts";
 
 /** The release can't be promoted, because of the configuration, the tip or the repository. */
+/** Narazu promoted the release, but some publishers failed. */
+export class PublicationsFailed extends Schema.TaggedError<PublicationsFailed>()(
+  "PublicationsFailed",
+  {
+    version: Schema.String,
+    /** Each failed publisher's title, and what went wrong. */
+    failures: Schema.NonEmptyArray(
+      Schema.Struct({ publisher: Schema.String, problem: Schema.String }),
+    ),
+  },
+) {
+  override get message() {
+    const lines = Array.map(
+      this.failures,
+      ({ publisher, problem }) => `- ${publisher}: ${problem}`,
+    );
+    return `Narazu promoted ${this.version}, but couldn't publish it to every publisher:\n${Array.join(lines, "\n")}\nRun \`narazu/action/promote\` again to retry them.`;
+  }
+}
+
+/** The repository doesn't have the commit the release was last deployed with. */
+export class CommitMissing extends Schema.TaggedError<CommitMissing>()("CommitMissing", {
+  commit: Schema.String,
+}) {
+  override get message() {
+    return `The repository doesn't have ${short(this.commit)}, the commit the release was last deployed with, so history may have been rewritten. Deploy the release again, then promote it.`;
+  }
+}
+
+/** The release has open roadblocks. */
+export class ReleaseRoadblocked extends Schema.TaggedError<ReleaseRoadblocked>()(
+  "ReleaseRoadblocked",
+  {
+    release: Schema.String,
+    /** The open roadblocks, as `describeOpenRoadblocks` lists them. */
+    roadblocks: Schema.String,
+  },
+) {
+  override get message() {
+    return `The release ${this.release} is roadblocked, by ${this.roadblocks}, so it can't be promoted. Fix or dismiss them first.`;
+  }
+}
+
+/** Another release took the version first: its tag is on another commit. */
+export class VersionTaken extends Schema.TaggedError<VersionTaken>()("VersionTaken", {
+  version: Schema.String,
+  tag: Schema.String,
+}) {
+  override get message() {
+    return `Another release took ${this.version} first: the repository has the tag ${this.tag} already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.`;
+  }
+}
+
 export class PromoteError extends Schema.TaggedError<PromoteError>()("PromoteError", {
-  message: Schema.String,
-}) {}
+  reason: Schema.Union([PublicationsFailed, CommitMissing, ReleaseRoadblocked, VersionTaken]),
+}) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 export interface PromoteResult {
   readonly origin: string;
@@ -102,9 +159,9 @@ export const promote = Effect.gen(function* () {
       publications,
     );
     const failures = yield* failedPublications(publications);
-    if (Option.isSome(failures)) {
+    if (Array.isReadonlyArrayNonEmpty(failures)) {
       return yield* new PromoteError({
-        message: `Narazu promoted ${result.version}, but couldn't publish it to every publisher:\n${failures.value}\nRun \`narazu/action/promote\` again to retry them.`,
+        reason: new PublicationsFailed({ version: result.version, failures }),
       });
     }
     return result;
@@ -125,9 +182,7 @@ const promoteTip = Effect.fnUntraced(function* (settings: LedgerConfiguration, t
 
   const commit = latestDeployment(tip.release).commit;
   if (!(yield* git.hasCommit(commit))) {
-    return yield* new PromoteError({
-      message: `The repository doesn't have ${short(commit)}, the commit the release was last deployed with, so history may have been rewritten. Deploy the release again, then promote it.`,
-    });
+    return yield* new PromoteError({ reason: new CommitMissing({ commit }) });
   }
 
   const projection = yield* projectVersion(settings, commit);
@@ -178,14 +233,14 @@ const latestToRetry = Effect.fnUntraced(function* (settings: LedgerConfiguration
   const snapshot = Option.isSome(latest)
     ? yield* ledger.snapshot(origin, latest.value.version)
     : Option.none<Snapshot>();
-  if (Option.isNone(snapshot)) return yield* new NoTipError({ message: `${noTip}.` });
+  if (Option.isNone(snapshot)) {
+    return yield* new NoTipError({ origin, purpose: "promote", sentLatest: Option.none() });
+  }
 
   const version = SemVer.format(snapshot.value.versions.final);
   const pending = pendingPublishers(publishers, yield* ledger.publications(snapshot.value));
   if (!Array.isReadonlyArrayNonEmpty(pending)) {
-    return yield* new NoTipError({
-      message: `${noTip}, and its latest promoted release, ${version}, has been sent to every publisher.`,
-    });
+    return yield* new NoTipError({ origin, purpose: "promote", sentLatest: Option.some(version) });
   }
   yield* runner.notice(
     `${noTip}. Narazu sends its latest promoted release, ${version}, to the publishers it hasn't reached: ${titles(pending)}.`,
@@ -246,18 +301,15 @@ const publish = Effect.fnUntraced(function* (snapshot: Snapshot) {
 /** Each failed publication on a line of its own, with the publisher's problem. None if none failed. */
 const failedPublications = Effect.fnUntraced(function* (publications: Publications) {
   const publishers = yield* Publishers;
-  const lines = Array.getSomes(
+  return Array.getSomes(
     Array.map(publishers, (publisher) =>
       Option.flatMap(Record.get(publications, publisher.name), (publication) =>
         publication._tag === "Failed"
-          ? Option.some(`- ${publisher.title}: ${publication.problem}`)
+          ? Option.some({ publisher: publisher.title, problem: publication.problem })
           : Option.none(),
       ),
     ),
   );
-  return Array.isReadonlyArrayNonEmpty(lines)
-    ? Option.some(Array.join(lines, "\n"))
-    : Option.none();
 });
 
 /**
@@ -275,7 +327,7 @@ const createTag = Effect.fnUntraced(function* (
   const open = describeOpenRoadblocks(tip.release);
   if (Option.isSome(open)) {
     return yield* new PromoteError({
-      message: `The release ${tip.id} is roadblocked, by ${open.value}, so it can't be promoted. Fix or dismiss them first.`,
+      reason: new ReleaseRoadblocked({ release: tip.id, roadblocks: open.value }),
     });
   }
   const version = projected.versions.projected;
@@ -283,12 +335,12 @@ const createTag = Effect.fnUntraced(function* (
   const creation = yield* tags
     .create(tag, commit, `Narazu promoted the release ${tip.id} as ${SemVer.format(version)}.`)
     .pipe(
-      Effect.catchTag("TagTakenError", () =>
-        Effect.fail(
-          new PromoteError({
-            message: `Another release took ${SemVer.format(version)} first: the repository has the tag ${tag} already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.`,
-          }),
-        ),
+      Effect.mapError((error) =>
+        error._tag === "TagTakenError"
+          ? new PromoteError({
+              reason: new VersionTaken({ version: SemVer.format(version), tag: error.tag }),
+            })
+          : error,
       ),
     );
   if (creation === "Existing") {

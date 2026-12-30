@@ -52,9 +52,7 @@ describe("Backends.layer", () => {
           }),
         ),
       );
-      expect(error.message).toMatchInlineSnapshot(
-        `"The ledger \`linear\` isn't set up under \`backends\`."`,
-      );
+      expect(error).toMatchObject({ reason: { _tag: "LedgerNotABackend", ledger: "linear" } });
       const publishers = yield* Effect.provide(
         Publishers.use(Effect.succeed),
         backends.publishersFor({

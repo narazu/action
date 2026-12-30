@@ -3000,12 +3000,176 @@ const githubPublisher = (tagPrefix) => gen(function* () {
 		})
 	};
 });
+// src/backends/linear/failures.ts
+/**
+* Why a call to Linear, or the Linear ledger, failed, as reasons for the
+* ledger's and the issue tracker's errors. Nothing here depends on those
+* services, so they can name these reasons.
+*/
+/** Linear refused the API key: it's missing, wrong, or can't do what Narazu asked. */
+var LinearNotAllowed = class extends TaggedError$1()("LinearNotAllowed", {
+	/** What Narazu was doing, such as `reading the release X`. */
+	doing: String$1,
+	/** Linear's own explanations. */
+	messages: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.`;
+	}
+};
+/** Linear answered with errors of its own. */
+var LinearAnswered = class extends TaggedError$1()("LinearAnswered", {
+	doing: String$1,
+	messages: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}`;
+	}
+};
+/** Linear's answer isn't what Narazu's operations expect. */
+var LinearUnreadable = class extends TaggedError$1()("LinearUnreadable", {
+	doing: String$1,
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: Linear's answer isn't what Narazu expects (${this.problem}). Linear may have changed its API.`;
+	}
+};
+/** The request didn't reach Linear, or no answer came back. */
+var LinearUnreachable = class extends TaggedError$1()("LinearUnreachable", {
+	doing: String$1,
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${this.problem}`;
+	}
+};
+/** Linear answered a change with `success: false`, which it does without an error. */
+var LinearRefused = class extends TaggedError$1()("LinearRefused", { doing: String$1 }) {
+	get message() {
+		return `Linear refused ${this.doing}, without saying why.`;
+	}
+};
+/** Why a call to Linear failed. */
+const LinearFailure = Union([
+	LinearNotAllowed,
+	LinearAnswered,
+	LinearUnreadable,
+	LinearUnreachable,
+	LinearRefused
+]);
+/** Why the call failed, while Narazu was `doing` something, from the GraphQL client's error. */
+const linearFailure = (doing, error) => {
+	const reason = error.reason;
+	if (reason._tag === "ResponseError") {
+		const messages = map$1(reason.errors, (graphQLError) => graphQLError.message);
+		return some$1(reason.errors, (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR") ? new LinearNotAllowed({
+			doing,
+			messages
+		}) : new LinearAnswered({
+			doing,
+			messages
+		});
+	}
+	if (reason._tag === "DecodeError") return new LinearUnreadable({
+		doing,
+		problem: reason.message,
+		cause: error
+	});
+	return new LinearUnreachable({
+		doing,
+		problem: reason.message,
+		cause: error
+	});
+};
+/** The origin has no pipeline under `backends.linear.pipelines`. */
+var OriginWithoutPipeline = class extends TaggedError$1()("OriginWithoutPipeline", { origin: String$1 }) {
+	get message() {
+		return `The origin \`${this.origin}\` has no pipeline under \`backends.linear.pipelines\`.`;
+	}
+};
+/** The environment has no stage under `backends.linear.environments`. */
+var EnvironmentWithoutStage = class extends TaggedError$1()("EnvironmentWithoutStage", { environment: String$1 }) {
+	get message() {
+		return `The environment \`${this.environment}\` has no stage under \`backends.linear.environments\`.`;
+	}
+};
+/** The origin's release pipeline lacks what Narazu needs, such as its stages. */
+var PipelineNotSetUp = class extends TaggedError$1()("PipelineNotSetUp", {
+	/** The pipeline's name. */
+	pipeline: String$1,
+	url: String$1,
+	origin: String$1,
+	/** What's missing, each a sentence. */
+	problems: ArraySchema(String$1)
+}) {
+	get message() {
+		return `The Linear release pipeline \`${this.pipeline}\` (${this.url}), for the origin \`${this.origin}\`, isn't set up for Narazu:\n${join(map$1(this.problems, (problem) => `- ${problem}`), "\n")}`;
+	}
+};
+/** A document Narazu writes on a release can't be read back. */
+var DocumentUnreadable = class extends TaggedError$1()("DocumentUnreadable", {
+	/** The document's title, such as `Narazu snapshot`. */
+	title: String$1,
+	/** The release's URL. */
+	release: String$1,
+	problem: String$1
+}) {
+	get message() {
+		return `Narazu can't read the ${this.title} document of the release ${this.release}: ${this.problem}. Narazu writes it, so it may have been edited by hand.`;
+	}
+};
+/** Several open releases in one pipeline have Narazu's state, though an origin has one tip. */
+var SeveralTips = class extends TaggedError$1()("SeveralTips", {
+	pipeline: String$1,
+	/** Their URLs. */
+	releases: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Several open releases in the pipeline \`${this.pipeline}\` have Narazu's state: ${join(this.releases, ", ")}. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.`;
+	}
+};
+/** The release is in another origin's pipeline. */
+var ReleaseInOtherPipeline = class extends TaggedError$1()("ReleaseInOtherPipeline", {
+	release: String$1,
+	origin: String$1
+}) {
+	get message() {
+		return `The release ${this.release} isn't in the pipeline of the origin \`${this.origin}\`.`;
+	}
+};
+/** The release is in the origin's pipeline, but its state says it's another origin's. */
+var StateFromOtherOrigin = class extends TaggedError$1()("StateFromOtherOrigin", {
+	release: String$1,
+	origin: String$1,
+	stateOrigin: String$1
+}) {
+	get message() {
+		return `The release ${this.release} is in the pipeline of \`${this.origin}\`, but its state says it's from \`${this.stateOrigin}\`.`;
+	}
+};
+/** Why the Linear ledger can't do what Narazu asked, apart from a failed call. */
+const LinearLedgerProblem = Union([
+	OriginWithoutPipeline,
+	EnvironmentWithoutStage,
+	PipelineNotSetUp,
+	DocumentUnreadable,
+	SeveralTips,
+	ReleaseInOtherPipeline,
+	StateFromOtherOrigin
+]);
 // src/issue-tracker.ts
 /**
 * The issue tracker couldn't be read, or answered something Narazu can't
-* make sense of. The message says which, and what to do about it.
+* make sense of. The reason says which, and its message what to do about it.
 */
-var IssueTrackerError = class extends TaggedError$1()("IssueTrackerError", { message: String$1 }) {};
+var IssueTrackerError = class extends TaggedError$1()("IssueTrackerError", { reason: LinearFailure }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /**
 * The issue tracker: the backend that holds the issues roadblocks link to.
 * It finds the issues a deployment ships, which tell which roadblocks the
@@ -5535,12 +5699,55 @@ var LinearClient = class LinearClient extends Service$1()("narazu/backends/linea
 	static layer = LinearClient.layerWithoutHttp.pipe(provide$1(layer));
 };
 // src/ledger.ts
+/** The origin has a tip already, so another release can't be opened. */
+var TipTaken = class extends TaggedError$1()("TipTaken", {
+	origin: String$1,
+	/** The ledger's ID for the tip it has. */
+	tip: String$1
+}) {
+	get message() {
+		return `The origin \`${this.origin}\` already has a tip, ${this.tip}.`;
+	}
+};
+/** The release isn't its origin's tip any more, so it can't be changed as one. */
+var NotTip = class extends TaggedError$1()("NotTip", {
+	/** How the ledger names the release, such as its URL. */
+	release: String$1,
+	origin: String$1
+}) {
+	get message() {
+		return `The release ${this.release} isn't the tip of \`${this.origin}\`.`;
+	}
+};
+/** The release isn't promoted, so it has no publications. */
+var NotPromoted = class extends TaggedError$1()("NotPromoted", { release: String$1 }) {
+	get message() {
+		return `The release ${this.release} isn't promoted, so it has no publications.`;
+	}
+};
+/** The configuration's ledger isn't set up under `backends`. */
+var LedgerNotABackend = class extends TaggedError$1()("LedgerNotABackend", { ledger: String$1 }) {
+	get message() {
+		return `The ledger \`${this.ledger}\` isn't set up under \`backends\`.`;
+	}
+};
 /**
 * The ledger couldn't be read or written, refused a change, or holds
-* something Narazu can't make sense of. The message says which, and what to
-* do about it.
+* something Narazu can't make sense of. The reason says which, and its
+* message what to do about it.
 */
-var LedgerError = class extends TaggedError$1()("LedgerError", { message: String$1 }) {};
+var LedgerError = class extends TaggedError$1()("LedgerError", { reason: Union([
+	TipTaken,
+	NotTip,
+	NotPromoted,
+	LedgerNotABackend,
+	...LinearFailure.members,
+	...LinearLedgerProblem.members
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /**
 * The ledger: the one backend that holds the unpromoted releases. Narazu
 * reads the state from it, and keeps none of its own between runs. The
@@ -5550,14 +5757,32 @@ var LedgerError = class extends TaggedError$1()("LedgerError", { message: String
 */
 var Ledger = class extends Service$1()("narazu/Ledger") {};
 /** The origin has no tip, so there's no release for the action to work on. */
-var NoTipError = class extends TaggedError$1()("NoTipError", { message: String$1 }) {};
+var NoTipError = class extends TaggedError$1()("NoTipError", {
+	origin: String$1,
+	/** What the action would have done to the tip, such as `promote`. */
+	purpose: String$1,
+	/** The latest promoted release, when promote found it sent to every publisher already. */
+	sentLatest: Option(String$1)
+}) {
+	get message() {
+		const noTip = `The origin \`${this.origin}\` has no unpromoted release, so there's nothing to ${this.purpose}`;
+		return match(this.sentLatest, {
+			onNone: () => `${noTip}.`,
+			onSome: (version) => `${noTip}, and its latest promoted release, ${version}, has been sent to every publisher.`
+		});
+	}
+};
 /**
 * The origin's tip, for an action that works on it. Fails if the origin has
 * none. `purpose` is what the action does to it, such as `promote`.
 */
 const requireTip = fnUntraced(function* (origin, purpose) {
 	const tip = yield* (yield* Ledger).tip(origin);
-	if (isNone(tip)) return yield* new NoTipError({ message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to ${purpose}.` });
+	if (isNone(tip)) return yield* new NoTipError({
+		origin,
+		purpose,
+		sentLatest: none()
+	});
 	return tip.value;
 });
 // src/backends/linear/errors.ts
@@ -5566,27 +5791,17 @@ const requireTip = fnUntraced(function* (origin, purpose) {
 * Narazu was doing: a `LedgerError` for the ledger, and an
 * `IssueTrackerError` for the issue tracker.
 */
-/** What went wrong in a call to Linear, in words. */
-function describeLinearError(error) {
-	const reason = error.reason;
-	if (reason._tag === "ResponseError") {
-		const messages = join(map$1(reason.errors, (graphQLError) => graphQLError.message), "; ");
-		return some$1(reason.errors, (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR") ? `${messages}. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.` : messages;
-	}
-	if (reason._tag === "DecodeError") return `Linear's answer isn't what Narazu expects (${reason.message}). Linear may have changed its API.`;
-	return reason.message;
-}
 /** The helpers for calls to Linear, failing with the errors `makeError` makes. */
 const failingWith = (makeError) => ({
 	/** Runs a call to Linear, turning its errors into ones that say what Narazu was doing. */
-	calling: (doing) => (effect) => mapError(effect, (error) => makeError(`Linear failed while ${doing}: ${describeLinearError(error)}`)),
+	calling: (doing) => (effect) => mapError(effect, (error) => makeError(linearFailure(doing, error))),
 	/** Fails if Linear answered a mutation with `success: false`, which it does without an error. */
-	succeeded: (doing) => (success) => success ? void_ : fail(makeError(`Linear refused ${doing}, without saying why.`))
+	succeeded: (doing) => (success) => success ? void_ : fail(makeError(new LinearRefused({ doing })))
 });
 /** For the ledger. */
-const { calling, succeeded } = failingWith((message) => new LedgerError({ message }));
+const { calling, succeeded } = failingWith((reason) => new LedgerError({ reason }));
 /** For the issue tracker, which only reads. */
-const { calling: callingForIssues } = failingWith((message) => new IssueTrackerError({ message }));
+const { calling: callingForIssues } = failingWith((reason) => new IssueTrackerError({ reason }));
 // src/backends/linear/issue-tracker.ts
 /**
 * Linear as Narazu's issue tracker. A deployment ships the issues its commits
@@ -5719,7 +5934,12 @@ const checkPipeline = (linear, configuration, origin, name) => gen(function* () 
 	const roadblockedStage = startedStage(configuration.roadblockedStage, "roadblocked releases move to");
 	const completedStage = head(sort(filter(stages, (stage) => stage.type === "completed"), mapInput(Number$2, (stage) => stage.position)));
 	if (isNone(completedStage)) problems.push("It has no completed stage, which promoted releases move to.");
-	if (isReadonlyArrayNonEmpty(problems)) return yield* new LedgerError({ message: `The Linear release pipeline \`${pipeline.name}\` (${pipeline.url}), for the origin \`${origin}\`, isn't set up for Narazu:\n${join(map$1(problems, (problem) => `- ${problem}`), "\n")}` });
+	if (isReadonlyArrayNonEmpty(problems)) return yield* new LedgerError({ reason: new PipelineNotSetUp({
+		pipeline: pipeline.name,
+		url: pipeline.url,
+		origin,
+		problems
+	}) });
 	return {
 		origin,
 		name,
@@ -5985,11 +6205,11 @@ const narazusState = (release) => isSome(documentTitled(release, "Narazu snapsho
 const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 	const linear = yield* LinearClient;
 	const pipelines = fromEntries(yield* forEach(toEntries(configuration.pipelines), ([origin, name]) => map(checkPipeline(linear, configuration, origin, name), (pipeline) => [origin, pipeline])));
-	const pipelineOf = (origin) => mapError(fromOption(get$3(pipelines, origin)), () => new LedgerError({ message: `The origin \`${origin}\` has no pipeline under \`backends.linear.pipelines\`.` }));
+	const pipelineOf = (origin) => mapError(fromOption(get$3(pipelines, origin)), () => new LedgerError({ reason: new OriginWithoutPipeline({ origin }) }));
 	const stageIdOf = (pipeline, release) => {
 		const stage = stageOf(release);
 		if (stage._tag === "Roadblocked") return succeed(pipeline.roadblockedStage);
-		return mapError(fromOption(get$3(pipeline.environmentStages, stage.environment)), () => new LedgerError({ message: `The environment \`${stage.environment}\` has no stage under \`backends.linear.environments\`.` }));
+		return mapError(fromOption(get$3(pipeline.environmentStages, stage.environment)), () => new LedgerError({ reason: new EnvironmentWithoutStage({ environment: stage.environment }) }));
 	};
 	/** The release's fields that show where it is. */
 	const releaseFields = (release, version) => ({
@@ -5998,12 +6218,16 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		commitSha: latestDeployment(release).commit
 	});
 	/** What one of Narazu's documents on the release holds, read with `read`. */
-	const readDocument = (release, document, read) => fromResult(read(document.content)).pipe(mapError((problem) => new LedgerError({ message: `Narazu can't read the ${document.title} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.` })));
+	const readDocument = (release, document, read) => fromResult(read(document.content)).pipe(mapError((problem) => new LedgerError({ reason: new DocumentUnreadable({
+		title: document.title,
+		release: release.url,
+		problem
+	}) })));
 	/** The promoted release with that ID, with its snapshot document. */
 	const promotedRelease = (snapshot) => gen(function* () {
 		const pipeline = yield* pipelineOf(snapshot.origin);
 		const release = yield* releaseIn(pipeline, snapshot.id);
-		if (isNone(documentTitled(release, "Narazu snapshot"))) return yield* new LedgerError({ message: `The release ${release.url} isn't promoted, so it has no publications.` });
+		if (isNone(documentTitled(release, "Narazu snapshot"))) return yield* new LedgerError({ reason: new NotPromoted({ release: release.url }) });
 		return release;
 	});
 	/** Links to the workflow runs that deployed the release, other than the ones it has. */
@@ -6020,7 +6244,10 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 	/** The release with that ID, if it's in the origin's pipeline. */
 	const releaseIn = (pipeline, id) => gen(function* () {
 		const { release } = yield* linear.Release({ id }).pipe(calling(`reading the release ${id}`));
-		if (release.pipeline.id !== pipeline.id) return yield* new LedgerError({ message: `The release ${release.url} isn't in the pipeline of the origin \`${pipeline.origin}\`.` });
+		if (release.pipeline.id !== pipeline.id) return yield* new LedgerError({ reason: new ReleaseInOtherPipeline({
+			release: release.url,
+			origin: pipeline.origin
+		}) });
 		return release;
 	});
 	const tip = (origin) => gen(function* () {
@@ -6030,12 +6257,19 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 			release,
 			state
 		}))));
-		if (ours.length > 1) return yield* new LedgerError({ message: `Several open releases in the pipeline \`${pipeline.name}\` have Narazu's state: ${join(map$1(ours, ({ release }) => release.url), ", ")}. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.` });
+		if (ours.length > 1) return yield* new LedgerError({ reason: new SeveralTips({
+			pipeline: pipeline.name,
+			releases: map$1(ours, ({ release }) => release.url)
+		}) });
 		const [only] = ours;
 		if (only === void 0) return none();
 		const found = only.release;
 		const release = yield* readDocument(found, only.state, readState);
-		if (release.origin !== origin) return yield* new LedgerError({ message: `The release ${found.url} is in the pipeline of \`${origin}\`, but its state says it's from \`${release.origin}\`.` });
+		if (release.origin !== origin) return yield* new LedgerError({ reason: new StateFromOtherOrigin({
+			release: found.url,
+			origin,
+			stateOrigin: release.origin
+		}) });
 		const roadblocked = found.stage.id === pipeline.roadblockedStage;
 		return some({
 			id: found.id,
@@ -6047,7 +6281,10 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		open: (release) => gen(function* () {
 			const pipeline = yield* pipelineOf(release.origin);
 			const existing = yield* tip(release.origin);
-			if (isSome(existing)) return yield* new LedgerError({ message: `The origin \`${release.origin}\` already has a tip, ${existing.value.id}.` });
+			if (isSome(existing)) return yield* new LedgerError({ reason: new TipTaken({
+				origin: release.origin,
+				tip: existing.value.id
+			}) });
 			const { releaseCreate } = yield* linear.ReleaseCreate({ input: {
 				pipelineId: pipeline.id,
 				stageId: yield* stageIdOf(pipeline, release),
@@ -6072,7 +6309,10 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 			const pipeline = yield* pipelineOf(release.origin);
 			const current = yield* releaseIn(pipeline, id);
 			const document = narazusState(current);
-			if (isNone(document) || current.stage.type !== "started") return yield* new LedgerError({ message: `The release ${current.url} isn't the tip of \`${release.origin}\`.` });
+			if (isNone(document) || current.stage.type !== "started") return yield* new LedgerError({ reason: new NotTip({
+				release: current.url,
+				origin: release.origin
+			}) });
 			const { releaseUpdate } = yield* linear.ReleaseUpdate({
 				id,
 				input: {
@@ -6095,7 +6335,10 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 			const existing = documentTitled(current, SNAPSHOT_TITLE);
 			const kept = isSome(existing) ? yield* readDocument(current, existing.value, readSnapshot) : snapshot;
 			if (isNone(existing)) {
-				if (isNone(narazusState(current)) || current.stage.type !== "started") return yield* new LedgerError({ message: `The release ${current.url} isn't the tip of \`${snapshot.origin}\`.` });
+				if (isNone(narazusState(current)) || current.stage.type !== "started") return yield* new LedgerError({ reason: new NotTip({
+					release: current.url,
+					origin: snapshot.origin
+				}) });
 				const { documentCreate } = yield* linear.DocumentCreate({ input: {
 					releaseId: snapshot.id,
 					title: SNAPSHOT_TITLE,
@@ -6175,7 +6418,7 @@ var Backends = class Backends extends Service$1()("narazu/Backends") {
 function liveBackends(configuration, linearClient) {
 	const linear = configuration.backends.linear;
 	const ledger = match(linear, {
-		onNone: () => effect(Ledger, fail(new LedgerError({ message: `The ledger \`${configuration.ledger}\` isn't set up under \`backends\`.` }))),
+		onNone: () => effect(Ledger, fail(new LedgerError({ reason: new LedgerNotABackend({ ledger: configuration.ledger }) }))),
 		onSome: linearLedger
 	});
 	const issueTracker = isSome(flatMap$2(configuration.issueTracker, () => linear)) ? linearIssueTracker : IssueTracker.none;

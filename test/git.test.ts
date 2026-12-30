@@ -64,9 +64,6 @@ describe("Git.requireFullHistory", () => {
       const clone = yield* repository.shallowClone;
       const error = yield* Effect.flip(requireFullHistory(clone));
       expect(error._tag).toBe("ShallowCloneError");
-      expect(error.message).toMatchInlineSnapshot(
-        `"The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with \`fetch-depth: 0\` (in \`actions/checkout\`)."`,
-      );
     }),
   );
 });
@@ -145,8 +142,11 @@ describe("Git.commits", () => {
       const repository = yield* makeTestRepository;
       const head = yield* repository.commit("feat: a");
       const error = yield* Effect.flip(commits(repository, Option.some("v9.9.9"), head));
-      expect(error._tag).toBe("GitError");
-      expect(error.message).toMatch(/^`git log .*` failed with exit code 128: .*v9\.9\.9.*\S$/s);
+      expect(error).toMatchObject({
+        _tag: "GitError",
+        command: expect.stringMatching(/^git log /),
+        reason: { _tag: "GitFailed", exitCode: 128, output: expect.stringContaining("v9.9.9") },
+      });
     }),
   );
 });
@@ -186,8 +186,11 @@ describe("Git", () => {
           ),
         ),
       );
-      expect(error._tag).toBe("GitError");
-      expect(error.message).toMatch(/^`git rev-parse HEAD` couldn't run: /);
+      expect(error).toMatchObject({
+        _tag: "GitError",
+        command: "git rev-parse HEAD",
+        reason: { _tag: "GitCouldNotRun" },
+      });
     }),
   );
 });
