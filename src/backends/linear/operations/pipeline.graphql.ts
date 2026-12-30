@@ -31,6 +31,8 @@ export const ReleasePipeline = Schema.Struct({
   name: Schema.String,
   /** How the pipeline manages releases. Continuous pipelines create completed releases and reuse them when a sync repeats the same version and commit SHA. Scheduled pipelines accumulate issues in a started release until it is explicitly completed. */
   type: GraphQL.enumLiterals(Shared.ReleasePipelineType.literals),
+  /** Whether completing a scheduled release moves its open issues to the next release. When false, open issues remain on the completed release. */
+  rolloverIssuesOnCompletion: Schema.Boolean,
   /** The URL to the release pipeline's releases list in the Linear app. */
   url: Schema.String,
   /** Stages associated with this pipeline. */
@@ -45,7 +47,7 @@ export const Pipeline = GraphQL.query("Pipeline", {
       { name: "id", body: "String!" }
     ],
     selections: [
-      { name: "releasePipeline", body: ["(id:$", "id", "){id name type url stages(first:50){nodes{id name type position}}}"] }
+      { name: "releasePipeline", body: ["(id:$", "id", "){id name type rolloverIssuesOnCompletion url stages(first:50){nodes{id name type position}}}"] }
     ],
     fragments: []
   },

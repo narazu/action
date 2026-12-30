@@ -19,6 +19,8 @@ export interface FakePipeline {
   readonly slug: string;
   readonly name: string;
   readonly type: "scheduled" | "continuous";
+  /** Linear's "Move open issues to the next release", which Narazu needs off. */
+  readonly rolloverIssuesOnCompletion: boolean;
   readonly stages: ReadonlyArray<FakeStage>;
 }
 
@@ -71,6 +73,7 @@ export const pipeline = (slug: string, overrides: Partial<FakePipeline> = {}): F
   slug,
   name: `Pipeline ${slug}`,
   type: "scheduled",
+  rolloverIssuesOnCompletion: false,
   stages: [
     { id: `${slug}-planned`, name: "Planned", type: "planned", position: 0 },
     { id: `${slug}-in-progress`, name: "In Progress", type: "started", position: 1 },
@@ -209,6 +212,7 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
               id: found.id,
               name: found.name,
               type: found.type,
+              rolloverIssuesOnCompletion: found.rolloverIssuesOnCompletion,
               url: `https://linear.app/narazu/pipeline/${found.slug}`,
               stages: { nodes: found.stages },
             },

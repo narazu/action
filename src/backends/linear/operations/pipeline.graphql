@@ -4,6 +4,7 @@ query Pipeline($id: String!) {
     id
     name
     type
+    rolloverIssuesOnCompletion
     url
     stages(first: 50) {
       nodes {

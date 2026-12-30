@@ -44,6 +44,11 @@ export const checkPipeline = (
         "It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.",
       );
     }
+    if (pipeline.rolloverIssuesOnCompletion) {
+      problems.push(
+        "Its setting \"Move open issues to the next release\" is on, so promoting a release would take its open issues off it, and open a release Narazu doesn't manage. Turn it off in the pipeline's settings.",
+      );
+    }
     const startedStage = (stageName: string, purpose: string) => {
       const stage = Array.findFirst(stages, (candidate) => candidate.name === stageName);
       if (Option.isNone(stage)) {
