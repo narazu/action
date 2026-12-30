@@ -1,4 +1,4 @@
-import { Array, type DateTime, Option, type SemVer } from "effect";
+import { Array, type DateTime, Option, type Record, type SemVer } from "effect";
 import type { RuleBump } from "./bump.ts";
 
 /** A record that a workflow deployed a commit of a release to an environment. */
@@ -102,6 +102,31 @@ export interface Snapshot {
   readonly issues: ReadonlyArray<string>;
   readonly promotion: Promotion;
 }
+
+/**
+ * The result of sending a promoted release to one publisher. Running
+ * `narazu/action/promote` again retries the failed ones.
+ */
+export type Publication =
+  | {
+      readonly _tag: "Succeeded";
+      readonly at: DateTime.Utc;
+      /** The URL of the workflow run that published it. */
+      readonly run: string;
+      /** Where the publisher shows the release. */
+      readonly url: string;
+    }
+  | {
+      readonly _tag: "Failed";
+      readonly at: DateTime.Utc;
+      /** The URL of the workflow run that tried. */
+      readonly run: string;
+      /** What went wrong, as the publisher said. */
+      readonly problem: string;
+    };
+
+/** A promoted release's latest publication to each publisher, by the publisher's name. */
+export type Publications = Record.ReadonlyRecord<string, Publication>;
 
 export const isCleared = (roadblock: Roadblock): boolean => Option.isSome(roadblock.cleared);
 

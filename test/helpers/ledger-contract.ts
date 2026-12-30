@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, type Layer, Option, Result, SemVer, String } from "effect";
 import type {
   Deployment,
+  Publications,
   Roadblock,
   Snapshot,
   Tip,
@@ -122,6 +123,22 @@ export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({
   },
 });
 
+/** A publication of each kind, with text that Markdown would mangle. */
+export const publications: Publications = {
+  github: {
+    _tag: "Succeeded",
+    at: at("2026-12-17T09:01:00Z"),
+    run: "https://github.com/narazu/example/actions/runs/9",
+    url: "https://github.com/narazu/example/releases/tag/v1.3.0",
+  },
+  other: {
+    _tag: "Failed",
+    at: at("2026-12-17T09:02:00Z"),
+    run: "https://github.com/narazu/example/actions/runs/9",
+    problem: "The server said `503`: *try again* later.\nIt's down for maintenance.",
+  },
+};
+
 /** The error a ledger refuses with. Dies if it doesn't refuse. */
 const refusal = <A>(effect: Effect.Effect<A, LedgerError>) =>
   Effect.flip(Effect.flatMap(effect, () => Effect.die("expected the ledger to refuse")));
@@ -208,6 +225,15 @@ export function ledgerContract<E>(name: string, layer: Layer.Layer<Ledger, E>) {
         );
       }));
 
+    test("gives the snapshot it keeps when marking a release promoted", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        expect(yield* ledger.markPromoted(snapshotOf(tip))).toEqual(snapshotOf(tip));
+        expect(yield* ledger.markPromoted({ ...snapshotOf(tip), commits: [] })).toEqual(
+          snapshotOf(tip),
+        );
+      }));
+
     test("keeps the first snapshot when a release is marked promoted again", (ledger) =>
       Effect.gen(function* () {
         const tip = yield* ledger.open(release("main"));
@@ -243,6 +269,51 @@ export function ledgerContract<E>(name: string, layer: Layer.Layer<Ledger, E>) {
         yield* ledger.markPromoted(snapshotOf(tip));
         expect(yield* ledger.snapshot("main", version("1.3.1"))).toEqual(Option.none());
         expect(yield* ledger.snapshot("hotfix", version("1.3.0"))).toEqual(Option.none());
+      }));
+
+    test("has no publications for a release that was just promoted", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const snapshot = yield* ledger.markPromoted(snapshotOf(tip));
+        expect(yield* ledger.publications(snapshot)).toEqual({});
+      }));
+
+    test("records a release's publications, and reads them back", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const snapshot = yield* ledger.markPromoted(snapshotOf(tip));
+        yield* ledger.recordPublications(snapshot, publications);
+        expect(yield* ledger.publications(snapshot)).toEqual(publications);
+      }));
+
+    test("replaces a release's publications when they're recorded again", (ledger) =>
+      Effect.gen(function* () {
+        const first = yield* ledger.open(release("main"));
+        const snapshot = yield* ledger.markPromoted(snapshotOf(first));
+        yield* ledger.recordPublications(snapshot, publications);
+        const retried: Publications = {
+          ...publications,
+          other: {
+            _tag: "Succeeded",
+            at: at("2026-12-17T10:00:00Z"),
+            run: "https://github.com/narazu/example/actions/runs/10",
+            url: "https://example.com/1.3.0",
+          },
+        };
+        yield* ledger.recordPublications(snapshot, retried);
+        expect(yield* ledger.publications(snapshot)).toEqual(retried);
+
+        const second = yield* ledger.open(release("main", "1.4.0"));
+        const next = yield* ledger.markPromoted(snapshotOf(second, "1.4.0"));
+        expect(yield* ledger.publications(next)).toEqual({});
+      }));
+
+    test("refuses publications for a release that isn't promoted", (ledger) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const error = yield* refusal(ledger.recordPublications(snapshotOf(tip), publications));
+        expect(error._tag).toBe("LedgerError");
+        expect((yield* refusal(ledger.publications(snapshotOf(tip))))._tag).toBe("LedgerError");
       }));
   });
 }

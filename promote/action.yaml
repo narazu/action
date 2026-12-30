@@ -1,6 +1,6 @@
 name: Narazu Promote
 description: >-
-  Promotes an origin's unpromoted release. It creates the Git tag of its final version on the release's commit, through GitHub's API with the `token` input, and marks the release promoted in the ledger. The checkout needs the full history (`fetch-depth: 0`).
+  Promotes an origin's unpromoted release. It creates the Git tag of its final version on the release's commit, through GitHub's API with the `token` input, marks the release promoted in the ledger, and sends it to each publisher, such as GitHub Releases. If a publication fails, the action fails, and running it again retries the failed ones. The checkout needs the full history (`fetch-depth: 0`).
 author: Narazu contributors
 
 inputs:
@@ -13,7 +13,7 @@ inputs:
     default: .github/narazu.yaml
   token:
     description: >-
-      The GitHub token Narazu creates the tag with. It needs `contents: write`. The tag's tagger is the token's identity: github-actions[bot] for the workflow's own token. A tag created with the workflow's own token doesn't start other workflows, so pass a token from your own GitHub App, such as from `actions/create-github-app-token`, to run workflows on it.
+      The GitHub token Narazu creates the tag and the GitHub release with. It needs `contents: write`. The tag's tagger is the token's identity: github-actions[bot] for the workflow's own token. A tag created with the workflow's own token doesn't start other workflows, so pass a token from your own GitHub App, such as from `actions/create-github-app-token`, to run workflows on it.
     required: false
     default: ${{ github.token }}
   linear-api-key:
@@ -31,6 +31,9 @@ outputs:
     description: The Git tag created for it, such as v1.3.0.
   commit:
     description: The SHA of the release's commit, which the tag is on.
+  publications:
+    description: >-
+      Where each publisher shows the release, as a JSON object of publisher → URL, such as `{"github": "https://github.com/acme/web/releases/tag/v1.3.0"}`. Only the publications that succeeded.
 
 runs:
   using: node24

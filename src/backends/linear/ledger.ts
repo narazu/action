@@ -7,9 +7,19 @@
  * The release's own fields hold what Linear shows: its name and version (the
  * projected version, then the final one), its commit, links to the workflow
  * runs that deployed it, and the issues it ships. The rest is in its
- * documents.
+ * documents: its state, then its snapshot and publications.
  */
-import { Array, DateTime, Effect, Layer, Option, Record, SemVer, String } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  Record,
+  type Result,
+  SemVer,
+  String,
+} from "effect";
 import type { LinearConfiguration } from "../../configuration.ts";
 import {
   type Deployment,
@@ -25,6 +35,9 @@ import { LinearClient } from "./client.ts";
 import { calling, succeeded } from "./errors.ts";
 import { checkPipeline, type Pipeline } from "./pipeline.ts";
 import {
+  PUBLICATIONS_TITLE,
+  publicationsDocument,
+  readPublications,
   readSnapshot,
   readState,
   SNAPSHOT_TITLE,
@@ -93,19 +106,33 @@ export const linearLedger = (configuration: LinearConfiguration) =>
         commitSha: latestDeployment(release).commit,
       });
 
-      /** The release's state, from its state document. */
-      const readStateOf = (
+      /** What one of Narazu's documents on the release holds, read with `read`. */
+      const readDocument = <A>(
         release: LedgerRelease,
         document: LedgerRelease["documents"]["nodes"][number],
+        read: (content: string | null) => Result.Result<A, string>,
       ) =>
-        Effect.fromResult(readState(document.content)).pipe(
+        Effect.fromResult(read(document.content)).pipe(
           Effect.mapError(
             (problem) =>
               new LedgerError({
-                message: `Narazu can't read the ${STATE_TITLE} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
+                message: `Narazu can't read the ${document.title} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
               }),
           ),
         );
+
+      /** The promoted release with that ID, with its snapshot document. */
+      const promotedRelease = (snapshot: Snapshot) =>
+        Effect.gen(function* () {
+          const pipeline = yield* pipelineOf(snapshot.origin);
+          const release = yield* releaseIn(pipeline, snapshot.id);
+          if (Option.isNone(documentTitled(release, SNAPSHOT_TITLE))) {
+            return yield* new LedgerError({
+              message: `The release ${release.url} isn't promoted, so it has no publications.`,
+            });
+          }
+          return release;
+        });
 
       /** Links to the workflow runs that deployed the release, other than the ones it has. */
       const addRunLinks = (
@@ -193,7 +220,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           const [only] = ours;
           if (only === undefined) return Option.none<Tip>();
           const found = only.release;
-          const release = yield* readStateOf(found, only.state);
+          const release = yield* readDocument(found, only.state, readState);
           if (release.origin !== origin) {
             return yield* new LedgerError({
               message: `The release ${found.url} is in the pipeline of \`${origin}\`, but its state says it's from \`${release.origin}\`.`,
@@ -289,7 +316,11 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             const current = yield* releaseIn(pipeline, snapshot.id);
             // A run that failed after writing the snapshot left the release
             // open, so the snapshot is kept, and the release still moved.
-            if (Option.isNone(documentTitled(current, SNAPSHOT_TITLE))) {
+            const existing = documentTitled(current, SNAPSHOT_TITLE);
+            const kept = Option.isSome(existing)
+              ? yield* readDocument(current, existing.value, readSnapshot)
+              : snapshot;
+            if (Option.isNone(existing)) {
               if (Option.isNone(narazusState(current)) || current.stage.type !== "started") {
                 return yield* new LedgerError({
                   message: `The release ${current.url} isn't the tip of \`${snapshot.origin}\`.`,
@@ -320,6 +351,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 .pipe(calling("marking the release promoted"));
               yield* succeeded("to mark the release promoted")(releaseUpdate.success);
             }
+            return kept;
           }),
 
         snapshot: (origin, version) =>
@@ -334,15 +366,38 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             if (Option.isNone(promoted)) return Option.none<Snapshot>();
             const release = promoted.value;
             const found = Option.getOrThrow(documentTitled(release, SNAPSHOT_TITLE));
-            return Option.some(
-              yield* Effect.fromResult(readSnapshot(found.content)).pipe(
-                Effect.mapError(
-                  (problem) =>
-                    new LedgerError({
-                      message: `Narazu can't read the ${SNAPSHOT_TITLE} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.`,
-                    }),
-                ),
-              ),
+            return Option.some(yield* readDocument(release, found, readSnapshot));
+          }),
+
+        publications: (snapshot) =>
+          Effect.gen(function* () {
+            const release = yield* promotedRelease(snapshot);
+            return yield* Option.match(documentTitled(release, PUBLICATIONS_TITLE), {
+              onNone: () => Effect.succeed({}),
+              onSome: (document) => readDocument(release, document, readPublications),
+            });
+          }),
+
+        recordPublications: (snapshot, publications) =>
+          Effect.gen(function* () {
+            const release = yield* promotedRelease(snapshot);
+            const content = publicationsDocument(publications);
+            const existing = documentTitled(release, PUBLICATIONS_TITLE);
+            if (Option.isSome(existing)) {
+              const { documentUpdate } = yield* linear
+                .DocumentUpdate({ id: existing.value.id, input: { content } })
+                .pipe(calling(`updating the ${PUBLICATIONS_TITLE} document`));
+              return yield* succeeded(`to update the ${PUBLICATIONS_TITLE} document`)(
+                documentUpdate.success,
+              );
+            }
+            const { documentCreate } = yield* linear
+              .DocumentCreate({
+                input: { releaseId: snapshot.id, title: PUBLICATIONS_TITLE, content },
+              })
+              .pipe(calling(`writing the ${PUBLICATIONS_TITLE} document`));
+            return yield* succeeded(`to write the ${PUBLICATIONS_TITLE} document`)(
+              documentCreate.success,
             );
           }),
       });

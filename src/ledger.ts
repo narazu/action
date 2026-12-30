@@ -1,5 +1,5 @@
 import { Context, Effect, Option, Schema, type SemVer } from "effect";
-import type { Snapshot, Tip, UnpromotedRelease } from "./core/release.ts";
+import type { Publications, Snapshot, Tip, UnpromotedRelease } from "./core/release.ts";
 
 /**
  * The ledger couldn't be read or written, refused a change, or holds
@@ -29,14 +29,21 @@ export class Ledger extends Context.Service<
     /**
      * Marks the release promoted, with its snapshot, so that it's no longer
      * its origin's tip. The snapshot is written once: marking a release
-     * promoted again keeps the first one.
+     * promoted again keeps the first one. Gives the snapshot it keeps.
      */
-    readonly markPromoted: (snapshot: Snapshot) => Effect.Effect<void, LedgerError>;
+    readonly markPromoted: (snapshot: Snapshot) => Effect.Effect<Snapshot, LedgerError>;
     /** The snapshot of the origin's promoted release with that version, if the ledger has it. */
     readonly snapshot: (
       origin: string,
       version: SemVer.SemVer,
     ) => Effect.Effect<Option.Option<Snapshot>, LedgerError>;
+    /** The promoted release's latest publications. None before any were recorded. */
+    readonly publications: (snapshot: Snapshot) => Effect.Effect<Publications, LedgerError>;
+    /** Replaces the promoted release's publications. */
+    readonly recordPublications: (
+      snapshot: Snapshot,
+      publications: Publications,
+    ) => Effect.Effect<void, LedgerError>;
   }
 >()("narazu/Ledger") {}
 

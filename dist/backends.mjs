@@ -1,4 +1,4 @@
-import { $ as TaggedStruct, $i as reduce, $n as fail, A as Boolean, Aa as merge$1, Ai as TaggedError, An as unwrap$1, Ar as suspend, At as fromInput, B as NonEmptyArray, Bi as findFirst, Bn as andThen, Br as withFiber, Bt as isHeaders, Ca as seconds, Ci as makeUnsafe$1, Cr as provideService, Ct as toCodecJson, Da as get$1, Di as DisablePropagation, Dn as suspend$1, Dr as service, Dt as CurrentRedactedNames, Ea as empty$2, Ei as TracerTimingEnabled$1, En as succeed$3, Er as scoped, Et as omit, F as Error$1, Fa as getOrElse, Fi as dedupeWith, Fn as makeUnsafe, Fr as try_$1, Ft as unwrap, G as Option, Ga as Number$2, Gi as getSomes, Gr as exponential, Gt as retryAfterDelay, H as NullOr, Ha as match, Hi as flatten, Hn as asVoid, Ht as merge$2, I as Finite, Ia as getOrThrow$1, In as interrupt$1, Ir as uninterruptibleMask, It as CurrentRedactedNames$1, J as SemVerFromString, Ja as setStackTraceLimit, Jn as context, Jr as setInputType, Jt as fromSetCookie, K as OptionFromOptionalKey, Ka as mapInput, Ki as head, Kr as fromStep, Kt as set, L as Int, La as getOrUndefined, Li as empty$6, Lr as updateContext, Lt as empty$4, M as DateTimeUtcFromString, Ma as flatMap$2, Mi as appendAll$1, Mn as failCauseUnsafe, Mr as tapError, Mt as setAll$1, N as Defect, Na as fromNullishOr, Ni as contains, Nn as offerUnsafe, Nr as timeoutOrElse, Nt as fromBody, Oa as getOrUndefined$1, On as takeWhile, Or as sleep, Ot as appendAll, P as DurationFromMillis, Pa as fromUndefinedOr, Pi as dedupe, Pn as unbounded, Pr as tryPromise, Pt as stripSearchAndHash, Q as TaggedError$1, Qa as format, Qi as map$1, Qn as ensuring$1, Qr as matchAll, Qt as stringOrRedacted, R as Json, Ra as isNone, Ri as filter$1, Rn as acquireRelease, Rr as useSpan, Rt as fromInput$1, Sa as min, Si as doneUnsafe, Sn as retry, Sr as provideContext, St as tag, Ta as Service$1, Ti as TracerEnabled$1, Tn as runHead, Tr as scope, Tt as format$1, U as Number$1, Ua as none, Ui as fromIterable, Un as cached, Ur as zip, Ut as parseRetryAfter$1, Va as map$2, Vi as flatMap$1, Vn as as, Vr as withParentSpan, Vt as isRedactedName, Wa as some, Wi as get$2, Wn as callback, Wr as zipWith, Wt as remove, X as Struct, Xa as Class, Xi as join, Xn as delay, Xt as make$6, Y as String$1, Ya as BaseProto, Yi as isReadonlyArrayNonEmpty, Yn as contextWith, Yr as toStep, Z as StructWithRest, Za as NodeInspectSymbol, Zi as lastNonEmpty, Zn as die$1, Zr as match$1, Zt as value, _a as try_, _n as mapEffect, _r as never, _t as isSchema, an as die, ao as constTrue, ar as forever, ba as max, bi as provide, bt as optionalKey, c as describeIssue, ca as map$3, ci as clockWith, cn as fail$1, co as dual, cr as fromOption, ct as decodeUnknownEffect, di as findError, dr as ignore, dt as fromJsonString, ei as repeat, en as transform$1, eo as redact, er as failCause, fa as getOrThrow, fi as hasInterrupts, fn as fromQueue, fr as interrupt, ga as succeed$1, gi as provide$1, gr as matchCauseEffect, ha as mapError$2, hi as mergeAll, hr as mapError, ii as toUpperCase, in as decodeText, io as constFalse, ir as forEach, it as decodeEffect, j as DateTimeUtc, ji as append, jn as endUnsafe, jr as sync, jt as redactUrl, k as ArraySchema, ka as getUnsafe, ki as TaggedClass, kn as toReadableStreamEffect, kr as succeed, kt as empty$3, la as toEntries, li as done, ln as filter, lo as identity, lr as fromResult, lt as encodeEffect, ma as isSuccess, mi as effect, mn as interruptWhen, mr as map, na as sort, ni as slice, nn as now, nt as Unknown, oa as fromEntries, on as empty$5, oo as constVoid, or as forkIn, ot as decodeResult, pa as isFailure, pi as isFailReason, pn as fromReadableStream, pr as isEffect, q as Record, qa as getStackTraceLimit, qn as catch_, qr as modifyDelay, qt as setAll, rn as concat$1, rr as fnUntraced, rt as declare, s as YamlDocument, sa as get$3, si as Clock, sn as ensuring, so as constant, st as decodeTo, ta as some$1, tn as transform, to as hasProperty, tr as flatMap, tt as Union, u as input, ua as fail$4, ui as fail$2, un as flattenIterable, uo as pipeArguments, ur as gen, ut as encodeResult, va as fromInputUnsafe, vi as succeed$2, vn as mapError$1, vr as onError, vt as makeFilter, wa as Reference, wi as fail$3, wr as runSync, wt as withDecodingDefaultKey, xa as millis, xi as _await, xn as provideContext$1, xt as refine, ya as isZero, yi as addFinalizer, yn as mkArrayBuffer, yr as onInterrupt, yt as optional, z as Literals, za as isSome, zn as all, zr as void_, zt as fromRecordUnsafe } from "./origin.mjs";
+import { $ as TaggedError$1, $a as Number$2, $n as die$1, $r as toStep, $t as stringOrRedacted, A as ArraySchema, Aa as seconds, Ai as TracerEnabled$1, An as toReadableStreamEffect, Ar as service, At as empty$3, B as Literals, Ba as flatMap$2, Bi as dedupeWith, Bn as all, Br as uninterruptibleMask, Bt as fromRecordUnsafe, Ca as succeed$1, Ci as succeed$2, Cn as retry, Ct as tag, D as String$2, Da as max, Di as doneUnsafe, Dn as succeed$3, Dr as runSync, Dt as omit, Ea as isZero, Ei as _await, En as runHead, Et as format$1, F as DurationFromMillis, Fa as getOrUndefined$1, Fi as TaggedError, Fn as unbounded, Fr as sync, Ft as stripSearchAndHash, Ga as getOrUndefined, Gi as findFirst, Gn as cached, Gr as withParentSpan, Gt as remove, H as Null, Ha as fromUndefinedOr, Hi as empty$6, Hn as as, Hr as useSpan, Ht as isRedactedName, I as Error$1, Ia as getUnsafe, Ii as append, In as makeUnsafe, Ir as tapError, It as unwrap, J as Record, Ji as fromIterable, Jn as catchTag, Jr as zipWith, Jt as setAll, K as Option, Ka as isNone, Ki as flatMap$1, Kn as callback, Kt as retryAfterDelay, L as Finite, La as merge$1, Li as appendAll$1, Ln as interrupt$1, Lr as timeoutOrElse, Lt as CurrentRedactedNames$1, M as DateTimeUtc, Ma as Service$1, Mi as DisablePropagation, Mn as endUnsafe, Mr as succeed, Mt as redactUrl, N as DateTimeUtcFromString, Na as empty$2, Ni as Error$2, Nn as failCauseUnsafe, Nr as succeedNone, Nt as setAll$1, Oa as millis, Oi as makeUnsafe$1, On as suspend$1, Or as scope, Ot as CurrentRedactedNames, P as Defect, Pa as get$1, Pi as TaggedClass, Pn as offerUnsafe, Pr as suspend, Pt as fromBody, Q as StructWithRest, Qa as some, Qn as delay, Qr as setInputType, Qt as value, R as Int, Ri as contains, Rr as tryPromise, Rt as empty$4, Sn as provideContext$1, Sr as orElseSucceed, St as refine, Ta as fromInputUnsafe, Ti as provide, Tr as provideService, Tt as withDecodingDefaultKey, U as NullOr, Ua as getOrElse, Ui as filter, Un as asSome, Ur as void_, Ut as merge$2, V as NonEmptyArray, Va as fromNullishOr, Vn as andThen, Vr as updateContext, Vt as isHeaders, W as Number$1, Wa as getOrThrow$1, Wn as asVoid, Wr as withFiber, Wt as parseRetryAfter$1, X as String$1, Xa as match, Xi as getSomes, Xn as context, Xr as fromStep, Y as SemVerFromString, Ya as map$2, Yi as get$2, Yn as catch_, Yr as exponential, Yt as fromSetCookie, Z as Struct, Za as none, Zi as head, Zn as contextWith, Zr as modifyDelay, Zt as make$7, _i as isFailReason, _o as identity, _r as mapError, _t as isMinCodePoints, ai as replace, an as decodeText, ao as NodeInspectSymbol, ar as fnUntraced, at as decodeEffect, b as tagFor, ba as isSuccess, bi as mergeAll, bn as mkArrayBuffer, br as onError, bt as optional, c as describeIssue, ci as toUpperCase, cn as ensuring, co as redact, cr as forkIn, ct as decodeTo, da as fromEntries, di as Clock, dn as flattenIterable, do as isTagged, dr as fromResult, dt as encodeResult, ea as isReadonlyArrayNonEmpty, eo as mapInput, er as ensuring$1, et as TaggedStruct, f as repository, fa as get$3, fi as clockWith, fo as constFalse, fr as gen, ft as fromJsonString, ga as fail$4, gi as hasInterrupts, go as dual, gr as map, gt as isMaxCodePoints, ha as toEntries, hi as findError, hn as interruptWhen, ho as constant, hr as isEffect, ht as isInt, ia as reduce, ii as repeat, in as concat$1, io as Class, it as declare, j as Boolean, ja as Reference, ji as TracerTimingEnabled$1, jn as unwrap$1, jr as sleep, jt as fromInput, k as withDefault, ka as min, ki as fail$3, kn as takeWhile, kr as scoped, kt as appendAll, ln as fail$1, lo as hasProperty, lt as decodeUnknownEffect, ma as map$3, mi as fail$2, mn as fromReadableStream, mo as constVoid, mr as interrupt, na as lastNonEmpty, ni as matchAll, nn as transform, no as setStackTraceLimit, nr as failCause, nt as Union, oa as some$1, oi as slice, on as die, oo as format, or as forEach, pi as done, pn as fromQueue, po as constTrue, pr as ignore, q as OptionFromOptionalKey, qa as isSome, qi as flatten, qr as zip, qt as set, ra as map$1, rn as now, ro as BaseProto, rr as flatMap, rt as Unknown, s as YamlDocument, sa as sort, sn as empty$5, sr as forever, st as decodeResult, ta as join, ti as match$1, tn as transform$1, to as getStackTraceLimit, tr as fail, u as input, un as filter$1, uo as isNotUndefined, ur as fromOption, ut as encodeEffect, va as getOrThrow, vi as effect, vn as mapEffect, vo as pipeArguments, vr as matchCauseEffect, vt as isSchema, wa as try_, wi as addFinalizer, wr as provideContext, wt as toCodecJson, xa as mapError$2, xi as provide$1, xr as onInterrupt, xt as optionalKey, ya as isFailure, yn as mapError$1, yr as never, yt as makeFilter, z as Json, zi as dedupe, zn as acquireRelease, zr as try_$1, zt as fromInput$1 } from "./origin.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/References.js
 /**
 * Context reference for controlling whether tracing is enabled globally. When set to false,
@@ -594,7 +594,7 @@ var UrlError = class extends (/*#__PURE__*/ TaggedError("UrlError")) {};
 * @category constructors
 * @since 4.0.0
 */
-const make$5 = (url, params, hash) => try_({
+const make$6 = (url, params, hash) => try_({
 	try: () => {
 		const urlInstance = new URL(url, baseUrl());
 		for (let i = 0; i < params.params.length; i++) {
@@ -668,7 +668,7 @@ const empty = /*#__PURE__*/ makeWith$1("GET", "", empty$3, /*#__PURE__*/ none(),
 * @category constructors
 * @since 4.0.0
 */
-const make$4 = (method) => (url, options) => modify(empty, {
+const make$5 = (method) => (url, options) => modify(empty, {
 	method,
 	url,
 	...options ?? void 0
@@ -680,7 +680,7 @@ const make$4 = (method) => (url, options) => modify(empty, {
 * @category constructors
 * @since 4.0.0
 */
-const get = /*#__PURE__*/ make$4("GET");
+const get = /*#__PURE__*/ make$5("GET");
 /**
 * Creates a `POST` request for the specified URL.
 *
@@ -688,7 +688,7 @@ const get = /*#__PURE__*/ make$4("GET");
 * @category constructors
 * @since 4.0.0
 */
-const post = /*#__PURE__*/ make$4("POST");
+const post = /*#__PURE__*/ make$5("POST");
 /**
 * Applies request options to an `HttpClientRequest`, returning a new request.
 *
@@ -847,7 +847,7 @@ const bodyJsonUnsafe = /*#__PURE__*/ dual(2, (self, body) => setBody(self, jsonU
 * @since 4.0.0
 */
 function toUrl(self) {
-	const r = make$5(self.url, self.urlParams, getOrUndefined(self.hash));
+	const r = make$6(self.url, self.urlParams, getOrUndefined(self.hash));
 	if (isSuccess(r)) return some(r.success);
 	return none();
 }
@@ -1187,7 +1187,7 @@ const Proto$2 = {
 		return { _id: "effect/HttpClient" };
 	},
 	.../*#__PURE__*/ Object.fromEntries(/*#__PURE__*/ allShort.map(([fullMethod, method]) => [method, function(url, options) {
-		return this.execute(make$4(fullMethod)(url, options));
+		return this.execute(make$5(fullMethod)(url, options));
 	}]))
 };
 /**
@@ -1203,12 +1203,12 @@ const Proto$2 = {
 * @category constructors
 * @since 4.0.0
 */
-const make$3 = (f) => makeWith((effect) => flatMap(effect, (request) => withFiber((fiber) => {
+const make$4 = (f) => makeWith((effect) => flatMap(effect, (request) => withFiber((fiber) => {
 	const scope = fiber.getRef(RequestScope);
 	const controller = new AbortController();
 	const urlParamsRedactedNames = fiber.getRef(CurrentRedactedNames);
 	const redactedPath = fiber.getRef(CurrentClientPath);
-	const urlResult = make$5(request.url, request.urlParams, getOrUndefined(request.hash));
+	const urlResult = make$6(request.url, request.urlParams, getOrUndefined(request.hash));
 	if (isFailure(urlResult)) {
 		const cause = fail$2(new HttpClientError({ reason: new InvalidUrlError({
 			request,
@@ -1490,7 +1490,7 @@ const Socket = /*#__PURE__*/ Service$1("effect/socket/Socket");
 * @category constructors
 * @since 4.0.0
 */
-const make$2 = (options) => Socket.of({
+const make$3 = (options) => Socket.of({
 	[TypeId$4]: TypeId$4,
 	reader: options.reader,
 	writer: options.writer
@@ -1828,14 +1828,14 @@ const fromWebSocket = (acquire, options) => withFiber((fiber) => {
 		}
 		function overflow() {
 			overflowed = true;
-			fail$6(new SocketError({ reason: new SocketReadError({ cause: /* @__PURE__ */ new Error(`Socket highWaterMark of ${highWaterMark} bytes exceeded`) }) }));
+			fail$7(new SocketError({ reason: new SocketReadError({ cause: /* @__PURE__ */ new Error(`Socket highWaterMark of ${highWaterMark} bytes exceeded`) }) }));
 			try {
 				ws.close(1008, "Inbound message buffer limit exceeded");
 			} catch {
 				ws.close();
 			}
 		}
-		function fail$6(err) {
+		function fail$7(err) {
 			if (error === void 0) error = err;
 			if (openWaiter !== void 0) {
 				const { cleanup, resume } = openWaiter;
@@ -1853,26 +1853,26 @@ const fromWebSocket = (acquire, options) => withFiber((fiber) => {
 			const data = event.data;
 			if (typeof Blob !== "undefined" && data instanceof Blob) {
 				data.arrayBuffer().then((buf) => push(new Uint8Array(buf)), (cause) => {
-					fail$6(new SocketError({ reason: new SocketReadError({ cause }) }));
+					fail$7(new SocketError({ reason: new SocketReadError({ cause }) }));
 				});
 				return;
 			}
 			push(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
 		}
 		function onError(event) {
-			fail$6(new SocketError({ reason: open ? new SocketReadError({ cause: event }) : new SocketOpenError({
+			fail$7(new SocketError({ reason: open ? new SocketReadError({ cause: event }) : new SocketOpenError({
 				kind: "Unknown",
 				cause: event
 			}) }));
 		}
 		function onClose(event) {
-			fail$6(closeError(typeof event.code === "number" ? event.code : 1006, event.reason));
+			fail$7(closeError(typeof event.code === "number" ? event.code : 1006, event.reason));
 		}
 		ws.addEventListener("message", onMessage);
 		ws.addEventListener("error", onError, { once: true });
 		ws.addEventListener("close", onClose, { once: true });
 		yield* addFinalizer(scope$2, sync(() => {
-			fail$6(closeError(1006));
+			fail$7(closeError(1006));
 			ws.removeEventListener("message", onMessage);
 			ws.addEventListener("error", constVoid);
 			ws.removeEventListener("error", onError);
@@ -1956,7 +1956,7 @@ const fromWebSocket = (acquire, options) => withFiber((fiber) => {
 		write,
 		writeAll
 	});
-	return succeed(make$2({
+	return succeed(make$3({
 		reader,
 		writer
 	}));
@@ -2086,7 +2086,7 @@ const detectStreamBodySupport = () => {
 * @category layers
 * @since 4.0.0
 */
-const layer = /*#__PURE__*/ layerMergedContext(/*#__PURE__*/ succeed(/* @__PURE__ */ make$3((request, url, signal, fiber) => {
+const layer = /*#__PURE__*/ layerMergedContext(/*#__PURE__*/ succeed(/* @__PURE__ */ make$4((request, url, signal, fiber) => {
 	if (request.headers.upgrade !== void 0) return fail(new HttpClientError({ reason: new TransportError$1({
 		request,
 		description: "fetch cannot send an HTTP upgrade request"
@@ -2358,6 +2358,648 @@ var Retry = class Retry extends (/*#__PURE__*/ TaggedClass("Retry")) {
 		return Retry.is(u) ? succeed$1(u) : fail$4(u);
 	}
 };
+// src/github/api-version.ts
+/**
+* The REST API version Narazu calls, which GitHub Enterprise Server supports
+* too. `scripts/github-openapi.ts` downloads GitHub's description of this
+* version, the client is generated from it, and it asks for it.
+*/
+const GITHUB_API_VERSION = "2026-03-10";
+// src/github/client.openapi.ts
+const Git_ref = StructWithRest(Struct({
+	"node_id": String$1,
+	"object": StructWithRest(Struct({
+		"sha": String$1.annotate({ "description": "SHA for the reference" }).check(isMinCodePoints(40).annotate({ "expected": "a string with at least 40 code points" })).check(isMaxCodePoints(40).annotate({ "expected": "a string with at most 40 code points" })),
+		"type": String$1,
+		"url": String$1.annotate({ "format": "uri" })
+	}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]),
+	"ref": String$1,
+	"url": String$1.annotate({ "format": "uri" })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Git Reference",
+	"description": "Git references within a repository",
+	"identifier": "git-ref"
+});
+const Basic_error = StructWithRest(Struct({
+	"documentation_url": optionalKey(String$1),
+	"message": optionalKey(String$1),
+	"status": optionalKey(String$1),
+	"url": optionalKey(String$1)
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Basic Error",
+	"description": "Basic Error",
+	"identifier": "basic-error"
+});
+const Validation_error = StructWithRest(Struct({
+	"documentation_url": String$1,
+	"errors": optionalKey(ArraySchema(StructWithRest(Struct({
+		"code": String$1,
+		"field": optionalKey(String$1),
+		"index": optionalKey(Int),
+		"message": optionalKey(String$1),
+		"resource": optionalKey(String$1),
+		"value": optionalKey(Union([
+			Union([String$1, Null]),
+			Union([Int, Null]),
+			Union([ArraySchema(String$1), Null])
+		], { mode: "oneOf" }))
+	}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]))),
+	"message": String$1
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Validation Error",
+	"description": "Validation Error",
+	"identifier": "validation-error"
+});
+const Verification = StructWithRest(Struct({
+	"payload": Union([String$1, Null]),
+	"reason": String$1,
+	"signature": Union([String$1, Null]),
+	"verified": Boolean,
+	"verified_at": Union([String$1, Null])
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Verification",
+	"identifier": "verification"
+});
+const Git_tag = StructWithRest(Struct({
+	"message": String$1.annotate({ "description": "Message describing the purpose of the tag" }),
+	"node_id": String$1,
+	"object": StructWithRest(Struct({
+		"sha": String$1,
+		"type": String$1,
+		"url": String$1.annotate({ "format": "uri" })
+	}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]),
+	"sha": String$1,
+	"tag": String$1.annotate({ "description": "Name of the tag" }),
+	"tagger": StructWithRest(Struct({
+		"date": String$1,
+		"email": String$1,
+		"name": String$1
+	}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]),
+	"url": String$1.annotate({
+		"description": "URL for the tag",
+		"format": "uri"
+	}),
+	"verification": optionalKey(Verification)
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Git Tag",
+	"description": "Metadata for a Git tag",
+	"identifier": "git-tag"
+});
+const Nullable_simple_user = Union([StructWithRest(Struct({
+	"avatar_url": String$1.annotate({ "format": "uri" }),
+	"email": optionalKey(Union([String$1, Null])),
+	"events_url": String$1,
+	"followers_url": String$1.annotate({ "format": "uri" }),
+	"following_url": String$1,
+	"gists_url": String$1,
+	"gravatar_id": Union([String$1, Null]),
+	"html_url": String$1.annotate({ "format": "uri" }),
+	"id": Number$1.annotate({ "format": "int64" }).check(isInt().annotate({ "expected": "an integer" })),
+	"login": String$1,
+	"name": optionalKey(Union([String$1, Null])),
+	"node_id": String$1,
+	"organizations_url": String$1.annotate({ "format": "uri" }),
+	"received_events_url": String$1.annotate({ "format": "uri" }),
+	"repos_url": String$1.annotate({ "format": "uri" }),
+	"site_admin": Boolean,
+	"starred_at": optionalKey(String$1),
+	"starred_url": String$1,
+	"subscriptions_url": String$1.annotate({ "format": "uri" }),
+	"type": String$1,
+	"url": String$1.annotate({ "format": "uri" }),
+	"user_view_type": optionalKey(String$1)
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]), Null]).annotate({
+	"title": "Simple User",
+	"description": "A GitHub user.",
+	"identifier": "nullable-simple-user"
+});
+const Release_asset = StructWithRest(Struct({
+	"browser_download_url": String$1.annotate({ "format": "uri" }),
+	"content_type": String$1,
+	"created_at": String$1.annotate({ "format": "date-time" }),
+	"digest": Union([String$1, Null]),
+	"download_count": Int,
+	"id": Int,
+	"label": Union([String$1, Null]),
+	"name": String$1.annotate({ "description": "The file name of the asset." }),
+	"node_id": String$1,
+	"size": Int,
+	"state": Literals(["uploaded", "open"]).annotate({ "description": "State of the release asset." }),
+	"updated_at": String$1.annotate({ "format": "date-time" }),
+	"uploader": Nullable_simple_user,
+	"url": String$1.annotate({ "format": "uri" })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Release Asset",
+	"description": "Data related to a release.",
+	"identifier": "release-asset"
+});
+const Simple_user = StructWithRest(Struct({
+	"avatar_url": String$1.annotate({ "format": "uri" }),
+	"email": optionalKey(Union([String$1, Null])),
+	"events_url": String$1,
+	"followers_url": String$1.annotate({ "format": "uri" }),
+	"following_url": String$1,
+	"gists_url": String$1,
+	"gravatar_id": Union([String$1, Null]),
+	"html_url": String$1.annotate({ "format": "uri" }),
+	"id": Number$1.annotate({ "format": "int64" }).check(isInt().annotate({ "expected": "an integer" })),
+	"login": String$1,
+	"name": optionalKey(Union([String$1, Null])),
+	"node_id": String$1,
+	"organizations_url": String$1.annotate({ "format": "uri" }),
+	"received_events_url": String$1.annotate({ "format": "uri" }),
+	"repos_url": String$1.annotate({ "format": "uri" }),
+	"site_admin": Boolean,
+	"starred_at": optionalKey(String$1),
+	"starred_url": String$1,
+	"subscriptions_url": String$1.annotate({ "format": "uri" }),
+	"type": String$1,
+	"url": String$1.annotate({ "format": "uri" }),
+	"user_view_type": optionalKey(String$1)
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Simple User",
+	"description": "A GitHub user.",
+	"identifier": "simple-user"
+});
+const Reaction_rollup = StructWithRest(Struct({
+	"+1": Int,
+	"-1": Int,
+	"confused": Int,
+	"eyes": Int,
+	"heart": Int,
+	"hooray": Int,
+	"laugh": Int,
+	"rocket": Int,
+	"total_count": Int,
+	"url": String$1.annotate({ "format": "uri" })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Reaction Rollup",
+	"identifier": "reaction-rollup"
+});
+const Release$1 = StructWithRest(Struct({
+	"assets": ArraySchema(Release_asset),
+	"assets_url": String$1.annotate({ "format": "uri" }),
+	"author": Simple_user,
+	"body": optionalKey(Union([String$1, Null])),
+	"body_html": optionalKey(String$1),
+	"body_text": optionalKey(String$1),
+	"created_at": String$1.annotate({ "format": "date-time" }),
+	"discussion_url": optionalKey(String$1.annotate({
+		"description": "The URL of the release discussion.",
+		"format": "uri"
+	})),
+	"draft": Boolean.annotate({ "description": "true to create a draft (unpublished) release, false to create a published one." }),
+	"html_url": String$1.annotate({ "format": "uri" }),
+	"id": Int,
+	"immutable": optionalKey(Boolean.annotate({ "description": "Whether or not the release is immutable." })),
+	"mentions_count": optionalKey(Int),
+	"name": Union([String$1, Null]),
+	"node_id": String$1,
+	"prerelease": Boolean.annotate({ "description": "Whether to identify the release as a prerelease or a full release." }),
+	"published_at": Union([String$1, Null]).annotate({ "format": "date-time" }),
+	"reactions": optionalKey(Reaction_rollup),
+	"tag_name": String$1.annotate({ "description": "The name of the tag." }),
+	"tarball_url": Union([String$1, Null]).annotate({ "format": "uri" }),
+	"target_commitish": String$1.annotate({ "description": "Specifies the commitish value that determines where the Git tag is created from." }),
+	"updated_at": optionalKey(Union([String$1, Null]).annotate({ "format": "date-time" })),
+	"upload_url": String$1,
+	"url": String$1.annotate({ "format": "uri" }),
+	"zipball_url": Union([String$1, Null]).annotate({ "format": "uri" })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Release",
+	"description": "A release.",
+	"identifier": "release"
+});
+const Release_notes_content = StructWithRest(Struct({
+	"body": String$1.annotate({ "description": "The generated body describing the contents of the release supporting markdown formatting" }),
+	"name": String$1.annotate({ "description": "The generated name of the release" })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({
+	"title": "Generated Release Notes Content",
+	"description": "Generated name and body describing a release",
+	"identifier": "release-notes-content"
+});
+Struct({
+	"owner": String$1,
+	"repo": String$1,
+	"ref": String$1
+});
+const GitGetRef200 = Git_ref;
+const GitGetRef404 = Basic_error;
+const GitGetRef409 = Basic_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1
+});
+StructWithRest(Struct({
+	"ref": String$1.annotate({ "description": "The name of the fully qualified reference (ie: `refs/heads/master`). If it doesn't start with 'refs' and have at least two slashes, it will be rejected." }),
+	"sha": String$1.annotate({ "description": "The SHA1 value for this reference." })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]);
+const GitCreateRef201 = Git_ref;
+const GitCreateRef409 = Basic_error;
+const GitCreateRef422 = Validation_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1
+});
+StructWithRest(Struct({
+	"message": String$1.annotate({ "description": "The tag message." }),
+	"object": String$1.annotate({ "description": "The SHA of the git object this is tagging." }),
+	"tag": String$1.annotate({ "description": "The tag's name. This is typically a version (e.g., \"v0.0.1\")." }),
+	"tagger": optionalKey(StructWithRest(Struct({
+		"date": optionalKey(String$1.annotate({
+			"description": "When this object was tagged. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`.",
+			"format": "date-time"
+		})),
+		"email": String$1.annotate({ "description": "The email of the author of the tag" }),
+		"name": String$1.annotate({ "description": "The name of the author of the tag" })
+	}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]).annotate({ "description": "An object with information about the individual creating the tag." })),
+	"type": Literals([
+		"commit",
+		"tree",
+		"blob"
+	]).annotate({ "description": "The type of the object we're tagging. Normally this is a `commit` but it can also be a `tree` or a `blob`." })
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]);
+const GitCreateTag201 = Git_tag;
+const GitCreateTag409 = Basic_error;
+const GitCreateTag422 = Validation_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1,
+	"tag_sha": String$1
+});
+const GitGetTag200 = Git_tag;
+const GitGetTag404 = Basic_error;
+const GitGetTag409 = Basic_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1
+});
+StructWithRest(Struct({
+	"body": optionalKey(String$1.annotate({ "description": "Text describing the contents of the tag." })),
+	"discussion_category_name": optionalKey(String$1.annotate({ "description": "If specified, a discussion of the specified category is created and linked to the release. The value must be a category that already exists in the repository. For more information, see \"[Managing categories for discussions in your repository](https://docs.github.com/discussions/managing-discussions-for-your-community/managing-categories-for-discussions-in-your-repository).\"" })),
+	"draft": optionalKey(Boolean.annotate({
+		"description": "`true` to create a draft (unpublished) release, `false` to create a published one.",
+		"default": false
+	})),
+	"generate_release_notes": optionalKey(Boolean.annotate({
+		"description": "Whether to automatically generate the name and body for this release. If `name` is specified, the specified name will be used; otherwise, a name will be automatically generated. If `body` is specified, the body will be pre-pended to the automatically generated notes.",
+		"default": false
+	})),
+	"make_latest": optionalKey(Literals([
+		"true",
+		"false",
+		"legacy"
+	]).annotate({
+		"description": "Specifies whether this release should be set as the latest release for the repository. Drafts and prereleases cannot be set as latest. Defaults to `true` for newly published releases. `legacy` specifies that the latest release should be determined based on the release creation date and higher semantic version.",
+		"default": "true"
+	})),
+	"name": optionalKey(String$1.annotate({ "description": "The name of the release." })),
+	"prerelease": optionalKey(Boolean.annotate({
+		"description": "`true` to identify the release as a prerelease. `false` to identify the release as a full release.",
+		"default": false
+	})),
+	"tag_name": String$1.annotate({ "description": "The name of the tag." }),
+	"target_commitish": optionalKey(String$1.annotate({ "description": "Specifies the commitish value that determines where the Git tag is created from. Can be any branch or commit SHA. Unused if the Git tag already exists. Default: the repository's default branch." }))
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]);
+const ReposCreateRelease201 = Release$1;
+const ReposCreateRelease404 = Basic_error;
+const ReposCreateRelease422 = Validation_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1
+});
+StructWithRest(Struct({
+	"configuration_file_path": optionalKey(String$1.annotate({ "description": "Specifies a path to a file in the repository containing configuration settings used for generating the release notes. If unspecified, the configuration file located in the repository at '.github/release.yml' or '.github/release.yaml' will be used. If that is not present, the default configuration will be used." })),
+	"previous_tag_name": optionalKey(String$1.annotate({ "description": "The name of the previous tag to use as the starting point for the release notes. Use to manually specify the range for the set of changes considered as part this release." })),
+	"tag_name": String$1.annotate({ "description": "The tag name for the release. This can be an existing tag or a new one." }),
+	"target_commitish": optionalKey(String$1.annotate({ "description": "Specifies the commitish value that will be the target for the release's tag. Required if the supplied tag_name does not reference an existing tag. Ignored if the tag_name already exists." }))
+}), [Record(String$1, Json.annotate({ "expected": "JSON value" }))]);
+const ReposGenerateReleaseNotes200 = Release_notes_content;
+const ReposGenerateReleaseNotes404 = Basic_error;
+Struct({
+	"owner": String$1,
+	"repo": String$1,
+	"tag": String$1
+});
+const ReposGetReleaseByTag200 = Release$1;
+const ReposGetReleaseByTag404 = Basic_error;
+const make$2 = (httpClient, options = {}) => {
+	const unexpectedStatus = (response) => flatMap(orElseSucceed(response.json, () => "Unexpected status code"), (description) => fail(new HttpClientError({ reason: new StatusCodeError({
+		request: response.request,
+		response,
+		description: typeof description === "string" ? description : JSON.stringify(description)
+	}) })));
+	const withResponse = (config) => (f) => {
+		const withOptionalResponse = config?.includeResponse ? (response) => map(f(response), (a) => [a, response]) : (response) => f(response);
+		return options?.transformClient ? (request) => flatMap(flatMap(options.transformClient(httpClient), (client) => client.execute(request)), withOptionalResponse) : (request) => flatMap(httpClient.execute(request), withOptionalResponse);
+	};
+	const __encodePathParam = (name, value, style, explode) => {
+		const encode = (value) => {
+			if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") throw new TypeError("Path parameters must be scalars or arrays of scalars");
+			return encodeURIComponent(String(value)).replace(/[!'()*]/g, (char) => "%" + char.charCodeAt(0).toString(16).toUpperCase());
+		};
+		const values = Array.isArray(value) ? value.map(encode) : [encode(value)];
+		if (values.length === 0) throw new TypeError("Path parameter arrays must be non-empty");
+		switch (style) {
+			case "simple": {
+				const result = values.join(",");
+				if (result === "") throw new TypeError("Path parameters must be non-empty");
+				return result;
+			}
+			case "label": return "." + values.join(explode ? "." : ",");
+			case "matrix": {
+				const prefix = ";" + encode(name);
+				return explode ? values.map((value) => prefix + (value === "" ? "" : "=" + value)).join("") : prefix + "=" + values.join(",");
+			}
+		}
+	};
+	const __makePathRequest = (method, parameters, getPath) => suspend(() => {
+		const fail$6 = (description, cause) => fail(new HttpClientError({ reason: new InvalidUrlError({
+			request: method(""),
+			cause,
+			description
+		}) }));
+		if (parameters.some((value) => typeof value === "string" && (value === "" || /^(?:\.|%2e){1,2}$/i.test(value)))) return fail$6("Path parameters must be non-empty and cannot be dot segments");
+		let path;
+		try {
+			path = getPath();
+		} catch (cause) {
+			return fail$6("Failed to encode path parameter", cause);
+		}
+		if (path.split("/").some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment))) return fail$6("Request paths cannot contain dot segments");
+		return succeed(method(path));
+	});
+	const decodeSuccess = (schema) => (response) => schemaBodyJson(schema)(response);
+	const decodeError = (tag, schema) => (response) => flatMap(schemaBodyJson(schema)(response), (cause) => fail(GitHubClientError(tag, cause, response)));
+	return {
+		httpClient,
+		"gitGetRef": (owner, repo, ref, options) => __makePathRequest(get, [
+			owner,
+			repo,
+			ref
+		], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/git/ref/" + __encodePathParam("ref", ref, "simple", false)).pipe(flatMap((request) => request.pipe(withResponse(options?.config)(matchStatus({
+			"2xx": decodeSuccess(GitGetRef200),
+			"404": decodeError("GitGetRef404", GitGetRef404),
+			"409": decodeError("GitGetRef409", GitGetRef409),
+			orElse: unexpectedStatus
+		}))))),
+		"gitCreateRef": (owner, repo, options) => __makePathRequest(post, [owner, repo], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/git/refs").pipe(flatMap((request) => request.pipe(bodyJsonUnsafe(options.payload), withResponse(options.config)(matchStatus({
+			"2xx": decodeSuccess(GitCreateRef201),
+			"409": decodeError("GitCreateRef409", GitCreateRef409),
+			"422": decodeError("GitCreateRef422", GitCreateRef422),
+			orElse: unexpectedStatus
+		}))))),
+		"gitCreateTag": (owner, repo, options) => __makePathRequest(post, [owner, repo], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/git/tags").pipe(flatMap((request) => request.pipe(bodyJsonUnsafe(options.payload), withResponse(options.config)(matchStatus({
+			"2xx": decodeSuccess(GitCreateTag201),
+			"409": decodeError("GitCreateTag409", GitCreateTag409),
+			"422": decodeError("GitCreateTag422", GitCreateTag422),
+			orElse: unexpectedStatus
+		}))))),
+		"gitGetTag": (owner, repo, tagSha, options) => __makePathRequest(get, [
+			owner,
+			repo,
+			tagSha
+		], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/git/tags/" + __encodePathParam("tag_sha", tagSha, "simple", false)).pipe(flatMap((request) => request.pipe(withResponse(options?.config)(matchStatus({
+			"2xx": decodeSuccess(GitGetTag200),
+			"404": decodeError("GitGetTag404", GitGetTag404),
+			"409": decodeError("GitGetTag409", GitGetTag409),
+			orElse: unexpectedStatus
+		}))))),
+		"reposCreateRelease": (owner, repo, options) => __makePathRequest(post, [owner, repo], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/releases").pipe(flatMap((request) => request.pipe(bodyJsonUnsafe(options.payload), withResponse(options.config)(matchStatus({
+			"2xx": decodeSuccess(ReposCreateRelease201),
+			"404": decodeError("ReposCreateRelease404", ReposCreateRelease404),
+			"422": decodeError("ReposCreateRelease422", ReposCreateRelease422),
+			orElse: unexpectedStatus
+		}))))),
+		"reposGenerateReleaseNotes": (owner, repo, options) => __makePathRequest(post, [owner, repo], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/releases/generate-notes").pipe(flatMap((request) => request.pipe(bodyJsonUnsafe(options.payload), withResponse(options.config)(matchStatus({
+			"2xx": decodeSuccess(ReposGenerateReleaseNotes200),
+			"404": decodeError("ReposGenerateReleaseNotes404", ReposGenerateReleaseNotes404),
+			orElse: unexpectedStatus
+		}))))),
+		"reposGetReleaseByTag": (owner, repo, tag, options) => __makePathRequest(get, [
+			owner,
+			repo,
+			tag
+		], () => "/repos/" + __encodePathParam("owner", owner, "simple", false) + "/" + __encodePathParam("repo", repo, "simple", false) + "/releases/tags/" + __encodePathParam("tag", tag, "simple", false)).pipe(flatMap((request) => request.pipe(withResponse(options?.config)(matchStatus({
+			"2xx": decodeSuccess(ReposGetReleaseByTag200),
+			"404": decodeError("ReposGetReleaseByTag404", ReposGetReleaseByTag404),
+			orElse: unexpectedStatus
+		})))))
+	};
+};
+var GitHubClientErrorImpl = class extends Error$2 {};
+const GitHubClientError = (tag, cause, response) => new GitHubClientErrorImpl({
+	_tag: tag,
+	cause,
+	response,
+	request: response.request
+});
+// src/github/client.ts
+/**
+* GitHub's REST API, with one method per operation Narazu calls. The client
+* is generated from GitHub's description by `pnpm generate`.
+*/
+var GitHubClient = class GitHubClient extends Service$1()("narazu/github/GitHubClient") {
+	/**
+	* Sends the requests with the `HttpClient` in context, to the API of the
+	* GitHub the workflow runs on (`GITHUB_API_URL`), with the `token` input.
+	*/
+	static layerWithoutHttp = effect(GitHubClient, gen(function* () {
+		const token = make$7(yield* input("token"));
+		const apiUrl = yield* String$2("GITHUB_API_URL").pipe(withDefault("https://api.github.com"));
+		const client = mapRequest$1(yield* HttpClient, (request) => request.pipe(prependUrl(apiUrl), bearerToken(token), setHeaders({
+			accept: "application/vnd.github+json",
+			"x-github-api-version": GITHUB_API_VERSION,
+			"user-agent": "narazu"
+		})));
+		return make$2(client);
+	}));
+	static layer = GitHubClient.layerWithoutHttp.pipe(provide$1(layer));
+};
+// src/github/errors.ts
+/** GitHub answered 401 or 403: the token can't do what Narazu asked. */
+var GitHubNotAllowed = class extends TaggedError$1()("GitHubNotAllowed", { status: Int }) {
+	get message() {
+		return `GitHub answered ${this.status}: the \`token\` input isn't allowed to. Give the job \`contents: write\`, or pass a token that can.`;
+	}
+};
+/** GitHub answered another status, with its own explanation when it gave one. */
+var GitHubAnswered = class extends TaggedError$1()("GitHubAnswered", {
+	status: Int,
+	explanation: Option(String$1),
+	/** Each field's problem, for a request GitHub found invalid. */
+	problems: ArraySchema(String$1)
+}) {
+	get message() {
+		const explanation = match(this.explanation, {
+			onNone: () => "",
+			onSome: (explanation) => `: ${replace(explanation, /\.$/, "")}`
+		});
+		const problems = isReadonlyArrayNonEmpty(this.problems) ? `: ${join(this.problems, "; ")}` : "";
+		return `GitHub answered ${this.status}${explanation}${problems}.`;
+	}
+};
+/** GitHub's answer isn't what its API description says. */
+var GitHubUnreadable = class extends TaggedError$1()("GitHubUnreadable", {
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `GitHub answered something Narazu can't read: ${this.problem}`;
+	}
+};
+/** The request didn't reach GitHub, or no answer came back. */
+var GitHubUnreachable = class extends TaggedError$1()("GitHubUnreachable", {
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `Narazu couldn't reach GitHub (${this.problem}).`;
+	}
+};
+/** GitHub answered 404: the repository isn't there, or the `token` input can't see it. */
+var GitHubRepositoryNotFound = class extends TaggedError$1()("GitHubRepositoryNotFound", { repository: String$1 }) {
+	get message() {
+		return `GitHub can't find the repository ${this.repository}, or the \`token\` input can't see it.`;
+	}
+};
+/** Why a request to GitHub failed. */
+const GitHubFailure = Union([
+	GitHubNotAllowed,
+	GitHubAnswered,
+	GitHubUnreadable,
+	GitHubUnreachable
+]);
+/**
+* Why a request with the generated client failed: an answer the operation
+* documents, another status, an answer Narazu can't read, or no answer.
+*/
+const githubFailure = (error) => {
+	if (isTagged(error, "SchemaError")) return new GitHubUnreadable({
+		problem: error.message,
+		cause: error
+	});
+	if (!isTagged(error, "HttpClientError")) return answered(error.response.status, error.cause);
+	if (error.reason._tag !== "StatusCodeError") return new GitHubUnreachable({
+		problem: error.message,
+		cause: error
+	});
+	return answered(error.reason.response.status, {});
+};
+const answered = (status, refusal) => status === 401 || status === 403 ? new GitHubNotAllowed({ status }) : new GitHubAnswered({
+	status,
+	explanation: fromUndefinedOr(refusal.message),
+	problems: map$1(refusal.errors ?? [], (problem) => getOrElse(fromUndefinedOr(problem.message), () => join(filter([problem.field, problem.code], isNotUndefined), " ")))
+});
+// src/publisher.ts
+/**
+* Narazu couldn't check whether the publisher has the release already, so
+* it didn't write it, to write each release once.
+*/
+var ExistingReleaseUnreadable = class extends TaggedError$1()("ExistingReleaseUnreadable", { reason: GitHubFailure }) {
+	get message() {
+		return `It looks for an earlier run's release of the tag first, and couldn't: ${this.reason.message}`;
+	}
+};
+/**
+* A publisher couldn't write the release. The reason says why. Its message,
+* which says what to do about it, is kept in the ledger as the publication's
+* problem.
+*/
+var PublishError = class extends TaggedError$1()("PublishError", {
+	/** The release's Git tag, which the publisher shows it by. */
+	tag: String$1,
+	reason: Union([
+		...GitHubFailure.members,
+		GitHubRepositoryNotFound,
+		ExistingReleaseUnreadable
+	])
+}) {
+	get message() {
+		return `Narazu couldn't create the release ${this.tag}. ${this.reason.message}`;
+	}
+};
+/**
+* The publishers: every backend under `backends` other than the ledger,
+* among those that can publish. In the order they're configured.
+*/
+var Publishers = class Publishers extends Service$1()("narazu/Publishers") {
+	/** When the configuration has no publishers. */
+	static none = succeed$2(Publishers, []);
+};
+// src/backends/github/publisher.ts
+/**
+* GitHub Releases as a publisher: each promoted release becomes a GitHub
+* release on its tag, in the repository the workflow runs in, with notes
+* GitHub writes: its pull requests, and a link that compares it with the
+* release it's based on.
+*/
+const GITHUB_RELEASES = "GitHub Releases";
+/**
+* The GitHub Releases publisher, for the repository the workflow runs in
+* (`GITHUB_REPOSITORY`), whose versions' tags start with `tagPrefix`. A
+* release is found by its tag, so one that's there already, from an earlier
+* run, isn't written again.
+*/
+const githubPublisher = (tagPrefix) => gen(function* () {
+	const client = yield* GitHubClient;
+	const { owner, name } = yield* repository;
+	/**
+	* The release couldn't be written, because of the request's failure. An
+	* answer with the `notFound` tag means the repository isn't there.
+	*/
+	const failed = (tag, notFound) => (error) => new PublishError({
+		tag,
+		reason: isTagged(error, notFound) ? new GitHubRepositoryNotFound({ repository: `${owner}/${name}` }) : githubFailure(error)
+	});
+	const existing = (tag) => client.reposGetReleaseByTag(owner, name, tag, void 0).pipe(asSome, catchTag("ReposGetReleaseByTag404", () => succeedNone), mapError((error) => new PublishError({
+		tag,
+		reason: new ExistingReleaseUnreadable({ reason: githubFailure(error) })
+	})));
+	/**
+	* The tag of the version the release is based on, if the repository has
+	* it. The first release's base, the initial version, has none.
+	*/
+	const baseTag = (snapshot) => {
+		const tag = tagFor(snapshot.versions.base, tagPrefix);
+		return client.gitGetRef(owner, name, `tags/${tag}`, void 0).pipe(as(some(tag)), catchTag("GitGetRef404", () => succeedNone), mapError((error) => new PublishError({
+			tag: snapshot.promotion.tag,
+			reason: githubFailure(error)
+		})));
+	};
+	/**
+	* GitHub's notes for the release, from the base's tag. Without one,
+	* GitHub compares with its own latest release, or lists everything.
+	*/
+	const notes = (snapshot) => gen(function* () {
+		const previous = yield* baseTag(snapshot);
+		return (yield* client.reposGenerateReleaseNotes(owner, name, { payload: match(previous, {
+			onNone: () => ({ tag_name: snapshot.promotion.tag }),
+			onSome: (tag) => ({
+				tag_name: snapshot.promotion.tag,
+				previous_tag_name: tag
+			})
+		}) }).pipe(mapError(failed(snapshot.promotion.tag, "ReposGenerateReleaseNotes404")))).body;
+	});
+	const create = (snapshot) => gen(function* () {
+		const body = yield* notes(snapshot);
+		return yield* client.reposCreateRelease(owner, name, { payload: {
+			tag_name: snapshot.promotion.tag,
+			name: snapshot.promotion.tag,
+			body,
+			make_latest: "legacy"
+		} }).pipe(mapError(failed(snapshot.promotion.tag, "ReposCreateRelease404")));
+	});
+	return {
+		name: "github",
+		title: GITHUB_RELEASES,
+		publish: (snapshot) => gen(function* () {
+			const found = yield* existing(snapshot.promotion.tag);
+			if (isSome(found)) return found.value.html_url;
+			return (yield* create(snapshot)).html_url;
+		})
+	};
+});
 // src/issue-tracker.ts
 /**
 * The issue tracker couldn't be read, or answered something Narazu can't
@@ -3267,7 +3909,7 @@ const sseEvents = (response) => suspend$1(() => {
 	}), flattenIterable, takeWhile((event) => {
 		if (event.event === "complete") complete = true;
 		return !complete;
-	}), filter((event) => event.event === "next"), mapEffect((event) => try_$1({
+	}), filter$1((event) => event.event === "next"), mapEffect((event) => try_$1({
 		try: () => ({
 			body: JSON.parse(event.data),
 			headers
@@ -4872,7 +5514,7 @@ const LINEAR_API_URL = "https://api.linear.app/graphql";
 */
 var LinearAuthorization = class LinearAuthorization extends Service()("narazu/backends/linear/LinearAuthorization") {
 	static layer = effect(LinearAuthorization, gen(function* () {
-		const key = make$6(yield* input("linear-api-key"));
+		const key = make$7(yield* input("linear-api-key"));
 		return mapRequest((request) => succeed({
 			...request,
 			headers: {
@@ -4989,7 +5631,7 @@ const linearIssueTracker = effect(IssueTracker, gen(function* () {
 // src/core/release.ts
 const isCleared = (roadblock) => isSome(roadblock.cleared);
 /** The roadblocks that block promotion: the ones not cleared yet. */
-const openRoadblocks = (release) => filter$1(release.roadblocks, (roadblock) => !isCleared(roadblock));
+const openRoadblocks = (release) => filter(release.roadblocks, (roadblock) => !isCleared(roadblock));
 /** The release's latest deployment, whose commit is the release's commit. */
 const latestDeployment = (release) => lastNonEmpty(release.deployments);
 /**
@@ -5075,7 +5717,7 @@ const checkPipeline = (linear, configuration, origin, name) => gen(function* () 
 	};
 	const environmentStages = map$3(configuration.stages, (stageName, environment) => startedStage(stageName, `releases deployed to \`${environment}\` move to`));
 	const roadblockedStage = startedStage(configuration.roadblockedStage, "roadblocked releases move to");
-	const completedStage = head(sort(filter$1(stages, (stage) => stage.type === "completed"), mapInput(Number$2, (stage) => stage.position)));
+	const completedStage = head(sort(filter(stages, (stage) => stage.type === "completed"), mapInput(Number$2, (stage) => stage.position)));
 	if (isNone(completedStage)) problems.push("It has no completed stage, which promoted releases move to.");
 	if (isReadonlyArrayNonEmpty(problems)) return yield* new LedgerError({ message: `The Linear release pipeline \`${pipeline.name}\` (${pipeline.url}), for the origin \`${origin}\`, isn't set up for Narazu:\n${join(map$1(problems, (problem) => `- ${problem}`), "\n")}` });
 	return {
@@ -5093,7 +5735,7 @@ const checkPipeline = (linear, configuration, origin, name) => gen(function* () 
 // src/backends/linear/documents.ts
 /**
 * The documents the Linear backend keeps on a release: Narazu's state while
-* it's unpromoted, and its snapshot once it's promoted.
+* it's unpromoted, and its snapshot and publications once it's promoted.
 *
 * Each is Markdown, for people, around one fenced YAML block, for Narazu.
 * Linear's editor rewrites most Markdown, but keeps a fenced block, and the
@@ -5101,6 +5743,7 @@ const checkPipeline = (linear, configuration, origin, name) => gen(function* () 
 */
 const STATE_TITLE = "Narazu";
 const SNAPSHOT_TITLE = "Narazu snapshot";
+const PUBLICATIONS_TITLE = "Narazu publications";
 const Deployment = Struct({
 	environment: String$1,
 	commit: String$1,
@@ -5214,8 +5857,52 @@ const SnapshotYaml = Struct({
 		run: String$1
 	})
 });
+/** A publication as written in YAML: when it `succeeded`, or when it `failed`. */
+const PublicationFields = Union([Struct({
+	succeeded: DateTimeUtcFromString,
+	run: String$1,
+	url: String$1
+}), Struct({
+	failed: DateTimeUtcFromString,
+	run: String$1,
+	problem: String$1
+})]);
+const PublicationType = Union([TaggedStruct("Succeeded", {
+	at: DateTimeUtc,
+	run: String$1,
+	url: String$1
+}), TaggedStruct("Failed", {
+	at: DateTimeUtc,
+	run: String$1,
+	problem: String$1
+})]);
+const PublicationYaml = PublicationFields.pipe(decodeTo(PublicationType, transform$1({
+	decode: (fields) => "succeeded" in fields ? {
+		_tag: "Succeeded",
+		at: fields.succeeded,
+		run: fields.run,
+		url: fields.url
+	} : {
+		_tag: "Failed",
+		at: fields.failed,
+		run: fields.run,
+		problem: fields.problem
+	},
+	encode: (publication) => publication._tag === "Succeeded" ? {
+		succeeded: publication.at,
+		run: publication.run,
+		url: publication.url
+	} : {
+		failed: publication.at,
+		run: publication.run,
+		problem: publication.problem
+	}
+})));
+/** A promoted release's publications, by publisher, as the `Narazu publications` document's YAML. */
+const PublicationsYaml = Record(String$1, PublicationYaml);
 const StateFromYaml = YamlDocument.pipe(decodeTo(State));
 const SnapshotFromYaml = YamlDocument.pipe(decodeTo(SnapshotYaml));
+const PublicationsFromYaml = YamlDocument.pipe(decodeTo(PublicationsYaml));
 /**
 * A fence longer than any run of backticks in the text, so that a commit
 * message or a reason with a fence of its own can't close the block early.
@@ -5240,6 +5927,7 @@ function yamlBlock(content) {
 }
 const encodeState = encodeResult(StateFromYaml);
 const encodeSnapshot = encodeResult(SnapshotFromYaml);
+const encodePublications = encodeResult(PublicationsFromYaml);
 /** The `Narazu` document for an unpromoted release. */
 function stateDocument(release, roadblockedStage) {
 	return markdown(`Narazu keeps this release's state below, and reads it on every run. Don't edit it. To raise or dismiss a roadblock, use the \`narazu/action/roadblock\` action, or move the release to the ${roadblockedStage} stage, or out of it.`, "Narazu's state", getOrThrow(encodeState(release)));
@@ -5248,12 +5936,17 @@ function stateDocument(release, roadblockedStage) {
 function snapshotDocument(snapshot) {
 	return markdown("Narazu froze this release's record below when it was promoted, and sends it to every publisher. Don't edit it.", "Narazu's snapshot", getOrThrow(encodeSnapshot(snapshot)));
 }
+/** The `Narazu publications` document for a promoted release. */
+function publicationsDocument(publications) {
+	return markdown("Narazu records below what happened when it sent this release to each publisher, and retries the ones that failed when `narazu/action/promote` runs again. Don't edit it.", "Narazu's publications", getOrThrow(encodePublications(publications)));
+}
 const readYamlBlock = (content, decode) => content === null ? fail$4("it's empty") : match(yamlBlock(content), {
 	onNone: () => fail$4("it has no fenced YAML block"),
 	onSome: (yaml) => mapError$2(decode(yaml), (error) => describeIssue(error.issue))
 });
 const decodeState = decodeResult(StateFromYaml);
 const decodeSnapshot = decodeResult(SnapshotFromYaml);
+const decodePublications = decodeResult(PublicationsFromYaml);
 /** Reads a `Narazu` document, null if it's empty. Fails with what's wrong with it. */
 function readState(content) {
 	return readYamlBlock(content, decodeState);
@@ -5261,6 +5954,10 @@ function readState(content) {
 /** Reads a `Narazu snapshot` document, null if it's empty. Fails with what's wrong with it. */
 function readSnapshot(content) {
 	return readYamlBlock(content, decodeSnapshot);
+}
+/** Reads a `Narazu publications` document, null if it's empty. Fails with what's wrong with it. */
+function readPublications(content) {
+	return readYamlBlock(content, decodePublications);
 }
 // src/backends/linear/ledger.ts
 /**
@@ -5272,7 +5969,7 @@ function readSnapshot(content) {
 * The release's own fields hold what Linear shows: its name and version (the
 * projected version, then the final one), its commit, links to the workflow
 * runs that deployed it, and the issues it ships. The rest is in its
-* documents.
+* documents: its state, then its snapshot and publications.
 */
 const documentTitled = (release, title) => findFirst(release.documents.nodes, (document) => document.title === title);
 /**
@@ -5300,16 +5997,23 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		version: format$1(version),
 		commitSha: latestDeployment(release).commit
 	});
-	/** The release's state, from its state document. */
-	const readStateOf = (release, document) => fromResult(readState(document.content)).pipe(mapError((problem) => new LedgerError({ message: `Narazu can't read the ${STATE_TITLE} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.` })));
+	/** What one of Narazu's documents on the release holds, read with `read`. */
+	const readDocument = (release, document, read) => fromResult(read(document.content)).pipe(mapError((problem) => new LedgerError({ message: `Narazu can't read the ${document.title} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.` })));
+	/** The promoted release with that ID, with its snapshot document. */
+	const promotedRelease = (snapshot) => gen(function* () {
+		const pipeline = yield* pipelineOf(snapshot.origin);
+		const release = yield* releaseIn(pipeline, snapshot.id);
+		if (isNone(documentTitled(release, "Narazu snapshot"))) return yield* new LedgerError({ message: `The release ${release.url} isn't promoted, so it has no publications.` });
+		return release;
+	});
 	/** Links to the workflow runs that deployed the release, other than the ones it has. */
-	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter$1(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => linear.LinkCreate({ input: {
+	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => linear.LinkCreate({ input: {
 		releaseId,
 		url: deployment.run,
 		label: `Deployed ${slice(deployment.commit, 0, 7)} to ${deployment.environment}`
 	} }).pipe(calling("linking a workflow run to the release"), flatMap(({ entityExternalLinkCreate }) => succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success))));
 	/** Adds the issues the release ships to the Linear release, other than the ones it lists. */
-	const addIssues = (releaseId, existing, release) => forEach(filter$1(release.issues, (issue) => !contains(existing, issue)), (issue) => linear.IssueToReleaseCreate({ input: {
+	const addIssues = (releaseId, existing, release) => forEach(filter(release.issues, (issue) => !contains(existing, issue)), (issue) => linear.IssueToReleaseCreate({ input: {
 		releaseId,
 		issueId: issue
 	} }).pipe(calling(`adding the issue ${issue} to the release`), flatMap(({ issueToReleaseCreate }) => succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success))));
@@ -5330,7 +6034,7 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		const [only] = ours;
 		if (only === void 0) return none();
 		const found = only.release;
-		const release = yield* readStateOf(found, only.state);
+		const release = yield* readDocument(found, only.state, readState);
 		if (release.origin !== origin) return yield* new LedgerError({ message: `The release ${found.url} is in the pipeline of \`${origin}\`, but its state says it's from \`${release.origin}\`.` });
 		const roadblocked = found.stage.id === pipeline.roadblockedStage;
 		return some({
@@ -5388,7 +6092,9 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		markPromoted: (snapshot) => gen(function* () {
 			const pipeline = yield* pipelineOf(snapshot.origin);
 			const current = yield* releaseIn(pipeline, snapshot.id);
-			if (isNone(documentTitled(current, "Narazu snapshot"))) {
+			const existing = documentTitled(current, SNAPSHOT_TITLE);
+			const kept = isSome(existing) ? yield* readDocument(current, existing.value, readSnapshot) : snapshot;
+			if (isNone(existing)) {
 				if (isNone(narazusState(current)) || current.stage.type !== "started") return yield* new LedgerError({ message: `The release ${current.url} isn't the tip of \`${snapshot.origin}\`.` });
 				const { documentCreate } = yield* linear.DocumentCreate({ input: {
 					releaseId: snapshot.id,
@@ -5409,6 +6115,7 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 				}).pipe(calling("marking the release promoted"));
 				yield* succeeded("to mark the release promoted")(releaseUpdate.success);
 			}
+			return kept;
 		}),
 		snapshot: (origin, version) => gen(function* () {
 			const pipeline = yield* pipelineOf(origin);
@@ -5420,7 +6127,32 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 			if (isNone(promoted)) return none();
 			const release = promoted.value;
 			const found = getOrThrow$1(documentTitled(release, SNAPSHOT_TITLE));
-			return some(yield* fromResult(readSnapshot(found.content)).pipe(mapError((problem) => new LedgerError({ message: `Narazu can't read the ${SNAPSHOT_TITLE} document of the release ${release.url}: ${problem}. Narazu writes it, so it may have been edited by hand.` }))));
+			return some(yield* readDocument(release, found, readSnapshot));
+		}),
+		publications: (snapshot) => gen(function* () {
+			const release = yield* promotedRelease(snapshot);
+			return yield* match(documentTitled(release, PUBLICATIONS_TITLE), {
+				onNone: () => succeed({}),
+				onSome: (document) => readDocument(release, document, readPublications)
+			});
+		}),
+		recordPublications: (snapshot, publications) => gen(function* () {
+			const release = yield* promotedRelease(snapshot);
+			const content = publicationsDocument(publications);
+			const existing = documentTitled(release, PUBLICATIONS_TITLE);
+			if (isSome(existing)) {
+				const { documentUpdate } = yield* linear.DocumentUpdate({
+					id: existing.value.id,
+					input: { content }
+				}).pipe(calling(`updating the ${PUBLICATIONS_TITLE} document`));
+				return yield* succeeded(`to update the ${PUBLICATIONS_TITLE} document`)(documentUpdate.success);
+			}
+			const { documentCreate } = yield* linear.DocumentCreate({ input: {
+				releaseId: snapshot.id,
+				title: PUBLICATIONS_TITLE,
+				content
+			} }).pipe(calling(`writing the ${PUBLICATIONS_TITLE} document`));
+			return yield* succeeded(`to write the ${PUBLICATIONS_TITLE} document`)(documentCreate.success);
 		})
 	});
 }));
@@ -5431,7 +6163,10 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 */
 var Backends = class Backends extends Service$1()("narazu/Backends") {
 	/** The backends the configuration picks, with their real layers. */
-	static layer = succeed$2(Backends, Backends.of({ layerFor: (configuration) => liveBackends(configuration, LinearClient.layer) }));
+	static layer = succeed$2(Backends, Backends.of({
+		layerFor: (configuration) => liveBackends(configuration, LinearClient.layer),
+		publishersFor: (configuration) => livePublishers(configuration, GitHubClient.layer)
+	}));
 };
 /**
 * The real backends the configuration picks, talking to Linear through
@@ -5446,6 +6181,14 @@ function liveBackends(configuration, linearClient) {
 	const issueTracker = isSome(flatMap$2(configuration.issueTracker, () => linear)) ? linearIssueTracker : IssueTracker.none;
 	return mergeAll(ledger, issueTracker).pipe(provide$1(linearClient));
 }
-export { StatusCodeError as S, post as _, stageOf as a, HttpClientError as b, IssueTracker as c, mapRequest$1 as d, matchStatus as f, get as g, bodyJsonUnsafe as h, openRoadblocks as i, layer as l, bearerToken as m, isCleared as n, Ledger as o, schemaBodyJson as p, latestDeployment as r, requireTip as s, Backends as t, HttpClient as u, prependUrl as v, InvalidUrlError as x, setHeaders as y };
+/**
+* The real publishers the configuration picks, talking to GitHub through
+* `githubClient`. GitHub Releases is the only one, and can't be the ledger.
+*/
+function livePublishers(configuration, githubClient) {
+	if (isNone(configuration.backends.github)) return Publishers.none;
+	return effect(Publishers, map(githubPublisher(configuration.tagPrefix), (publisher) => [publisher])).pipe(provide$1(githubClient));
+}
+export { stageOf as a, requireTip as c, GitHubFailure as d, githubFailure as f, openRoadblocks as i, IssueTracker as l, isCleared as n, Ledger as o, GitHubClient as p, latestDeployment as r, NoTipError as s, Backends as t, Publishers as u };
 
 //# sourceMappingURL=backends.mjs.map

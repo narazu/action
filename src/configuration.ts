@@ -69,7 +69,7 @@ export const DEFAULT_CONFIGURATION: Configuration = {
   environments: [],
   ledger: Option.none(),
   issueTracker: Option.none(),
-  backends: { linear: Option.none() },
+  backends: { linear: Option.none(), github: Option.none() },
 };
 
 /** The stage Linear moves a roadblocked release to, unless the file names another. */
@@ -104,6 +104,21 @@ const LinearSettings = Schema.Struct({
   messageUnexpectedKey:
     "isn't a Linear setting. Linear has `pipelines`, `environments` and `roadblocked`",
 });
+
+/**
+ * GitHub Releases has no settings yet: `github:` alone, or `github: {}`,
+ * makes it a publisher.
+ */
+const githubMessage = "must be empty, or `{}`: GitHub Releases has no settings yet";
+const GitHubSettings = Schema.Union([
+  Schema.Null,
+  Schema.Record(
+    Schema.String,
+    Schema.Never.annotate({
+      message: "isn't a GitHub Releases setting: GitHub Releases has none yet",
+    }),
+  ),
+]).annotate({ message: githubMessage });
 
 const environmentsMessage = "must be a list of names without repeats, such as `[dev, staging]`";
 
@@ -186,10 +201,13 @@ const SettingsShape = Schema.Struct({
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   ledger: Schema.optionalKey(BackendName),
   issues: Schema.optionalKey(BackendName),
-  backends: Schema.Struct({ linear: Schema.optionalKey(LinearSettings) })
+  backends: Schema.Struct({
+    linear: Schema.optionalKey(LinearSettings),
+    github: Schema.optionalKey(GitHubSettings),
+  })
     .annotate({
       message: "must be a mapping of backends",
-      messageUnexpectedKey: "isn't a backend Narazu knows. The backends are `linear`",
+      messageUnexpectedKey: "isn't a backend Narazu knows. The backends are `linear` and `github`",
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
 }).annotate({
@@ -233,7 +251,11 @@ export const Configuration = Schema.Struct({
   /** The backend that's the issue tracker, from the file's `issues`, if it names one. */
   issueTracker: Schema.Option(BackendName),
   // Stryker disable next-line ObjectLiteral: an empty struct accepts any object, so this can't be caught; TypeScript checks the transformation's result anyway
-  backends: Schema.Struct({ linear: Schema.Option(LinearConfiguration) }),
+  backends: Schema.Struct({
+    linear: Schema.Option(LinearConfiguration),
+    /** GitHub Releases, which has no settings yet. */
+    github: Schema.Option(Schema.Record(Schema.String, Schema.Never)),
+  }),
 });
 export type Configuration = typeof Configuration.Type;
 
@@ -290,6 +312,8 @@ const ConfigurationFromYaml = YamlDocument.pipe(
             stages: Record.map(linear.environments, (environment) => environment.stage),
             roadblockedStage: linear.roadblocked,
           })),
+          // `github:` alone is null, so this keeps it.
+          github: Option.map(Option.fromUndefinedOr(settings.backends.github), () => ({})),
         },
       })),
       encode: neverWritten(),

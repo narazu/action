@@ -16,6 +16,7 @@ import {
   escapeCommandMessage,
   outputDelimiter,
   reportFailure,
+  repository,
   Runner,
   RunnerError,
   RunnerRecord,
@@ -206,5 +207,41 @@ describe("reportFailure", () => {
       expect(errors).toEqual([]);
       expect(exit).toEqual(Exit.succeed("done"));
     }),
+  );
+});
+
+describe("repository", () => {
+  const read = (value: string) =>
+    Effect.result(
+      Effect.provide(
+        repository,
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: value } })),
+      ),
+    );
+
+  it.effect("is the owner and the name GitHub sets", () =>
+    Effect.gen(function* () {
+      expect(yield* read("narazu/example")).toMatchObject({
+        success: { owner: "narazu", name: "example" },
+      });
+    }),
+  );
+
+  it.effect("says what it must be", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(Effect.fromResult(yield* read("narazu")));
+      expect(error.message).toMatchInlineSnapshot(`
+        "SchemaError(\`GITHUB_REPOSITORY\` must be \`owner/name\`
+          at ["GITHUB_REPOSITORY"])"
+      `);
+    }),
+  );
+
+  it.effect.each(["narazu", "narazu/", "/example", "narazu/example/extra"])(
+    "refuses %j, which isn't `owner/name`",
+    (value) =>
+      Effect.gen(function* () {
+        expect(yield* read(value)).toMatchObject({ failure: { _tag: "ConfigError" } });
+      }),
   );
 });

@@ -1,17 +1,25 @@
 /**
  * The documents the Linear backend keeps on a release: Narazu's state while
- * it's unpromoted, and its snapshot once it's promoted.
+ * it's unpromoted, and its snapshot and publications once it's promoted.
  *
  * Each is Markdown, for people, around one fenced YAML block, for Narazu.
  * Linear's editor rewrites most Markdown, but keeps a fenced block, and the
  * warning and collapsible section around it, as they're written.
  */
 import { Array, Effect, Option, Result, Schema, SchemaTransformation, String } from "effect";
-import type { Clearing, Roadblock, Snapshot, UnpromotedRelease } from "../../core/release.ts";
+import type {
+  Clearing,
+  Publication,
+  Publications,
+  Roadblock,
+  Snapshot,
+  UnpromotedRelease,
+} from "../../core/release.ts";
 import { describeIssue, YamlDocument } from "../../yaml.ts";
 
 export const STATE_TITLE = "Narazu";
 export const SNAPSHOT_TITLE = "Narazu snapshot";
+export const PUBLICATIONS_TITLE = "Narazu publications";
 
 const Deployment = Schema.Struct({
   environment: Schema.String,
@@ -137,8 +145,55 @@ const SnapshotYaml = Schema.Struct({
   }),
 });
 
+/** A publication as written in YAML: when it `succeeded`, or when it `failed`. */
+const PublicationFields = Schema.Union([
+  Schema.Struct({
+    succeeded: Schema.DateTimeUtcFromString,
+    run: Schema.String,
+    url: Schema.String,
+  }),
+  Schema.Struct({
+    failed: Schema.DateTimeUtcFromString,
+    run: Schema.String,
+    problem: Schema.String,
+  }),
+]);
+
+const PublicationType = Schema.Union([
+  Schema.TaggedStruct("Succeeded", {
+    at: Schema.DateTimeUtc,
+    run: Schema.String,
+    url: Schema.String,
+  }),
+  Schema.TaggedStruct("Failed", {
+    at: Schema.DateTimeUtc,
+    run: Schema.String,
+    problem: Schema.String,
+  }),
+]);
+
+const PublicationYaml = PublicationFields.pipe(
+  Schema.decodeTo(
+    PublicationType,
+    SchemaTransformation.transform({
+      decode: (fields): Publication =>
+        "succeeded" in fields
+          ? { _tag: "Succeeded", at: fields.succeeded, run: fields.run, url: fields.url }
+          : { _tag: "Failed", at: fields.failed, run: fields.run, problem: fields.problem },
+      encode: (publication) =>
+        publication._tag === "Succeeded"
+          ? { succeeded: publication.at, run: publication.run, url: publication.url }
+          : { failed: publication.at, run: publication.run, problem: publication.problem },
+    }),
+  ),
+);
+
+/** A promoted release's publications, by publisher, as the `Narazu publications` document's YAML. */
+const PublicationsYaml = Schema.Record(Schema.String, PublicationYaml);
+
 const StateFromYaml = YamlDocument.pipe(Schema.decodeTo(State));
 const SnapshotFromYaml = YamlDocument.pipe(Schema.decodeTo(SnapshotYaml));
+const PublicationsFromYaml = YamlDocument.pipe(Schema.decodeTo(PublicationsYaml));
 
 /**
  * A fence longer than any run of backticks in the text, so that a commit
@@ -172,6 +227,7 @@ export function yamlBlock(content: string): Option.Option<string> {
 
 const encodeState = Schema.encodeResult(StateFromYaml);
 const encodeSnapshot = Schema.encodeResult(SnapshotFromYaml);
+const encodePublications = Schema.encodeResult(PublicationsFromYaml);
 
 /** The `Narazu` document for an unpromoted release. */
 export function stateDocument(release: UnpromotedRelease, roadblockedStage: string): string {
@@ -191,6 +247,15 @@ export function snapshotDocument(snapshot: Snapshot): string {
   );
 }
 
+/** The `Narazu publications` document for a promoted release. */
+export function publicationsDocument(publications: Publications): string {
+  return markdown(
+    "Narazu records below what happened when it sent this release to each publisher, and retries the ones that failed when `narazu/action/promote` runs again. Don't edit it.",
+    "Narazu's publications",
+    Result.getOrThrow(encodePublications(publications)),
+  );
+}
+
 const readYamlBlock = <A>(
   content: string | null,
   decode: (yaml: string) => Result.Result<A, Schema.SchemaError>,
@@ -204,6 +269,7 @@ const readYamlBlock = <A>(
 
 const decodeState = Schema.decodeResult(StateFromYaml);
 const decodeSnapshot = Schema.decodeResult(SnapshotFromYaml);
+const decodePublications = Schema.decodeResult(PublicationsFromYaml);
 
 /** Reads a `Narazu` document, null if it's empty. Fails with what's wrong with it. */
 export function readState(content: string | null): Result.Result<UnpromotedRelease, string> {
@@ -213,4 +279,9 @@ export function readState(content: string | null): Result.Result<UnpromotedRelea
 /** Reads a `Narazu snapshot` document, null if it's empty. Fails with what's wrong with it. */
 export function readSnapshot(content: string | null): Result.Result<Snapshot, string> {
   return readYamlBlock(content, decodeSnapshot);
+}
+
+/** Reads a `Narazu publications` document, null if it's empty. Fails with what's wrong with it. */
+export function readPublications(content: string | null): Result.Result<Publications, string> {
+  return readYamlBlock(content, decodePublications);
 }

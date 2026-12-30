@@ -1,5 +1,5 @@
 import { Array, Effect, Layer, Number, Option, Record, Ref, SemVer } from "effect";
-import type { Snapshot, Tip } from "../../src/core/release.ts";
+import type { Publications, Snapshot, Tip } from "../../src/core/release.ts";
 import { Ledger, LedgerError } from "../../src/ledger.ts";
 
 /** Everything the fake ledger holds, for tests to inspect. */
@@ -8,6 +8,8 @@ export interface FakeLedgerState {
   readonly tips: Record.ReadonlyRecord<string, Tip>;
   /** Oldest first. */
   readonly promoted: ReadonlyArray<Snapshot>;
+  /** A promoted release's ID → its publications. */
+  readonly publications: Record.ReadonlyRecord<string, Publications>;
 }
 
 /**
@@ -15,8 +17,23 @@ export interface FakeLedgerState {
  * ledger holds, and enforces the same rules: the contract tests run against
  * both.
  */
+const promotedRelease = (current: FakeLedgerState, snapshot: Snapshot) =>
+  Array.findFirst(
+    current.promoted,
+    (promoted) => promoted.origin === snapshot.origin && promoted.id === snapshot.id,
+  );
+
+const requirePromoted = (current: FakeLedgerState, snapshot: Snapshot) =>
+  Option.isSome(promotedRelease(current, snapshot))
+    ? Effect.void
+    : Effect.fail(
+        new LedgerError({
+          message: `The release ${snapshot.id} isn't promoted, so it has no publications.`,
+        }),
+      );
+
 export const makeFakeLedger = Effect.gen(function* () {
-  const state = yield* Ref.make<FakeLedgerState>({ tips: {}, promoted: [] });
+  const state = yield* Ref.make<FakeLedgerState>({ tips: {}, promoted: [], publications: {} });
   const nextId = yield* Ref.make(1);
 
   const ledger = Ledger.of({
@@ -56,11 +73,8 @@ export const makeFakeLedger = Effect.gen(function* () {
     markPromoted: (snapshot) =>
       Effect.gen(function* () {
         const current = yield* Ref.get(state);
-        const alreadyPromoted = Array.some(
-          current.promoted,
-          (promoted) => promoted.origin === snapshot.origin && promoted.id === snapshot.id,
-        );
-        if (alreadyPromoted) return;
+        const kept = promotedRelease(current, snapshot);
+        if (Option.isSome(kept)) return kept.value;
         const tip = Record.get(current.tips, snapshot.origin);
         if (Option.isNone(tip) || tip.value.id !== snapshot.id) {
           return yield* new LedgerError({
@@ -68,9 +82,11 @@ export const makeFakeLedger = Effect.gen(function* () {
           });
         }
         yield* Ref.set(state, {
+          ...current,
           tips: Record.remove(current.tips, snapshot.origin),
           promoted: Array.append(current.promoted, snapshot),
         });
+        return snapshot;
       }),
 
     snapshot: (origin, version) =>
@@ -81,6 +97,23 @@ export const makeFakeLedger = Effect.gen(function* () {
             promoted.origin === origin && SemVer.Equivalence(promoted.versions.final, version),
         ),
       ),
+
+    publications: (snapshot) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(state);
+        yield* requirePromoted(current, snapshot);
+        return Option.getOrElse(Record.get(current.publications, snapshot.id), () => ({}));
+      }),
+
+    recordPublications: (snapshot, publications) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(state);
+        yield* requirePromoted(current, snapshot);
+        yield* Ref.set(state, {
+          ...current,
+          publications: Record.set(current.publications, snapshot.id, publications),
+        });
+      }),
   });
 
   return { ledger, state };

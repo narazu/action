@@ -50,6 +50,16 @@ export class GitHubUnreachable extends Schema.TaggedError<GitHubUnreachable>()(
   }
 }
 
+/** GitHub answered 404: the repository isn't there, or the `token` input can't see it. */
+export class GitHubRepositoryNotFound extends Schema.TaggedError<GitHubRepositoryNotFound>()(
+  "GitHubRepositoryNotFound",
+  { repository: Schema.String },
+) {
+  override get message() {
+    return `GitHub can't find the repository ${this.repository}, or the \`token\` input can't see it.`;
+  }
+}
+
 /** Why a request to GitHub failed. */
 export const GitHubFailure = Schema.Union([
   GitHubNotAllowed,

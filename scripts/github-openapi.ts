@@ -10,7 +10,15 @@ const DESCRIPTION_URL = `https://raw.githubusercontent.com/github/rest-api-descr
 const OUTPUT = "src/github/openapi.json";
 
 /** The operations Narazu calls, by their operation ID. */
-const OPERATIONS = ["git/create-tag", "git/create-ref", "git/get-ref", "git/get-tag"];
+const OPERATIONS = [
+  "git/create-tag",
+  "git/create-ref",
+  "git/get-ref",
+  "git/get-tag",
+  "repos/create-release",
+  "repos/get-release-by-tag",
+  "repos/generate-release-notes",
+];
 
 /** Keys that only document, which the generated client doesn't need. */
 const DOCUMENTATION_ONLY = ["example", "examples", "x-github"];

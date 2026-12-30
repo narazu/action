@@ -59,7 +59,7 @@ initial-version: 1.4.0
       environments: [],
       ledger: Option.none(),
       issueTracker: Option.none(),
-      backends: { linear: Option.none() },
+      backends: { linear: Option.none(), github: Option.none() },
     });
   });
 
@@ -146,6 +146,13 @@ backends:
     );
   });
 
+  it.each(["backends:\n  github:\n", "backends:\n  github: {}\n"])(
+    "makes GitHub Releases a publisher with %j",
+    (text) => {
+      expect(parsed(text).backends.github).toEqual(Option.some({}));
+    },
+  );
+
   it("reports every problem, not just the first", () => {
     expect(problem("origins:\n  main: {}\ntag-prefix: 1").message).toBe(
       Array.join(
@@ -216,7 +223,11 @@ backends:
       "environments: ['']",
       /`environments.0` must be an environment's name/,
     ],
-    ["an unknown backend", "backends:\n  jira: {}", /`backends.jira` isn't a backend Narazu knows/],
+    [
+      "an unknown backend",
+      "backends:\n  jira: {}",
+      /`backends.jira` isn't a backend Narazu knows. The backends are `linear` and `github`$/,
+    ],
     ["an unknown ledger", "ledger: jira", /`ledger` must name a backend under `backends`/],
     [
       "a ledger that isn't configured",
@@ -296,6 +307,21 @@ backends:
       "Linear's settings given as a list",
       "backends:\n  linear: [web]\n",
       /`backends.linear` must be a mapping of Linear settings/,
+    ],
+    [
+      "a setting for GitHub Releases, which has none",
+      "backends:\n  github:\n    draft: true\n",
+      /`backends.github.draft` isn't a GitHub Releases setting: GitHub Releases has none yet$/,
+    ],
+    [
+      "GitHub Releases' settings given as anything but a mapping",
+      "backends:\n  github: true\n",
+      /`backends.github` must be empty, or `{}`: GitHub Releases has no settings yet$/,
+    ],
+    [
+      "GitHub Releases as the ledger",
+      "ledger: github\nbackends:\n  github:\n",
+      /`ledger` must name a backend under `backends`, such as `linear`$/,
     ],
     [
       "backends given as a list",

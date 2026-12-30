@@ -4,7 +4,8 @@
  * input, so the tag shows who made it: github-actions[bot] for the
  * workflow's own token, or a GitHub App's bot for the App's.
  */
-import { Config, Effect, Layer, String } from "effect";
+import { Effect, Layer } from "effect";
+import { repository } from "../runner.ts";
 import { ExistingTagUnreadable, TagError, TagTakenError, Tags } from "../tags.ts";
 import { GitHubClient } from "./client.ts";
 import type { GitCreateRef422, GitHubClientError } from "./client.openapi.ts";
@@ -24,10 +25,7 @@ export const githubTags = Layer.effect(
   Tags,
   Effect.gen(function* () {
     const client = yield* GitHubClient;
-    // `owner/name`.
-    const repository = yield* Config.String("GITHUB_REPOSITORY");
-    // Stryker disable next-line StringLiteral: GitHub always sets `owner/name`
-    const [owner, name = ""] = String.split(repository, "/");
+    const { owner, name } = yield* repository;
 
     /** The commit the tag of that name is on: through its tag object, for an annotated one. */
     const taggedCommit = (tag: string) =>

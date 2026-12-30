@@ -28,7 +28,7 @@ export type Projection = Promoted | Projected;
 /** The settings a projection reads. */
 type VersionSettings = Pick<Configuration, "tagPrefix" | "bumpRules" | "initialVersion">;
 
-const promotedTags = (configuration: VersionSettings, tags: readonly string[]) =>
+const promotedTags = (configuration: Pick<Configuration, "tagPrefix">, tags: readonly string[]) =>
   Array.getSomes(
     Array.map(tags, (tag) =>
       Option.map(promotedVersion(tag, configuration.tagPrefix), (version) => ({ tag, version })),
@@ -69,6 +69,22 @@ export const projectBeforePromotion = Effect.fn("projectBeforePromotion")(functi
 ): Effect.fn.Return<Projected, GitError, Git> {
   const git = yield* Git;
   return yield* projectIgnoring(configuration, commit, yield* git.tagsPointingAt(commit));
+});
+
+/**
+ * The latest promoted version in the commit's history: the highest promoted
+ * tag on it or its ancestors, with its version. None before anything was
+ * promoted.
+ */
+export const latestPromotedIn = Effect.fn("latestPromotedIn")(function* (
+  configuration: Pick<Configuration, "tagPrefix">,
+  commit: string,
+) {
+  const git = yield* Git;
+  return highestBy(
+    promotedTags(configuration, yield* git.tagsMergedInto(commit)),
+    (tag) => tag.version,
+  );
 });
 
 /** The commit's projected version, as if the `ignored` tags weren't there. */
