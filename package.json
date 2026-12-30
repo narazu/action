@@ -20,23 +20,23 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@effect/platform-node": "^4.2.1",
-    "effect": "^4.2.1"
+    "@effect/platform-node": "4.2.1",
+    "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/graphql-generator": "^4.2.1",
-    "@effect/openapi-generator": "^4.2.1",
+    "@effect/graphql-generator": "4.2.1",
+    "@effect/openapi-generator": "4.2.1",
     "@effect/tsgo": "0.78.0",
-    "@effect/vitest": "^4.2.1",
+    "@effect/vitest": "4.2.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@types/node": "^24.19.5",
-    "oxfmt": "^0.82.0",
+    "@types/node": "24.19.5",
+    "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
-    "tsdown": "^0.23.10",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"

@@ -1,6 +1,10 @@
 # pnpm's settings for this repository. It's one package, not a workspace:
 # pnpm 12 keeps its settings, and `pnpm pipeline`'s, in this file.
 
+# `pnpm add` writes the exact version it installs, with no range, so a
+# dependency only changes when someone changes it.
+savePrefix: ""
+
 # `pnpm pipeline` runs the default pipeline: these tasks are package.json's
 # scripts, run at once, and all of them run even when one fails. A task
 # with no `outputs` isn't cached, so each runs every time.
