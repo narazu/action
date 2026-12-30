@@ -1,23 +1,43 @@
 // Copies GitHub's REST API description, trimmed to the operations Narazu
 // uses, to src/github/openapi.json, which `pnpm generate` turns into
-// a client. Run by `pnpm github:api`.
+// a client. The end-to-end tests' own operations go to a second file, so
+// Narazu's client doesn't grow with them. Run by `pnpm github:api`.
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Effect, FileSystem, Layer, Predicate, Record, Schema, String } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { GITHUB_API_VERSION } from "../src/github/api-version.ts";
 
 const DESCRIPTION_URL = `https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.${GITHUB_API_VERSION}.json`;
-const OUTPUT = "src/github/openapi.json";
 
-/** The operations Narazu calls, by their operation ID. */
-const OPERATIONS = [
-  "git/create-tag",
-  "git/create-ref",
-  "git/get-ref",
-  "git/get-tag",
-  "repos/create-release",
-  "repos/get-release-by-tag",
-  "repos/generate-release-notes",
+/** Each file written, with the operations it keeps, by their operation ID. */
+const OUTPUTS = [
+  {
+    // The operations Narazu calls.
+    path: "src/github/openapi.json",
+    operations: [
+      "git/create-tag",
+      "git/create-ref",
+      "git/get-ref",
+      "git/get-tag",
+      "repos/create-release",
+      "repos/get-release-by-tag",
+      "repos/generate-release-notes",
+    ],
+  },
+  {
+    // The operations the end-to-end tests call on narazu/example.
+    path: "test/helpers/github/openapi.json",
+    operations: [
+      "actions/create-workflow-dispatch",
+      "actions/list-workflow-runs",
+      "actions/get-workflow-run",
+      "actions/list-jobs-for-workflow-run",
+      "git/list-matching-refs",
+      "git/delete-ref",
+      "repos/list-releases",
+      "repos/delete-release",
+    ],
+  },
 ];
 
 /** Keys that only document, which the generated client doesn't need. */
@@ -52,20 +72,22 @@ const referencesIn = (value: unknown): ReadonlyArray<string> => {
   );
 };
 
-/** Whether the path item's entry is one of the operations Narazu calls. */
-const isCalled = (operation: unknown): boolean =>
-  Predicate.isObject(operation) &&
-  Predicate.isString(operation["operationId"]) &&
-  Array.contains(OPERATIONS, operation["operationId"]);
+/** Whether the path item's entry is one of the operations. */
+const isOneOf =
+  (operations: ReadonlyArray<string>) =>
+  (operation: unknown): boolean =>
+    Predicate.isObject(operation) &&
+    Predicate.isString(operation["operationId"]) &&
+    Array.contains(operations, operation["operationId"]);
 
 /**
- * The description with only the operations Narazu calls, and the components
- * they reference, directly or through other components.
+ * The description with only the operations, and the components they
+ * reference, directly or through other components.
  */
-const trim = (description: Description) => {
+const trim = (description: Description, operations: ReadonlyArray<string>) => {
   const paths = Record.filter(
     Record.map(description.paths, (item) =>
-      Record.map(Record.filter(item, isCalled), withoutDocumentation),
+      Record.map(Record.filter(item, isOneOf(operations)), withoutDocumentation),
     ),
     (item) => !Record.isEmptyRecord(item),
   );
@@ -105,12 +127,14 @@ Effect.gen(function* () {
   const description = yield* client
     .get(DESCRIPTION_URL)
     .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Description)));
-  const json = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(
-    sorted(trim(description)),
-  );
   const fileSystem = yield* FileSystem.FileSystem;
-  yield* fileSystem.writeFileString(OUTPUT, `${json}\n`);
-  yield* Effect.log(`Wrote ${OUTPUT}, with ${Array.join(OPERATIONS, ", ")}.`);
+  for (const { path, operations } of OUTPUTS) {
+    const json = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(
+      sorted(trim(description, operations)),
+    );
+    yield* fileSystem.writeFileString(path, `${json}\n`);
+    yield* Effect.log(`Wrote ${path}, with ${Array.join(operations, ", ")}.`);
+  }
 }).pipe(
   Effect.provide(Layer.merge(FetchHttpClient.layer, NodeServices.layer)),
   NodeRuntime.runMain,

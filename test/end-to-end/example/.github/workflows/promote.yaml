@@ -1,0 +1,41 @@
+name: Promote
+
+# Promotes a branch's release to production: Narazu tags it, completes its
+# Linear release, and creates its GitHub release.
+#
+# The tag is created with a token from a GitHub App, not GITHUB_TOKEN. GitHub
+# doesn't start workflows for what GITHUB_TOKEN does, so with it, the tag
+# wouldn't start the "Release" workflow. The repository keeps the app's
+# client ID in the variable NARAZU_APP_CLIENT_ID, and its private key in the
+# secret NARAZU_APP_PRIVATE_KEY.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    name: Promote to production
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.NARAZU_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NARAZU_APP_PRIVATE_KEY }}
+          # Creating the tag and the GitHub release needs only this.
+          permission-contents: write
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: promote
+        uses: narazu/action/promote@main
+        with:
+          token: ${{ steps.token.outputs.token }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+      # A stand-in for your real production deployment.
+      - name: Deploy
+        run: echo "Deploying ${VERSION} to production"
+        env:
+          VERSION: ${{ steps.promote.outputs.version }}

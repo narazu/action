@@ -132,20 +132,23 @@ It also serves as the documentation's working example.
 
 ### The driver
 
-A test driver in this repository's CI runs scenarios against `narazu/example` through the GitHub API. It pushes commits, runs workflows, waits for them, and checks the results in Linear and GitHub. The example's workflows use Narazu **at the commit under test**.
+`test/end-to-end/scenarios.test.ts` runs scenarios against `narazu/example`. It pushes commits with Git, runs workflows through the GitHub API, waits for them, and checks their logs and the results in Linear and GitHub. The example's workflows use Narazu **at the commit under test**: the example's files live in `test/end-to-end/example/`, and each reset pushes them with every `narazu/action/…@main` replaced by that commit. A change to Narazu and to its example is tested together.
+
+Each scenario starts from a reset example, with nothing promoted, so its versions start from 0.0.0:
 
 1. A first `fix` projects 0.0.1. A `feat` makes it 0.1.0. Reverting the `feat` takes it back to 0.0.1.
-2. A roadblock raised in Linear makes `narazu/action/promote` refuse. A deployment resolves it, and `narazu/action/promote` then creates the tag, the Linear release and the GitHub release.
-3. A roadblock is dismissed without a deployment.
-4. A hotfix origin promotes 1.2.1 while `main` projects 1.2.1. The next deployment from `main` projects 1.2.2.
-5. A force-push rewrites history past a promoted tag, and Narazu fails.
-6. A release marked promoted directly in Linear is reported as an inconsistency, and Narazu doesn't act on it.
+2. A release deployed to `staging` is moved to the roadblocked stage in Linear, and `narazu/action/promote` refuses it. A deployment resolves the roadblock, and `narazu/action/promote` then creates the tag, the Linear release and the GitHub release. The tag starts the example's Release workflow.
+3. A roadblock raised with `narazu/action/roadblock` is dismissed without a deployment, and the release is back in `staging`.
+4. A hotfix origin promotes 0.0.1 while `main` projects 0.0.1. The next deployment from `main` projects 0.0.2.
+5. A force-push rewrites history without the release's commit, deploying nothing. `narazu/action/promote` fails, since the repository doesn't have that commit. A deployment warns about it, and promoting then works.
+6. A release marked promoted directly in Linear is reported as an inconsistency, and Narazu doesn't act on it. Narazu doesn't detect this yet (NAR-19), so this scenario waits for it.
 
 ### Running them
 
 - **When:** before every Narazu release, and when a maintainer runs them. They're slow and depend on two outside services, so they aren't a check on every pull request.
 - **One at a time:** a `concurrency` group serializes runs, since they share one sandbox.
-- **Reset before, not after:** each run starts by deleting the example's tags and releases, resetting its branches and archiving its Linear releases. A failed run doesn't clean up after itself.
+- **Reset before, not after:** each scenario starts by deleting the example's tags and releases, deleting its branches but `main`, moving its Linear releases to the trash, and force-pushing `main` as one commit of the example's files. That commit says `[skip ci]`, so it deploys nothing. A failed run doesn't clean up after itself.
+- **How:** the "End-to-end tests" workflow, run by hand on any branch. It needs `EXAMPLE_GITHUB_TOKEN`, a token from the narazu GitHub App for `narazu/example`, and the contract tests' `LINEAR_TEST_API_KEY`. Without them, `pnpm test` skips the scenarios. To run them on your machine, set both, and `NARAZU_COMMIT` to a pushed commit of this repository, then run `pnpm test:end-to-end`.
 
 ## Dogfooding
 

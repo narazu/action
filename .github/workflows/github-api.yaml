@@ -1,9 +1,9 @@
 name: GitHub API description
 
 # GitHub publishes its REST API's description in github/rest-api-description.
-# Every week, this copies the operations Narazu calls, regenerates the client,
-# and opens a pull request if anything changed, or pushes to the one that's
-# open.
+# Every week, this copies the operations Narazu calls, and those the
+# end-to-end tests call, regenerates the clients, and opens a pull request if
+# anything changed, or pushes to the one that's open.
 #
 # The pull request is opened with a token from the narazu GitHub App, since
 # one opened with GITHUB_TOKEN doesn't start CI, and the commit is the app's
@@ -64,7 +64,7 @@ jobs:
           git config user.name "$bot"
           git config user.email "${bot_id}+${bot}@users.noreply.github.com"
           git switch -C github-openapi
-          git add src/github
+          git add src/github test/helpers/github
           git commit -m "Update GitHub's API description"
           git push --force origin github-openapi
 

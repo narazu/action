@@ -1,0 +1,34 @@
+name: Deploy to staging
+
+# Deploys a branch's tip to staging, when you choose to: pick the branch in
+# "Run workflow". Narazu moves the release to the staging stage in Linear,
+# and resolves the roadblocks its issues fix.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: version
+        uses: narazu/action/version@main
+      # A stand-in for your real deployment.
+      - name: Deploy
+        run: echo "Deploying ${VERSION} to staging"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - uses: narazu/action/deploy@main
+        with:
+          environment: staging
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}

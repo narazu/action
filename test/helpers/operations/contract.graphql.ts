@@ -53,18 +53,18 @@ export declare namespace ContractPipeline {
 }
 
 /** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
-export const Release = Schema.Struct({
+export const ContractReleasesReleasesNodesRelease = Schema.Struct({
   /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
   id: Shared.ID
 })
-export interface Release extends Schema.Struct.Type<typeof Release.fields> {}
+export interface ContractReleasesReleasesNodesRelease extends Schema.Struct.Type<typeof ContractReleasesReleasesNodesRelease.fields> {}
 
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
-export const ReleaseConnection = Schema.Struct({
+export const ContractReleasesReleasesReleaseConnection = Schema.Struct({
   /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-  nodes: Schema.Array(Release)
+  nodes: Schema.Array(ContractReleasesReleasesNodesRelease)
 })
-export interface ReleaseConnection extends Schema.Struct.Type<typeof ReleaseConnection.fields> {}
+export interface ContractReleasesReleasesReleaseConnection extends Schema.Struct.Type<typeof ContractReleasesReleasesReleaseConnection.fields> {}
 
 /** `query ContractReleases` */
 export const ContractReleases = GraphQL.query("ContractReleases", {
@@ -82,7 +82,7 @@ export const ContractReleases = GraphQL.query("ContractReleases", {
   },
   result: Schema.Struct({
     /** All releases in the workspace, with optional filtering and sorting. */
-    releases: ReleaseConnection
+    releases: ContractReleasesReleasesReleaseConnection
   })
 })
 export declare namespace ContractReleases {
@@ -121,5 +121,70 @@ export declare namespace ContractReleaseDelete {
   export type Result = typeof ContractReleaseDelete.result.Type
 }
 
+/** A step in a release pipeline, such as a planned, started, completed, or canceled stage. The stage type controls the release’s lifecycle timestamps. Custom started stages can be frozen so untargeted syncs do not add new issues to their releases. */
+export const ReleaseStage = Schema.Struct({
+  /** The name of the stage. */
+  name: Schema.String
+})
+export interface ReleaseStage extends Schema.Struct.Type<typeof ReleaseStage.fields> {}
+
+/** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
+export const Issue = Schema.Struct({
+  /** The issue’s current human-readable identifier, such as ENG-123. It changes when the issue moves to another team; use id when you need a stable identifier. */
+  identifier: Schema.String
+})
+export interface Issue extends Schema.Struct.Type<typeof Issue.fields> {}
+
+/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
+export const IssueConnection = Schema.Struct({
+  /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+  nodes: Schema.Array(Issue)
+})
+export interface IssueConnection extends Schema.Struct.Type<typeof IssueConnection.fields> {}
+
+/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
+export const ContractReleaseDetailsReleasesNodesRelease = Schema.Struct({
+  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
+  id: Shared.ID,
+  /** The version identifier for this release (e.g., 'v1.2.3' or a short commit hash). Must be unique within the pipeline. Null if no version has been assigned. */
+  version: Schema.NullOr(Schema.String),
+  /** The current stage. Stage changes update lifecycle dates; completing a scheduled release can move open issues to the next release. */
+  stage: ReleaseStage,
+  /** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+  issues: IssueConnection
+})
+export interface ContractReleaseDetailsReleasesNodesRelease extends Schema.Struct.Type<typeof ContractReleaseDetailsReleasesNodesRelease.fields> {}
+
+/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
+export const ContractReleaseDetailsReleasesReleaseConnection = Schema.Struct({
+  /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+  nodes: Schema.Array(ContractReleaseDetailsReleasesNodesRelease)
+})
+export interface ContractReleaseDetailsReleasesReleaseConnection extends Schema.Struct.Type<typeof ContractReleaseDetailsReleasesReleaseConnection.fields> {}
+
+/** `query ContractReleaseDetails` */
+export const ContractReleaseDetails = GraphQL.query("ContractReleaseDetails", {
+  document: {
+    variables: [
+      { name: "pipeline", body: "ID!" }
+    ],
+    selections: [
+      { name: "releases", body: ["(filter:{pipeline:{id:{eq:$", "pipeline", "}}}first:20){nodes{id version stage{name}issues(first:20){nodes{identifier}}}}"] }
+    ],
+    fragments: []
+  },
+  variables: {
+    pipeline: Shared.ID
+  },
+  result: Schema.Struct({
+    /** All releases in the workspace, with optional filtering and sorting. */
+    releases: ContractReleaseDetailsReleasesReleaseConnection
+  })
+})
+export declare namespace ContractReleaseDetails {
+  export type Variables = typeof ContractReleaseDetails.variables.Type
+  export type Result = typeof ContractReleaseDetails.result.Type
+}
+
 /** Every operation in contract.graphql. */
-export const ContractGraphQLGroup = GraphQLGroup.make(ContractPipeline, ContractReleases, ContractReleaseDelete)
+export const ContractGraphQLGroup = GraphQLGroup.make(ContractPipeline, ContractReleases, ContractReleaseDelete, ContractReleaseDetails)
