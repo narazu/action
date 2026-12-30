@@ -163,7 +163,7 @@ describe("The contract tests' pipelines", () => {
         (ledger) => ledger.open(release("main")),
       );
       expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toMatch(
-        /Linear refused to move the release release-\d+ to the trash/,
+        /Linear refused to move the release [0-9a-f-]{36} to the trash/,
       );
     }),
   );

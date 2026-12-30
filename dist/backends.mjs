@@ -1,4 +1,4 @@
-import { $ as TaggedError$1, $a as Service$1, $i as appendAll$1, $n as delay, $r as zip, $t as stringOrRedacted, A as ArraySchema, Ai as hasInterrupts, An as takeWhile, Ao as redact, At as empty$3, B as Literals, Ba as succeed$1, Bi as provide, Bn as acquireRelease, Bo as flow, Br as sync, Bt as fromRecordUnsafe, Ca as sort, Cn as provideContext$1, Co as getStackTraceLimit, Cr as onInterrupt, Ct as tag, D as String$2, Di as done, Dn as runHead, Do as NodeInspectSymbol, Dr as provideService, Dt as omit, Ei as clockWith, Eo as Class, Er as provideContext, Et as format$1, F as DurationFromMillis, Fa as getOrThrow, Fi as mergeAll, Fn as offerUnsafe, Fo as constFalse, Fr as service, Ft as stripSearchAndHash, Ga as isZero, Gi as TracerEnabled$1, Gn as asVoid, Gr as uninterruptibleMask, Gt as remove, H as Null, Ha as normalizeNonEmpty, Hi as doneUnsafe, Hn as andThen, Ho as pipeArguments, Hr as timeoutOrElse, Ht as isRedactedName, I as Error$1, Ia as isFailure, Ii as provide$1, In as unbounded, Io as constTrue, Ir as sleep, It as unwrap, J as Record, Ja as min, Ji as ParentSpan, Jr as void_, Jt as setAll, K as Option, Ka as max, Ki as TracerTimingEnabled$1, Kn as cached, Kr as updateContext, Kt as retryAfterDelay$1, L as Finite, La as isSuccess, Ln as makeUnsafe, Lo as constVoid, Lr as succeed, Lt as CurrentRedactedNames$1, M as DateTimeUtc, Ma as toEntries, Mi as isTimeoutError, Mn as unwrap$1, Mo as isNotUndefined, Mr as runSync, Mt as redactUrl, N as DateTimeUtcFromString, Na as fail$4, Ni as effect, Nn as endUnsafe, No as isTagged, Nr as scope, Nt as setAll$1, Oa as fromEntries, Oi as fail$2, On as succeed$3, Oo as format, Or as repeat, Ot as CurrentRedactedNames, P as Defect, Pn as failCauseUnsafe, Po as or, Pr as scoped, Pt as fromBody, Q as StructWithRest, Qa as Reference, Qi as append, Qn as contextWith, Qr as yieldNow, Qt as value, R as Int, Ra as mapError$2, Ri as succeed$2, Rn as interrupt$1, Ro as constant, Rr as succeedNone, Rt as empty$4, Sa as some$1, Si as toUpperCase, Sn as paginate, So as mapInput, Sr as onError, St as refine, Ti as Clock, Tn as runCollect, To as BaseProto, Tt as withDecodingDefaultKey, U as NullOr, Ua as fromInputUnsafe, Ui as makeUnsafe$1, Un as as, Ur as tryPromise, Ut as merge$2, V as NonEmptyArray, Va as try_, Vi as _await, Vn as all, Vo as identity, Vr as tapError, Vt as isHeaders, W as Number$1, Wa as isLessThanOrEqualTo, Wi as fail$3, Wn as asSome, Wr as try_$1, Wt as parseRetryAfter$2, X as String$1, Xa as seconds, Xi as TaggedClass, Xn as catch_, Xr as withParentSpan, Y as SemVerFromString, Ya as minutes, Yi as Error$2, Yn as catchTag, Yr as withFiber, Yt as fromSetCookie, Z as Struct, Za as zero, Zi as TaggedError, Zn as context, Zt as make$7, _a as join, _o as map$2, _r as isEffect, _t as isMinCodePoints, aa as filter, ai as set$1, an as decodeText, ao as merge$1, ar as flatMap, at as decodeEffect, b as tagFor, ba as reduce, bi as slice, bn as mkArrayBuffer, bo as some, br as matchCauseEffect, bt as optional, c as describeIssue, ca as flatMap$1, ci as fromStep, cn as ensuring, co as flatMap$2, cr as forEach, ct as decodeTo, da as get$3, di as setInputType, dn as flattenIterable, do as getOrElse, dt as encodeResult, ea as contains, ei as zipWith, eo as add, er as die$1, et as TaggedStruct, f as repository, fa as getSomes, fi as toStep, fo as getOrThrow$1, fr as fromOption, ft as fromJsonString, ga as isReadonlyArrayNonEmpty, gi as matchAll, gr as interrupt, gt as isMaxCodePoints, hi as match$1, hn as interruptWhen, ho as isSome, hr as ignore, ht as isInt, ia as empty$7, ii as get$2, in as concat$1, io as getUnsafe, ir as failCause, it as declare, j as Boolean, ja as map$3, ji as isFailReason, jn as toReadableStreamEffect, jo as hasProperty, jr as retry, jt as fromInput, k as withDefault, ka as get$4, ki as findError, kn as suspend$1, kr as request$1, kt as appendAll, la as flatten, li as isSchedule, ln as fail$1, lo as fromNullishOr, lr as forever$1, lt as decodeUnknownEffect, mn as fromReadableStream, mo as isNone, mr as gen, na as dedupeWith, ni as of, nn as transform, no as get$1, nr as exit, nt as Union, oi as exponential, on as die, pa as head, pi as while_, pn as fromQueue, po as getOrUndefined, pr as fromResult, q as OptionFromOptionalKey, qa as millis, qi as DisablePropagation, qn as callback, qr as useSpan, qt as set, ri as empty$6, rn as now, ro as getOrUndefined$1, rr as fail, rt as Unknown, s as YamlDocument, sa as findFirst, si as forever, sn as empty$5, sr as fnUntraced, st as decodeResult, ta as dedupe, ti as equalBatchKeys, tn as transform$1, to as empty$2, tr as ensuring$1, u as input, ua as fromIterable, ui as modifyDelay, un as filter$1, uo as fromUndefinedOr, ur as forkIn, ut as encodeEffect, va as lastNonEmpty, vi as repeat$1, vn as mapEffect, vo as match, vr as map, vt as isSchema, wn as retry$1, wo as setStackTraceLimit, wr as orElseSucceed, wt as toCodecJson, xo as Number$2, xr as never, xt as optionalKey, ya as map$1, yi as replace, yn as mapError$1, yo as none, yr as mapError, yt as makeFilter, z as Json, zi as addFinalizer, zo as dual, zr as suspend, zt as fromInput$1 } from "./origin.mjs";
+import { $ as TaggedError$1, $a as zero, $i as append, $n as contextWith, $r as yieldNow, $t as stringOrRedacted, A as ArraySchema, Aa as get$4, Ai as findError, An as takeWhile, Ao as format, Ar as request$1, At as empty$3, B as Literals, Ba as mapError$2, Bi as addFinalizer, Bn as acquireRelease, Bo as constant, Br as suspend, Bt as fromRecordUnsafe, Ca as some$1, Ci as toUpperCase, Cn as provideContext$1, Co as Number$2, Cr as onError, Ct as tag, D as String$2, Di as clockWith$1, Dn as runHead, Do as BaseProto, Dr as provideContext, Dt as omit, Ei as Clock, Eo as setStackTraceLimit, Et as format$1, F as DurationFromMillis, Fa as fail$4, Fn as offerUnsafe, Fo as isTagged, Fr as scoped, Ft as stripSearchAndHash, Ga as fromInputUnsafe, Gi as fail$3, Gn as asVoid, Gr as try_$1, Gt as remove, H as Null, Ha as succeed$1, Hi as _await, Hn as andThen, Ho as flow, Hr as tapError, Ht as isRedactedName, I as Error$1, Ii as mergeAll, In as unbounded, Io as or, Ir as service, It as unwrap, J as Record, Ja as max, Ji as DisablePropagation, Jr as useSpan, Jt as setAll, K as Option, Ka as isLessThanOrEqualTo, Ki as TracerEnabled$1, Kn as cached, Kr as uninterruptibleMask, Kt as retryAfterDelay$1, L as Finite, La as getOrThrow, Li as provide$1, Ln as makeUnsafe, Lo as constFalse, Lr as sleep, Lt as CurrentRedactedNames$1, M as DateTimeUtc, Ma as map$3, Mi as isFailReason, Mn as unwrap$1, Mo as redact, Mr as retry, Mt as redactUrl, N as DateTimeUtcFromString, Na as toEntries, Ni as isTimeoutError, Nn as endUnsafe, No as hasProperty, Nr as runSync, Nt as setAll$1, Oi as done, On as succeed$3, Oo as Class, Or as provideService, Ot as CurrentRedactedNames, P as Defect, Pa as all$1, Pi as effect, Pn as failCauseUnsafe, Po as isNotUndefined, Pr as scope, Pt as fromBody, Q as StructWithRest, Qa as seconds, Qi as TaggedError, Qn as context, Qt as value, R as Int, Ra as isFailure, Rn as interrupt$1, Ro as constTrue, Rr as succeed, Rt as empty$4, Sn as paginate, So as some, Sr as never, St as refine, Tn as runCollect, To as getStackTraceLimit, Tr as orElseSucceed, Tt as withDecodingDefaultKey, U as NullOr, Ua as try_, Ui as doneUnsafe, Un as as, Uo as identity, Ur as timeoutOrElse, Ut as merge$2, V as NonEmptyArray, Vi as provide, Vn as all, Vo as dual, Vr as sync, Vt as isHeaders, W as Number$1, Wa as normalizeNonEmpty, Wi as makeUnsafe$1, Wn as asSome, Wo as pipeArguments, Wr as tryPromise, Wt as parseRetryAfter$2, X as String$1, Xa as min, Xi as Error$2, Xn as catch_, Xr as withFiber, Y as SemVerFromString, Ya as millis, Yi as ParentSpan, Yn as catchTag, Yr as void_, Yt as fromSetCookie, Z as Struct, Za as minutes, Zi as TaggedClass, Zn as clockWith, Zr as withParentSpan, Zt as make$8, _a as isReadonlyArrayNonEmpty, _i as matchAll, _o as isSome, _r as interrupt, _t as isMinCodePoints, aa as empty$7, ai as get$2, an as decodeText, ao as getOrUndefined$1, ar as failCause, at as decodeEffect, b as tagFor, ba as map$1, bi as replace, bn as mkArrayBuffer, bo as match, br as mapError, bt as optional, c as describeIssue, ca as findFirst, ci as forever, cn as ensuring, cr as fnUntraced, ct as decodeTo, da as fromIterable, di as modifyDelay, dn as flattenIterable, do as fromNullishOr, dr as forkIn, dt as encodeResult, ea as appendAll$1, ei as zip, eo as Reference, er as delay, et as TaggedStruct, f as repository, fa as get$3, fi as setInputType, fo as fromUndefinedOr, ft as fromJsonString, gi as match$1, go as isNone, gr as ignore, gt as isMaxCodePoints, hn as interruptWhen, ho as getOrUndefined, hr as gen, ht as isInt, ii as empty$6, in as concat$1, io as get$1, ir as fail, it as declare, j as Boolean, ji as hasInterrupts, jn as toReadableStreamEffect, jt as fromInput, k as withDefault, ka as fromEntries, ki as fail$2, kn as suspend$1, ko as NodeInspectSymbol, kr as repeat, kt as appendAll, la as flatMap$1, li as fromStep, ln as fail$1, lr as forEach, lt as decodeUnknownEffect, ma as head, mi as while_, mn as fromReadableStream, mo as getOrThrow$1, mr as fromResult, na as dedupe, ni as equalBatchKeys, nn as transform, no as add, nr as ensuring$1, nt as Union, oa as filter, oi as set$1, on as die, oo as getUnsafe, or as flatMap, pa as getSomes, pi as toStep, pn as fromQueue, po as getOrElse, pr as fromOption, q as OptionFromOptionalKey, qa as isZero, qi as TracerTimingEnabled$1, qn as callback, qr as updateContext, qt as set, ra as dedupeWith, ri as of, rn as now, ro as empty$2, rr as exit, rt as Unknown, s as YamlDocument, si as exponential, sn as empty$5, so as merge$1, st as decodeResult, ta as contains, ti as zipWith, tn as transform$1, to as Service$1, tr as die$1, u as input, ua as flatten, ui as isSchedule, un as filter$1, uo as flatMap$2, ur as forever$1, ut as encodeEffect, va as join, vn as mapEffect, vr as isEffect, vt as isSchema, wa as sort, wn as retry$1, wo as mapInput, wr as onInterrupt, wt as toCodecJson, xa as reduce, xi as slice, xo as none, xr as matchCauseEffect, xt as optionalKey, ya as lastNonEmpty, yi as repeat$1, yn as mapError$1, yo as map$2, yr as map, yt as makeFilter, z as Json, za as isSuccess, zi as succeed$2, zo as constVoid, zr as succeedNone, zt as fromInput$1 } from "./origin.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/References.js
 /**
 * Context reference for controlling whether tracing is enabled globally. When set to false,
@@ -85,6 +85,313 @@ const TracerEnabled = TracerEnabled$1;
 * @since 4.0.0
 */
 const TracerTimingEnabled = TracerTimingEnabled$1;
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/crypto/WebCrypto.js
+/**
+* The WebCrypto `Crypto` object that the `effect/crypto` modules run on.
+*
+* The `layerWebCrypto` layers of the family modules, such as
+* `Digest.layerWebCrypto`, and key functions that touch
+* `crypto.subtle`, such as `Mac.toBytes`, read the {@link WebCrypto}
+* reference. It defaults to `globalThis.crypto`. Provide {@link layer} to run
+* them on a polyfill, a worker's object, or a test double.
+*
+* **Gotchas**
+*
+* Browsers expose `crypto.subtle` only in secure contexts. Elsewhere, every
+* operation that needs it dies with "crypto.subtle is unavailable". Layers
+* still build, and `SecureRandom` and the pure TypeScript algorithms, such as
+* MD5, keep working.
+*
+* @stability unstable
+* @since 4.0.0
+*/
+/**
+* Reference to the WebCrypto `Crypto` object, defaulting to
+* `globalThis.crypto`.
+*
+* @see {@link layer} for replacing it
+*
+* @stability unstable
+* @category references
+* @since 4.0.0
+*/
+const WebCrypto = /*#__PURE__*/ Reference("effect/crypto/WebCrypto", { defaultValue: () => globalThis.crypto });
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/ulid.js
+const maxTimestamp = 2 ** 48 - 1;
+const base32Chars = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+/** @internal */
+const ulidString = (timestampMillis, bytes) => {
+	if (bytes.length !== 10) throw new Error(`ULID randomness must be exactly 10 bytes, received ${bytes.length}`);
+	const timestamp = Math.min(Math.max(0, Math.trunc(timestampMillis)), maxTimestamp);
+	let out = "";
+	for (let shift = 45; shift >= 0; shift -= 5) out += base32Chars[Math.floor(timestamp / 2 ** shift) & 31];
+	let accumulator = 0;
+	let bits = 0;
+	for (const byte of bytes) {
+		accumulator = accumulator << 8 | byte;
+		bits += 8;
+		while (bits >= 5) {
+			bits -= 5;
+			out += base32Chars[accumulator >>> bits & 31];
+		}
+		accumulator &= (1 << bits) - 1;
+	}
+	return out;
+};
+/**
+* Makes a ULID generator in the ULID spec's monotonic mode: within a
+* millisecond, or when the clock moves back, the 80-bit random part of the last
+* ULID is incremented. The ordering ends at the maximum timestamp, 2^48 − 1 ms,
+* which overflow cannot advance. `randomBytes` is only called for fresh
+* randomness.
+*
+* @internal
+*/
+const makeMonotonic = () => {
+	let lastTimestamp = -1;
+	const random = /* @__PURE__ */ new Uint8Array(10);
+	return (timestampMillis, randomBytes) => {
+		const timestamp = timestampMillis >= 0 ? Math.min(Math.trunc(timestampMillis), maxTimestamp) : 0;
+		if (timestamp > lastTimestamp) {
+			lastTimestamp = timestamp;
+			random.set(randomBytes());
+		} else if (!increment(random)) {
+			lastTimestamp = Math.min(lastTimestamp + 1, maxTimestamp);
+			random.set(randomBytes());
+		}
+		return ulidString(lastTimestamp, random);
+	};
+};
+const increment = (bytes) => {
+	for (let i = bytes.length - 1; i >= 0; i--) {
+		if (bytes[i] !== 255) {
+			bytes[i]++;
+			return true;
+		}
+		bytes[i] = 0;
+	}
+	return false;
+};
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/uuid.js
+const hex = /*#__PURE__*/ Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, "0"));
+/** @internal */
+const stringify = (bytes) => {
+	if (bytes.length < 16) return [
+		bytes.subarray(0, 4),
+		bytes.subarray(4, 6),
+		bytes.subarray(6, 8),
+		bytes.subarray(8, 10),
+		bytes.subarray(10, 16)
+	].map((segment) => Array.from(segment, (byte) => hex[byte]).join("")).join("-");
+	return hex[bytes[0]] + hex[bytes[1]] + hex[bytes[2]] + hex[bytes[3]] + "-" + hex[bytes[4]] + hex[bytes[5]] + "-" + hex[bytes[6]] + hex[bytes[7]] + "-" + hex[bytes[8]] + hex[bytes[9]] + "-" + hex[bytes[10]] + hex[bytes[11]] + hex[bytes[12]] + hex[bytes[13]] + hex[bytes[14]] + hex[bytes[15]];
+};
+/** @internal */
+const v4Bytes = (bytes) => {
+	bytes[6] = bytes[6] & 15 | 64;
+	bytes[8] = bytes[8] & 63 | 128;
+	return bytes;
+};
+const maxV7Timestamp = 2 ** 48 - 1;
+/** @internal */
+const v7Bytes = (timestampMillis, bytes) => {
+	const timestamp = Math.min(Math.max(0, Math.trunc(timestampMillis)), maxV7Timestamp);
+	bytes[0] = Math.floor(timestamp / 2 ** 40);
+	bytes[1] = Math.floor(timestamp / 2 ** 32) & 255;
+	bytes[2] = Math.floor(timestamp / 2 ** 24) & 255;
+	bytes[3] = Math.floor(timestamp / 2 ** 16) & 255;
+	bytes[4] = Math.floor(timestamp / 256) & 255;
+	bytes[5] = timestamp & 255;
+	bytes[6] = bytes[6] & 15 | 112;
+	bytes[8] = bytes[8] & 63 | 128;
+	return bytes;
+};
+const clampV7Timestamp = (timestampMillis) => timestampMillis >= 0 ? Math.min(Math.trunc(timestampMillis), maxV7Timestamp) : 0;
+const maxV7Counter = 2 ** 42 - 1;
+/**
+* Makes a UUIDv7 generator that orders the UUIDs it returns, following RFC
+* 9562 §6.2 Method 1. A 42-bit counter fills the 12 bits of `rand_a` and the
+* top 30 bits of `rand_b`; the last 32 bits stay random. The ordering ends at
+* the maximum timestamp, 2^48 − 1 ms, which counter overflow cannot advance.
+*
+* @internal
+*/
+const makeV7Monotonic = () => {
+	let lastTimestamp = -1;
+	let counter = 0;
+	return (timestampMillis, bytes) => {
+		const timestamp = clampV7Timestamp(timestampMillis);
+		if (timestamp > lastTimestamp) {
+			lastTimestamp = timestamp;
+			counter = seedV7Counter(bytes);
+		} else if (counter < maxV7Counter) counter++;
+		else {
+			lastTimestamp = Math.min(lastTimestamp + 1, maxV7Timestamp);
+			counter = seedV7Counter(bytes);
+		}
+		v7Bytes(lastTimestamp, bytes);
+		const high = Math.floor(counter / 2 ** 30);
+		const low = counter - high * 2 ** 30;
+		bytes[6] = 112 | high >>> 8;
+		bytes[7] = high & 255;
+		bytes[8] = 128 | low >>> 24;
+		bytes[9] = low >>> 16 & 255;
+		bytes[10] = low >>> 8 & 255;
+		bytes[11] = low & 255;
+		return bytes;
+	};
+};
+const seedV7Counter = (bytes) => ((bytes[6] & 7) << 8 | bytes[7]) * 2 ** 30 + ((bytes[8] & 63) << 24 | bytes[9] << 16 | bytes[10] << 8 | bytes[11]);
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/crypto/SecureRandom.js
+/**
+* Cryptographically secure randomness: random bytes, uniform integers,
+* shuffles, UUIDv4, UUIDv7, and ULIDs.
+*
+* The {@link SecureRandom} service is built from one `randomBytes` primitive
+* with {@link make}. {@link layerWebCrypto} draws from `getRandomValues` on
+* the `WebCrypto` reference. The `*Unsafe` functions draw synchronously from
+* `globalThis.crypto` for code that cannot use a service, such as constructors
+* and model defaults.
+*
+* Every operation has a `never` error channel. A bad size or an empty range is
+* a defect.
+*
+* **Gotchas**
+*
+* There are no float, boolean, or full-range integer helpers. Insecure random
+* numbers belong to `effect/Random`, and a secure bit is `randomBytes(1)`.
+*
+* @stability unstable
+* @since 4.0.0
+*/
+/**
+* Service that generates cryptographically secure random values.
+*
+* **Details**
+*
+* Every operation is derived from `randomBytes`. See {@link make}.
+*
+* @stability unstable
+* @category services
+* @since 4.0.0
+*/
+var SecureRandom = class extends (/*#__PURE__*/ Service$1()("effect/crypto/SecureRandom")) {};
+const checkSize = (size) => {
+	if (!Number.isSafeInteger(size) || size < 0) throw new RangeError("size must be a non-negative safe integer");
+};
+const readUint53 = (bytes) => (bytes[0] & 31) * 2 ** 48 + bytes[1] * 2 ** 40 + bytes[2] * 2 ** 32 + bytes[3] * 2 ** 24 + bytes[4] * 2 ** 16 + bytes[5] * 256 + bytes[6];
+const intBetweenUnsafe = (min, max, halfOpen, draw) => {
+	const minInt = Math.ceil(min);
+	const maxInt = Math.floor(max);
+	if (!Number.isSafeInteger(minInt) || !Number.isSafeInteger(maxInt)) throw new RangeError("bounds must round to safe integers");
+	if (maxInt - minInt < Number.MAX_SAFE_INTEGER) {
+		const count = maxInt - minInt + (halfOpen ? 0 : 1);
+		if (count <= 0) throw new RangeError("range must contain at least one integer");
+		if (count === 1) return minInt + 0;
+		const bucketSize = (2 ** 53 - 2 ** 53 % count) / count;
+		const limit = bucketSize * count;
+		while (true) {
+			const value = readUint53(draw());
+			if (value < limit) return minInt + (value - value % bucketSize) / bucketSize;
+		}
+	}
+	const lower = BigInt(minInt);
+	const count = BigInt(maxInt) - lower + (halfOpen ? BigInt(0) : BigInt(1));
+	const wide = count > BigInt(1) << BigInt(53);
+	const bucketSize = (wide ? BigInt(1) << BigInt(54) : BigInt(1) << BigInt(53)) / count;
+	const limit = bucketSize * count;
+	while (true) {
+		const bytes = draw();
+		const value = BigInt(readUint53(bytes)) + (wide && (bytes[0] & 32) !== 0 ? BigInt(1) << BigInt(53) : BigInt(0));
+		if (value < limit) return Number(lower + value / bucketSize);
+	}
+};
+const makeUuid = (bytes, randomBytes, format) => {
+	const uuid = bytes(randomBytes(16));
+	return format === "bytes" ? uuid : stringify(uuid);
+};
+/**
+* Creates a `SecureRandom` service from a secure byte source.
+*
+* **When to use**
+*
+* Use to build the service for a platform integration, a custom runtime, or a
+* seeded test double.
+*
+* **Details**
+*
+* Every operation is derived from `randomBytes`. Sizes are checked before it
+* is called, and an exception it throws is a defect. Each service orders its
+* own UUIDv7s and ULIDs, independently of other services and of the
+* `*Unsafe` functions.
+*
+* **Gotchas**
+*
+* `randomBytes` must return a fresh array of exactly `size` secure random
+* bytes. UUID formatting mutates the returned array.
+*
+* **Example** (Creating a SecureRandom service)
+*
+* ```ts import.meta.vitest
+* import { Effect } from "effect"
+* import { SecureRandom } from "effect/crypto"
+*
+* const random = SecureRandom.make((size) => globalThis.crypto.getRandomValues(new Uint8Array(size)))
+*
+* const bytes = await Effect.runPromise(random.randomBytes(4))
+* bytes.length // => 4
+* ```
+*
+* @stability unstable
+* @category constructors
+* @since 4.0.0
+*/
+const make$7 = (randomBytes) => {
+	const randomBytesChecked = (size) => {
+		checkSize(size);
+		return randomBytes(size);
+	};
+	const draw = () => randomBytes(7);
+	const uuidV7 = makeV7Monotonic();
+	const ulid = makeMonotonic();
+	const ulidRandomBytes = () => randomBytes(10);
+	return {
+		randomBytes: (size) => sync(() => randomBytesChecked(size)),
+		intBetween: (min, max, options) => sync(() => intBetweenUnsafe(min, max, options?.halfOpen ?? false, draw)),
+		shuffle: (elements) => sync(() => {
+			const buffer = Array.from(elements);
+			for (let i = buffer.length - 1; i >= 1; i--) {
+				const index = intBetweenUnsafe(0, i, false, draw);
+				const value = buffer[i];
+				buffer[i] = buffer[index];
+				buffer[index] = value;
+			}
+			return buffer;
+		}),
+		uuidV4: (options) => sync(() => makeUuid(v4Bytes, randomBytes, options?.format)),
+		uuidV7: (options) => clockWith((clock) => sync(() => makeUuid((bytes) => uuidV7(clock.currentTimeMillisUnsafe(), bytes), randomBytes, options?.format))),
+		ulid: clockWith((clock) => sync(() => ulid(clock.currentTimeMillisUnsafe(), ulidRandomBytes)))
+	};
+};
+const fillRandom = (crypto, size) => {
+	const bytes = new Uint8Array(size);
+	for (let offset = 0; offset < size; offset += 65536) crypto.getRandomValues(bytes.subarray(offset, offset + 65536));
+	return bytes;
+};
+/**
+* Layer that provides `SecureRandom` from `getRandomValues` on the `WebCrypto`
+* reference.
+*
+* **Details**
+*
+* Requests above the 65,536-byte `getRandomValues` limit are filled in chunks.
+* Only `getRandomValues` is needed, so the layer also works in insecure browser
+* contexts, which have no `crypto.subtle`.
+*
+* @stability unstable
+* @category layers
+* @since 4.0.0
+*/
+const layerWebCrypto = /*#__PURE__*/ effect(SecureRandom, /*#__PURE__*/ WebCrypto.use((crypto) => succeed(make$7((size) => fillRandom(crypto, size)))));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/http/HttpBody.js
 const TypeId$11 = "~effect/http/HttpBody";
 var Proto$4 = class {
@@ -3155,7 +3462,7 @@ var GitHubClient = class GitHubClient extends Service$1()("narazu/github/GitHubC
 	* GitHub the workflow runs on (`GITHUB_API_URL`), with the `token` input.
 	*/
 	static layerWithoutHttp = effect(GitHubClient, gen(function* () {
-		const token = make$7(yield* input("token"));
+		const token = make$8(yield* input("token"));
 		const apiUrl = yield* String$2("GITHUB_API_URL").pipe(withDefault("https://api.github.com"));
 		const client = mapRequest$1(retryingReads(yield* HttpClient), (request) => request.pipe(prependUrl(apiUrl), bearerToken(token), setHeaders({
 			accept: "application/vnd.github+json",
@@ -3965,7 +4272,7 @@ const makeCodec = (operation) => {
 		const errors = result.errors ?? [];
 		if (isReadonlyArrayNonEmpty(errors)) return fail(fail$5(responseError(result, errors)));
 		if (isStatusOk(result)) return fail(fail$5(new DecodeError({ description: "data is null or missing without errors" })));
-		return clockWith((clock) => fail(fail$5(new TransportError({
+		return clockWith$1((clock) => fail(fail$5(new TransportError({
 			description: `HTTP ${result.status} response without GraphQL errors`,
 			status: result.status,
 			headers: result.headers,
@@ -4326,7 +4633,7 @@ const sseEvents = (response) => suspend$1(() => {
 const makeHttpWith = (options) => {
 	const resolve = urlResolver(options.url);
 	const urlOf = (request) => ResolvedUrl.use((resolved) => resolved?.resolve === resolve ? succeed(resolved.url) : resolve(request));
-	const http = clockWith((clock) => HttpClient.useSync((client) => {
+	const http = clockWith$1((clock) => HttpClient.useSync((client) => {
 		const execute = (request) => flatMap(zip(service(ForcePost), urlOf(request)), ([forcePost, url]) => {
 			const toRequest = options.queryMethod === "GET" && request.kind === "query" && !forcePost ? getRequest : postRequest;
 			return client.execute(toRequest(url, request, `${graphqlResponseContentType}, ${jsonContentType}`)).pipe(flatMap(readAnswer), fromHttpClientError(clock));
@@ -6017,7 +6324,7 @@ const ReleaseUpdateInput = Struct({
 });
 // src/backends/linear/operations/attachments.graphql.ts
 /** The result of a document mutation. */
-const DocumentPayload = Struct({ 
+const DocumentPayload$1 = Struct({ 
 /** Whether the operation was successful. */
 success: Boolean });
 /** `mutation DocumentCreate` */
@@ -6040,7 +6347,7 @@ const DocumentCreate = mutation("DocumentCreate", {
 	variables: { input: DocumentCreateInput },
 	result: Struct({ 
 	/** Creates a document in a project, team, issue, or release, as a page under another document with parentDocumentId, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body. */
-documentCreate: DocumentPayload })
+documentCreate: DocumentPayload$1 })
 });
 /** `mutation DocumentUpdate` */
 const DocumentUpdate = mutation("DocumentUpdate", {
@@ -6070,10 +6377,10 @@ const DocumentUpdate = mutation("DocumentUpdate", {
 	},
 	result: Struct({ 
 	/** Updates a document’s metadata or replaces its Markdown body. You must have edit access to the document. Supplying a different container moves the document there, which can affect access; omitted fields are left unchanged. */
-documentUpdate: DocumentPayload })
+documentUpdate: DocumentPayload$1 })
 });
 /** The result of an entity external link mutation. */
-const EntityExternalLinkPayload = Struct({ 
+const EntityExternalLinkPayload$1 = Struct({ 
 /** Whether the operation was successful. */
 success: Boolean });
 /** Every operation in attachments.graphql. */
@@ -6096,7 +6403,7 @@ const AttachmentsGraphQLGroup = make(DocumentCreate, DocumentUpdate, mutation("L
 	variables: { input: EntityExternalLinkCreateInput },
 	result: Struct({ 
 	/** Adds an external resource to an initiative, project, or release the caller can access and write to. Provide exactly one parent, a destination URL, and the label to show in Linear. Omit sortOrder to place the link last among the parent’s resources. This stores a reference to the URL; it does not upload or copy the destination content. */
-entityExternalLinkCreate: EntityExternalLinkPayload })
+entityExternalLinkCreate: EntityExternalLinkPayload$1 })
 }));
 // src/backends/linear/operations/issues.graphql.ts
 /** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
@@ -6486,45 +6793,130 @@ const PromotedRelease = query("PromotedRelease", {
 	/** All releases in the workspace, with optional filtering and sorting. */
 releases: ReleaseConnection })
 });
-/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
-const ReleaseCreateReleaseRelease = Struct({ 
-/** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-id: ID });
 /** The result of a release mutation, containing the release that was created or updated and a success indicator. */
-const ReleaseCreateReleasePayload = Struct({
-	/** Whether the operation was successful. */
-	success: Boolean,
-	/** The release that was created or updated. */
-	release: ReleaseCreateReleaseRelease
-});
-/** `mutation ReleaseCreate` */
-const ReleaseCreate = mutation("ReleaseCreate", {
+const ReleasePayload = Struct({ 
+/** Whether the operation was successful. */
+success: Boolean });
+/** The result of a document mutation. */
+const DocumentPayload = Struct({ 
+/** Whether the operation was successful. */
+success: Boolean });
+/** The result of an entity external link mutation. */
+const EntityExternalLinkPayload = Struct({ 
+/** Whether the operation was successful. */
+success: Boolean });
+/** Every operation in releases.graphql. */
+const ReleasesGraphQLGroup = make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, mutation("ReleaseOpen", {
 	document: {
-		variables: [{
-			name: "input",
-			body: "ReleaseCreateInput!"
-		}],
+		variables: [
+			{
+				name: "release",
+				body: "ReleaseCreateInput!"
+			},
+			{
+				name: "document",
+				body: "DocumentCreateInput!"
+			},
+			{
+				name: "link",
+				body: "EntityExternalLinkCreateInput!"
+			}
+		],
+		selections: [
+			{
+				name: "releaseCreate",
+				body: [
+					"(input:$",
+					"release",
+					"){success}"
+				]
+			},
+			{
+				name: "documentCreate",
+				body: [
+					"(input:$",
+					"document",
+					"){success}"
+				]
+			},
+			{
+				name: "entityExternalLinkCreate",
+				body: [
+					"(input:$",
+					"link",
+					"){success}"
+				]
+			}
+		],
+		fragments: []
+	},
+	variables: {
+		release: ReleaseCreateInput,
+		document: DocumentCreateInput,
+		link: EntityExternalLinkCreateInput
+	},
+	result: Struct({
+		/** Creates a new release in a pipeline. If no stage is specified, defaults to the first completed stage for continuous pipelines or the first started stage for scheduled pipelines. */
+		releaseCreate: ReleasePayload,
+		/** Creates a document in a project, team, issue, or release, as a page under another document with parentDocumentId, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body. */
+		documentCreate: DocumentPayload,
+		/** Adds an external resource to an initiative, project, or release the caller can access and write to. Provide exactly one parent, a destination URL, and the label to show in Linear. Omit sortOrder to place the link last among the parent’s resources. This stores a reference to the URL; it does not upload or copy the destination content. */
+		entityExternalLinkCreate: EntityExternalLinkPayload
+	})
+}), mutation("ReleaseAndStateUpdate", {
+	document: {
+		variables: [
+			{
+				name: "releaseId",
+				body: "String!"
+			},
+			{
+				name: "release",
+				body: "ReleaseUpdateInput!"
+			},
+			{
+				name: "documentId",
+				body: "String!"
+			},
+			{
+				name: "document",
+				body: "DocumentUpdateInput!"
+			}
+		],
 		selections: [{
-			name: "releaseCreate",
+			name: "releaseUpdate",
 			body: [
-				"(input:$",
-				"input",
-				"){success release{id}}"
+				"(id:$",
+				"releaseId",
+				" input:$",
+				"release",
+				"){success}"
+			]
+		}, {
+			name: "documentUpdate",
+			body: [
+				"(id:$",
+				"documentId",
+				" input:$",
+				"document",
+				"){success}"
 			]
 		}],
 		fragments: []
 	},
-	variables: { input: ReleaseCreateInput },
-	result: Struct({ 
-	/** Creates a new release in a pipeline. If no stage is specified, defaults to the first completed stage for continuous pipelines or the first started stage for scheduled pipelines. */
-releaseCreate: ReleaseCreateReleasePayload })
-});
-/** The result of a release mutation, containing the release that was created or updated and a success indicator. */
-const ReleaseUpdateReleasePayload = Struct({ 
-/** Whether the operation was successful. */
-success: Boolean });
-/** Every operation in releases.graphql. */
-const ReleasesGraphQLGroup = make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, ReleaseCreate, mutation("ReleaseUpdate", {
+	variables: {
+		releaseId: String$1,
+		release: ReleaseUpdateInput,
+		documentId: String$1,
+		document: DocumentUpdateInput
+	},
+	result: Struct({
+		/** Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline. */
+		releaseUpdate: ReleasePayload,
+		/** Updates a document’s metadata or replaces its Markdown body. You must have edit access to the document. Supplying a different container moves the document there, which can affect access; omitted fields are left unchanged. */
+		documentUpdate: DocumentPayload
+	})
+}), mutation("ReleaseUpdate", {
 	document: {
 		variables: [{
 			name: "id",
@@ -6551,7 +6943,7 @@ const ReleasesGraphQLGroup = make(Release, ReleaseLinks, ReleaseIssues, OpenRele
 	},
 	result: Struct({ 
 	/** Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline. */
-releaseUpdate: ReleaseUpdateReleasePayload })
+releaseUpdate: ReleasePayload })
 }));
 // src/backends/linear/client.ts
 const LINEAR_API_URL = "https://api.linear.app/graphql";
@@ -6561,7 +6953,7 @@ const LINEAR_API_URL = "https://api.linear.app/graphql";
 */
 var LinearAuthorization = class LinearAuthorization extends Service()("narazu/backends/linear/LinearAuthorization") {
 	static layer = effect(LinearAuthorization, gen(function* () {
-		const key = make$7(yield* input("linear-api-key"));
+		const key = make$8(yield* input("linear-api-key"));
 		return mapRequest((request) => succeed({
 			...request,
 			headers: {
@@ -7132,6 +7524,7 @@ const narazusState = (release) => isSome(documentTitled(release, "Narazu snapsho
 */
 const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 	const linear = yield* LinearClient;
+	const secureRandom = yield* SecureRandom;
 	const createLink = request(aliased(linear.LinkCreate).pipe(batchN(ADDED_PER_REQUEST)));
 	const addIssue = request(aliased(linear.IssueToReleaseCreate).pipe(batchN(ADDED_PER_REQUEST)));
 	const pipelines = fromEntries(yield* forEach(toEntries(configuration.pipelines), ([origin, name]) => map(checkPipeline(linear, configuration, origin, name), (pipeline) => [origin, pipeline]), { concurrency: "unbounded" }));
@@ -7160,12 +7553,14 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		if (isNone(documentTitled(release, "Narazu snapshot"))) return yield* new LedgerError({ reason: new NotPromoted({ release: release.url }) });
 		return release;
 	});
-	/** Links to the workflow runs that deployed the release, other than the ones it has. */
-	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => createLink({ input: {
+	/** The link to the workflow run that made the deployment. */
+	const runLink = (releaseId, deployment) => ({
 		releaseId,
 		url: deployment.run,
 		label: `Deployed ${slice(deployment.commit, 0, 7)} to ${deployment.environment}`
-	} }).pipe(calling("linking a workflow run to the release"), flatMap(({ entityExternalLinkCreate }) => succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success))), { concurrency: ADDED_PER_REQUEST });
+	});
+	/** Links to the workflow runs that deployed the release, other than the ones it has. */
+	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => createLink({ input: runLink(releaseId, deployment) }).pipe(calling("linking a workflow run to the release"), flatMap(({ entityExternalLinkCreate }) => succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success))), { concurrency: ADDED_PER_REQUEST });
 	/** Adds the issues the release ships to the Linear release, other than the ones it lists. */
 	const addIssues = (releaseId, existing, release) => forEach(filter(release.issues, (issue) => !contains(existing, issue)), (issue) => addIssue({ input: {
 		releaseId,
@@ -7225,20 +7620,26 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 				origin: release.origin,
 				tip: existing.value.id
 			}) });
-			const { releaseCreate } = yield* linear.ReleaseCreate({ input: {
-				pipelineId: pipeline.id,
-				stageId: yield* stageIdOf(pipeline, release),
-				...releaseFields(release, release.versions.projected)
-			} }).pipe(calling("opening a release"));
+			const id = yield* secureRandom.uuidV4();
+			const [first] = release.deployments;
+			const { releaseCreate, documentCreate, entityExternalLinkCreate } = yield* linear.ReleaseOpen({
+				release: {
+					id,
+					pipelineId: pipeline.id,
+					stageId: yield* stageIdOf(pipeline, release),
+					...releaseFields(release, release.versions.projected)
+				},
+				document: {
+					releaseId: id,
+					title: STATE_TITLE,
+					content: stateDocument(release, configuration.roadblockedStage)
+				},
+				link: runLink(id, first)
+			}).pipe(calling("opening a release"));
 			yield* succeeded("to open a release")(releaseCreate.success);
-			const id = releaseCreate.release.id;
-			const { documentCreate } = yield* linear.DocumentCreate({ input: {
-				releaseId: id,
-				title: STATE_TITLE,
-				content: stateDocument(release, configuration.roadblockedStage)
-			} }).pipe(calling(`writing the ${STATE_TITLE} document`));
 			yield* succeeded(`to write the ${STATE_TITLE} document`)(documentCreate.success);
-			yield* addRunLinks(id, empty$7(), release);
+			yield* succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success);
+			yield* addRunLinks(id, [first.run], release);
 			yield* addIssues(id, empty$7(), release);
 			return {
 				id,
@@ -7253,21 +7654,29 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 				release: current.url,
 				origin: release.origin
 			}) });
-			const { releaseUpdate } = yield* linear.ReleaseUpdate({
-				id,
-				input: {
-					stageId: yield* stageIdOf(pipeline, release),
-					...releaseFields(release, release.versions.projected)
-				}
-			}).pipe(calling("updating the release"));
-			yield* succeeded("to update the release")(releaseUpdate.success);
-			const { documentUpdate } = yield* linear.DocumentUpdate({
-				id: document.value.id,
-				input: { content: stateDocument(release, configuration.roadblockedStage) }
-			}).pipe(calling(`updating the ${STATE_TITLE} document`));
-			yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
-			yield* addRunLinks(id, yield* linksOf(current), release);
-			yield* addIssues(id, yield* issuesOf(current), release);
+			const stageId = yield* stageIdOf(pipeline, release);
+			const updateState = gen(function* () {
+				const { releaseUpdate, documentUpdate } = yield* linear.ReleaseAndStateUpdate({
+					releaseId: id,
+					release: {
+						stageId,
+						...releaseFields(release, release.versions.projected)
+					},
+					documentId: document.value.id,
+					document: { content: stateDocument(release, configuration.roadblockedStage) }
+				}).pipe(calling("updating the release"));
+				yield* succeeded("to update the release")(releaseUpdate.success);
+				yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
+			});
+			const outcomes = yield* all([
+				updateState,
+				flatMap(linksOf(current), (links) => addRunLinks(id, links, release)),
+				flatMap(issuesOf(current), (issues) => addIssues(id, issues, release))
+			], {
+				concurrency: "unbounded",
+				mode: "result"
+			});
+			yield* fromResult(all$1(outcomes));
 		}),
 		markPromoted: (snapshot) => gen(function* () {
 			const pipeline = yield* pipelineOf(snapshot.origin);
@@ -7338,7 +7747,7 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 			return yield* succeeded(`to write the ${PUBLICATIONS_TITLE} document`)(documentCreate.success);
 		})
 	});
-}));
+})).pipe(provide$1(layerWebCrypto));
 // src/backends.ts
 /**
 * The backends the configuration picks, in the roles it gives them. An

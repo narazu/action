@@ -106,12 +106,37 @@ query PromotedRelease($pipeline: ID!, $version: String!) {
   }
 }
 
-mutation ReleaseCreate($input: ReleaseCreateInput!) {
-  releaseCreate(input: $input) {
+# Opens a release, with its state document and the link to the workflow run
+# that deployed it. GraphQL runs a mutation's fields in order, so the document
+# and the link can name the release by the ID Narazu gives it.
+mutation ReleaseOpen(
+  $release: ReleaseCreateInput!
+  $document: DocumentCreateInput!
+  $link: EntityExternalLinkCreateInput!
+) {
+  releaseCreate(input: $release) {
     success
-    release {
-      id
-    }
+  }
+  documentCreate(input: $document) {
+    success
+  }
+  entityExternalLinkCreate(input: $link) {
+    success
+  }
+}
+
+# Updates a release and its state document.
+mutation ReleaseAndStateUpdate(
+  $releaseId: String!
+  $release: ReleaseUpdateInput!
+  $documentId: String!
+  $document: DocumentUpdateInput!
+) {
+  releaseUpdate(id: $releaseId, input: $release) {
+    success
+  }
+  documentUpdate(id: $documentId, input: $document) {
+    success
   }
 }
 

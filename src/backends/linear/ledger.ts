@@ -17,11 +17,12 @@ import {
   Option,
   Record,
   RequestResolver,
-  type Result,
+  Result,
   SemVer,
   Stream,
   String,
 } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { GraphQLClient, GraphQLResolver } from "effect/graphql";
 import type { LinearConfiguration } from "../../configuration.ts";
 import {
@@ -83,6 +84,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
     Ledger,
     Effect.gen(function* () {
       const linear = yield* LinearClient;
+      const secureRandom = yield* SecureRandom.SecureRandom;
       // Links and issues added at the same time share a request.
       const createLink = GraphQLResolver.request(
         GraphQLResolver.aliased(linear.LinkCreate).pipe(RequestResolver.batchN(ADDED_PER_REQUEST)),
@@ -160,6 +162,13 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           return release;
         });
 
+      /** The link to the workflow run that made the deployment. */
+      const runLink = (releaseId: string, deployment: Deployment) => ({
+        releaseId,
+        url: deployment.run,
+        label: `Deployed ${String.slice(deployment.commit, 0, 7)} to ${deployment.environment}`,
+      });
+
       /** Links to the workflow runs that deployed the release, other than the ones it has. */
       const addRunLinks = (
         releaseId: string,
@@ -175,13 +184,7 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             (first: Deployment, second: Deployment) => first.run === second.run,
           ),
           (deployment) =>
-            createLink({
-              input: {
-                releaseId,
-                url: deployment.run,
-                label: `Deployed ${String.slice(deployment.commit, 0, 7)} to ${deployment.environment}`,
-              },
-            }).pipe(
+            createLink({ input: runLink(releaseId, deployment) }).pipe(
               calling("linking a workflow run to the release"),
               Effect.flatMap(({ entityExternalLinkCreate }) =>
                 succeeded("to link a workflow run to the release")(
@@ -305,28 +308,30 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 reason: new TipTaken({ origin: release.origin, tip: existing.value.id }),
               });
             }
-            const { releaseCreate } = yield* linear
-              .ReleaseCreate({
-                input: {
+            const id = yield* secureRandom.uuidV4();
+            const [first] = release.deployments;
+            const { releaseCreate, documentCreate, entityExternalLinkCreate } = yield* linear
+              .ReleaseOpen({
+                release: {
+                  id,
                   pipelineId: pipeline.id,
                   stageId: yield* stageIdOf(pipeline, release),
                   ...releaseFields(release, release.versions.projected),
                 },
-              })
-              .pipe(calling("opening a release"));
-            yield* succeeded("to open a release")(releaseCreate.success);
-            const id = releaseCreate.release.id;
-            const { documentCreate } = yield* linear
-              .DocumentCreate({
-                input: {
+                document: {
                   releaseId: id,
                   title: STATE_TITLE,
                   content: stateDocument(release, configuration.roadblockedStage),
                 },
+                link: runLink(id, first),
               })
-              .pipe(calling(`writing the ${STATE_TITLE} document`));
+              .pipe(calling("opening a release"));
+            yield* succeeded("to open a release")(releaseCreate.success);
             yield* succeeded(`to write the ${STATE_TITLE} document`)(documentCreate.success);
-            yield* addRunLinks(id, Array.empty(), release);
+            yield* succeeded("to link a workflow run to the release")(
+              entityExternalLinkCreate.success,
+            );
+            yield* addRunLinks(id, [first.run], release);
             yield* addIssues(id, Array.empty(), release);
             return { id, release };
           }),
@@ -341,25 +346,31 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 reason: new NotTip({ release: current.url, origin: release.origin }),
               });
             }
-            const { releaseUpdate } = yield* linear
-              .ReleaseUpdate({
-                id,
-                input: {
-                  stageId: yield* stageIdOf(pipeline, release),
-                  ...releaseFields(release, release.versions.projected),
-                },
-              })
-              .pipe(calling("updating the release"));
-            yield* succeeded("to update the release")(releaseUpdate.success);
-            const { documentUpdate } = yield* linear
-              .DocumentUpdate({
-                id: document.value.id,
-                input: { content: stateDocument(release, configuration.roadblockedStage) },
-              })
-              .pipe(calling(`updating the ${STATE_TITLE} document`));
-            yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
-            yield* addRunLinks(id, yield* linksOf(current), release);
-            yield* addIssues(id, yield* issuesOf(current), release);
+            const stageId = yield* stageIdOf(pipeline, release);
+            const updateState = Effect.gen(function* () {
+              const { releaseUpdate, documentUpdate } = yield* linear
+                .ReleaseAndStateUpdate({
+                  releaseId: id,
+                  release: { stageId, ...releaseFields(release, release.versions.projected) },
+                  documentId: document.value.id,
+                  document: { content: stateDocument(release, configuration.roadblockedStage) },
+                })
+                .pipe(calling("updating the release"));
+              yield* succeeded("to update the release")(releaseUpdate.success);
+              yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
+            });
+            // All at once, and each finishes even if another fails, so a
+            // failure to add a link or an issue doesn't stop the state's update.
+            const outcomes = yield* Effect.all(
+              [
+                updateState,
+                Effect.flatMap(linksOf(current), (links) => addRunLinks(id, links, release)),
+                Effect.flatMap(issuesOf(current), (issues) => addIssues(id, issues, release)),
+              ],
+              // Stryker disable next-line StringLiteral: concurrency changes how fast the updates go, not what they do
+              { concurrency: "unbounded", mode: "result" },
+            );
+            yield* Effect.fromResult(Result.all(outcomes));
           }),
 
         markPromoted: (snapshot: Snapshot) =>
@@ -454,4 +465,4 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           }),
       });
     }),
-  );
+  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));

@@ -695,21 +695,15 @@ describe("The Linear ledger's errors", () => {
     ]
   >([
     [
-      "ReleaseCreate",
+      "ReleaseOpen",
       "opening",
       (ledger) => ledger.open(release("hotfix")),
       () => "opening a release",
     ],
     [
-      "DocumentCreate",
-      "opening",
-      (ledger) => ledger.open(release("hotfix")),
-      () => "writing the Narazu document",
-    ],
-    [
       "LinkCreate",
       "opening",
-      (ledger) => ledger.open(release("hotfix")),
+      (ledger) => ledger.open(fullRelease("hotfix")),
       () => "linking a workflow run to the release",
     ],
     [
@@ -725,16 +719,10 @@ describe("The Linear ledger's errors", () => {
       (tip) => `reading the release ${tip.id}`,
     ],
     [
-      "ReleaseUpdate",
+      "ReleaseAndStateUpdate",
       "updating",
       (ledger, tip) => ledger.update(tip),
       () => "updating the release",
-    ],
-    [
-      "DocumentUpdate",
-      "updating",
-      (ledger, tip) => ledger.update(tip),
-      () => "updating the Narazu document",
     ],
     [
       "DocumentCreate",
@@ -761,6 +749,53 @@ describe("The Linear ledger's errors", () => {
         reason: { _tag: "LinearAnswered", doing: doing(tip), messages: ["Something broke"] },
       });
     }),
+  );
+
+  it.effect("links each workflow run once, however many times it deployed the release", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const inRun = (run: string, environment = "dev") => ({
+          ...deployment(environment, sha("a"), "2026-12-16T15:00:00Z"),
+          run: `https://example.com/${run}`,
+        });
+        yield* ledger.open({
+          ...release("main"),
+          deployments: [inRun("1"), inRun("2"), inRun("1"), inRun("2", "staging"), inRun("3")],
+        });
+        expect(Array.map((yield* onlyRelease(state)).links, (link) => link.url)).toEqual([
+          "https://example.com/1",
+          "https://example.com/2",
+          "https://example.com/3",
+        ]);
+      }),
+    ),
+  );
+
+  it.effect("updates the release's state even when Linear can't add an issue to it", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        const deployed = { ...tip.release, issues: ["NAR-99"] };
+        expect(yield* refusal(ledger.update({ ...tip, release: deployed }))).toMatchObject({
+          reason: { doing: "adding the issue NAR-99 to the release" },
+        });
+        expect(yield* ledger.tip("main")).toEqual(Option.some({ ...tip, release: deployed }));
+        expect((yield* onlyRelease(state)).issues).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("says when Linear refuses to link another workflow run to the release", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(release("main"));
+        yield* Ref.update(state, (current) => ({ ...current, refusing: ["LinkCreate"] }));
+        const deployed = { ...tip.release, deployments: fullRelease("main").deployments };
+        expect(yield* refusal(ledger.update({ ...tip, release: deployed }))).toMatchObject({
+          reason: { _tag: "LinearRefused", doing: "to link a workflow run to the release" },
+        });
+      }),
+    ),
   );
 
   it.effect("says when Linear refuses to add an issue to the release", () =>

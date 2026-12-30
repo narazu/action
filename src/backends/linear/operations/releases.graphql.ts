@@ -266,52 +266,93 @@ export declare namespace PromotedRelease {
   export type Result = typeof PromotedRelease.result.Type
 }
 
-/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
-export const ReleaseCreateReleaseRelease = Schema.Struct({
-  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-  id: Shared.ID
-})
-export interface ReleaseCreateReleaseRelease extends Schema.Struct.Type<typeof ReleaseCreateReleaseRelease.fields> {}
-
 /** The result of a release mutation, containing the release that was created or updated and a success indicator. */
-export const ReleaseCreateReleasePayload = Schema.Struct({
+export const ReleasePayload = Schema.Struct({
   /** Whether the operation was successful. */
-  success: Schema.Boolean,
-  /** The release that was created or updated. */
-  release: ReleaseCreateReleaseRelease
+  success: Schema.Boolean
 })
-export interface ReleaseCreateReleasePayload extends Schema.Struct.Type<typeof ReleaseCreateReleasePayload.fields> {}
+export interface ReleasePayload extends Schema.Struct.Type<typeof ReleasePayload.fields> {}
 
-/** `mutation ReleaseCreate` */
-export const ReleaseCreate = GraphQL.mutation("ReleaseCreate", {
+/** The result of a document mutation. */
+export const DocumentPayload = Schema.Struct({
+  /** Whether the operation was successful. */
+  success: Schema.Boolean
+})
+export interface DocumentPayload extends Schema.Struct.Type<typeof DocumentPayload.fields> {}
+
+/** The result of an entity external link mutation. */
+export const EntityExternalLinkPayload = Schema.Struct({
+  /** Whether the operation was successful. */
+  success: Schema.Boolean
+})
+export interface EntityExternalLinkPayload extends Schema.Struct.Type<typeof EntityExternalLinkPayload.fields> {}
+
+/** `mutation ReleaseOpen` */
+export const ReleaseOpen = GraphQL.mutation("ReleaseOpen", {
   document: {
     variables: [
-      { name: "input", body: "ReleaseCreateInput!" }
+      { name: "release", body: "ReleaseCreateInput!" },
+      { name: "document", body: "DocumentCreateInput!" },
+      { name: "link", body: "EntityExternalLinkCreateInput!" }
     ],
     selections: [
-      { name: "releaseCreate", body: ["(input:$", "input", "){success release{id}}"] }
+      { name: "releaseCreate", body: ["(input:$", "release", "){success}"] },
+      { name: "documentCreate", body: ["(input:$", "document", "){success}"] },
+      { name: "entityExternalLinkCreate", body: ["(input:$", "link", "){success}"] }
     ],
     fragments: []
   },
   variables: {
-    input: Shared.ReleaseCreateInput
+    release: Shared.ReleaseCreateInput,
+    document: Shared.DocumentCreateInput,
+    link: Shared.EntityExternalLinkCreateInput
   },
   result: Schema.Struct({
     /** Creates a new release in a pipeline. If no stage is specified, defaults to the first completed stage for continuous pipelines or the first started stage for scheduled pipelines. */
-    releaseCreate: ReleaseCreateReleasePayload
+    releaseCreate: ReleasePayload,
+    /** Creates a document in a project, team, issue, or release, as a page under another document with parentDocumentId, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body. */
+    documentCreate: DocumentPayload,
+    /** Adds an external resource to an initiative, project, or release the caller can access and write to. Provide exactly one parent, a destination URL, and the label to show in Linear. Omit sortOrder to place the link last among the parent’s resources. This stores a reference to the URL; it does not upload or copy the destination content. */
+    entityExternalLinkCreate: EntityExternalLinkPayload
   })
 })
-export declare namespace ReleaseCreate {
-  export type Variables = typeof ReleaseCreate.variables.Type
-  export type Result = typeof ReleaseCreate.result.Type
+export declare namespace ReleaseOpen {
+  export type Variables = typeof ReleaseOpen.variables.Type
+  export type Result = typeof ReleaseOpen.result.Type
 }
 
-/** The result of a release mutation, containing the release that was created or updated and a success indicator. */
-export const ReleaseUpdateReleasePayload = Schema.Struct({
-  /** Whether the operation was successful. */
-  success: Schema.Boolean
+/** `mutation ReleaseAndStateUpdate` */
+export const ReleaseAndStateUpdate = GraphQL.mutation("ReleaseAndStateUpdate", {
+  document: {
+    variables: [
+      { name: "releaseId", body: "String!" },
+      { name: "release", body: "ReleaseUpdateInput!" },
+      { name: "documentId", body: "String!" },
+      { name: "document", body: "DocumentUpdateInput!" }
+    ],
+    selections: [
+      { name: "releaseUpdate", body: ["(id:$", "releaseId", " input:$", "release", "){success}"] },
+      { name: "documentUpdate", body: ["(id:$", "documentId", " input:$", "document", "){success}"] }
+    ],
+    fragments: []
+  },
+  variables: {
+    releaseId: Schema.String,
+    release: Shared.ReleaseUpdateInput,
+    documentId: Schema.String,
+    document: Shared.DocumentUpdateInput
+  },
+  result: Schema.Struct({
+    /** Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline. */
+    releaseUpdate: ReleasePayload,
+    /** Updates a document’s metadata or replaces its Markdown body. You must have edit access to the document. Supplying a different container moves the document there, which can affect access; omitted fields are left unchanged. */
+    documentUpdate: DocumentPayload
+  })
 })
-export interface ReleaseUpdateReleasePayload extends Schema.Struct.Type<typeof ReleaseUpdateReleasePayload.fields> {}
+export declare namespace ReleaseAndStateUpdate {
+  export type Variables = typeof ReleaseAndStateUpdate.variables.Type
+  export type Result = typeof ReleaseAndStateUpdate.result.Type
+}
 
 /** `mutation ReleaseUpdate` */
 export const ReleaseUpdate = GraphQL.mutation("ReleaseUpdate", {
@@ -331,7 +372,7 @@ export const ReleaseUpdate = GraphQL.mutation("ReleaseUpdate", {
   },
   result: Schema.Struct({
     /** Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline. */
-    releaseUpdate: ReleaseUpdateReleasePayload
+    releaseUpdate: ReleasePayload
   })
 })
 export declare namespace ReleaseUpdate {
@@ -340,4 +381,4 @@ export declare namespace ReleaseUpdate {
 }
 
 /** Every operation in releases.graphql. */
-export const ReleasesGraphQLGroup = GraphQLGroup.make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, ReleaseCreate, ReleaseUpdate)
+export const ReleasesGraphQLGroup = GraphQLGroup.make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, ReleaseOpen, ReleaseAndStateUpdate, ReleaseUpdate)
