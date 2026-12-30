@@ -122,9 +122,10 @@ Narazu in a real repository, the way a user runs it.
 
 `narazu/example` is a minimal app whose workflows use Narazu:
 
-- A push to `main` runs `narazu/action/version`, a stand-in deployment step, and `narazu/action/deploy` to `staging`.
+- A push to `main` runs `narazu/action/version`, a stand-in deployment step (an `echo`), and `narazu/action/deploy` to `dev`.
 - `hotfix/*` branches are a second origin.
-- `workflow_dispatch` workflows run `narazu/action/roadblock` and `narazu/action/promote`.
+- `workflow_dispatch` workflows deploy to `staging`, and run `narazu/action/roadblock` and `narazu/action/promote`. With two environments, the tests can check that a deployment moves a release between stages, and that a cleared roadblock returns it to the environment of its last deployment.
+- Linear is the ledger and the issue tracker, with a permanent release pipeline for each origin in the Narazu team. GitHub Releases is a publisher.
 - A workflow triggered by tags shows the difference between `GITHUB_TOKEN`, which doesn't start it, and a GitHub App token, which does.
 
 It also serves as the documentation's working example.
