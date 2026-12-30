@@ -10,6 +10,7 @@ const pipelineAnswer = `{
       "id": "pipeline-web",
       "name": "Web",
       "type": "scheduled",
+      "rolloverIssuesOnCompletion": false,
       "url": "https://linear.app/narazu/pipeline/web",
       "stages": { "nodes": [] }
     }

@@ -92,6 +92,7 @@ describe("The Linear ledger, when it starts", () => {
         pipelines: [
           pipeline("web", {
             type: "continuous",
+            rolloverIssuesOnCompletion: true,
             stages: [
               { id: "dev", name: "Dev", type: "planned", position: 0 },
               { id: "released", name: "Released", type: "canceled", position: 1 },
@@ -108,6 +109,7 @@ describe("The Linear ledger, when it starts", () => {
           origin: "main",
           problems: [
             "It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.",
+            "Its setting \"Move open issues to the next release\" is on, so promoting a release would take its open issues off it, and open a release Narazu doesn't manage. Turn it off in the pipeline's settings.",
             "Its stage `Dev` is a planned stage. It must be a started stage, since releases deployed to `dev` move to.",
             "It has no stage called `Staging`, which releases deployed to `staging` move to.",
             "It has no stage called `Roadblocked`, which roadblocked releases move to.",

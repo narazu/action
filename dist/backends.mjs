@@ -5417,6 +5417,8 @@ const ReleasePipeline$1 = Struct({
 	name: String$1,
 	/** How the pipeline manages releases. Continuous pipelines create completed releases and reuse them when a sync repeats the same version and commit SHA. Scheduled pipelines accumulate issues in a started release until it is explicitly completed. */
 	type: enumLiterals(ReleasePipelineType.literals),
+	/** Whether completing a scheduled release moves its open issues to the next release. When false, open issues remain on the completed release. */
+	rolloverIssuesOnCompletion: Boolean,
 	/** The URL to the release pipeline's releases list in the Linear app. */
 	url: String$1,
 	/** Stages associated with this pipeline. */
@@ -5434,7 +5436,7 @@ const PipelineGraphQLGroup = make(query("Pipeline", {
 			body: [
 				"(id:$",
 				"id",
-				"){id name type url stages(first:50){nodes{id name type position}}}"
+				"){id name type rolloverIssuesOnCompletion url stages(first:50){nodes{id name type position}}}"
 			]
 		}],
 		fragments: []
@@ -5921,6 +5923,7 @@ const checkPipeline = (linear, configuration, origin, name) => gen(function* () 
 	const stages = pipeline.stages.nodes;
 	const problems = [];
 	if (pipeline.type !== "scheduled") problems.push("It's a continuous pipeline, which creates releases already completed. Narazu needs a scheduled one.");
+	if (pipeline.rolloverIssuesOnCompletion) problems.push("Its setting \"Move open issues to the next release\" is on, so promoting a release would take its open issues off it, and open a release Narazu doesn't manage. Turn it off in the pipeline's settings.");
 	const startedStage = (stageName, purpose) => {
 		const stage = findFirst(stages, (candidate) => candidate.name === stageName);
 		if (isNone(stage)) {
