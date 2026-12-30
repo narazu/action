@@ -63,7 +63,7 @@ jobs:
           git config user.name "$bot"
           git config user.email "${bot_id}+${bot}@users.noreply.github.com"
           git switch -C linear-schema
-          git add src/backends/linear
+          git add src/backends/linear test/helpers/operations
           git commit -m "Update Linear's schema"
           git push --force origin linear-schema
 

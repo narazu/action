@@ -233,12 +233,12 @@ describe("The Linear ledger's releases", () => {
     withLinear((ledger, state) =>
       Effect.gen(function* () {
         const tip = yield* ledger.open(fullRelease("main"));
-        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-12", "NAR-15"]);
+        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-13", "NAR-14"]);
         yield* ledger.update({
           ...tip,
-          release: { ...tip.release, issues: ["NAR-12", "NAR-15", "NAR-13"] },
+          release: { ...tip.release, issues: ["NAR-13", "NAR-14", "NAR-12"] },
         });
-        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-12", "NAR-15", "NAR-13"]);
+        expect((yield* onlyRelease(state)).issues).toEqual(["NAR-13", "NAR-14", "NAR-12"]);
       }),
     ),
   );

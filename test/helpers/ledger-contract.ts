@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, type Vitest } from "@effect/vitest";
 import { DateTime, Effect, type Layer, Option, Result, SemVer, String } from "effect";
 import type {
   Deployment,
@@ -80,6 +80,12 @@ export const roadblocks: ReadonlyArray<Roadblock> = [
   },
 ];
 
+/**
+ * The issues the suite's releases ship. They're real issues in the Narazu
+ * team, made only for this, since Linear refuses issues that don't exist.
+ */
+export const shippedIssues = ["NAR-13", "NAR-14"];
+
 /** A release with several deployments, every kind of roadblock, and the issues it ships. */
 export const fullRelease = (origin: string): UnpromotedRelease => ({
   ...release(origin),
@@ -89,7 +95,7 @@ export const fullRelease = (origin: string): UnpromotedRelease => ({
     deployment("staging", sha("b"), "2026-12-16T17:00:00Z"),
   ],
   roadblocks,
-  issues: ["NAR-12", "NAR-15"],
+  issues: shippedIssues,
 });
 
 export const snapshotOf = (tip: Tip, final = "1.3.0"): Snapshot => ({
@@ -152,11 +158,24 @@ const refusal = <A>(effect: Effect.Effect<A, LedgerError>) =>
  * `hotfix`.
  */
 export function ledgerContract<E>(name: string, layer: Layer.Layer<Ledger, E>) {
+  ledgerContractWith(it, name, layer);
+}
+
+/**
+ * The suite, with the `it` of a block that shares services between its tests,
+ * which `layer` can use: a real backend makes what it needs once, and `layer`
+ * empties it for each test.
+ */
+export function ledgerContractWith<E, R>(
+  methods: Vitest.MethodsNonLive<R>,
+  name: string,
+  layer: Layer.Layer<Ledger, E, R>,
+) {
   const test = (
     title: string,
     body: (ledger: Ledger["Service"]) => Effect.Effect<void, LedgerError>,
   ) =>
-    it.effect(title, () =>
+    methods.effect(title, () =>
       Effect.gen(function* () {
         yield* body(yield* Ledger);
       }).pipe(Effect.provide(layer)),

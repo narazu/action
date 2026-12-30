@@ -30,6 +30,36 @@ export const DocumentConnection = Schema.Struct({
 })
 export interface DocumentConnection extends Schema.Struct.Type<typeof DocumentConnection.fields> {}
 
+/**
+ * `fragment LedgerRelease on Release`
+ *
+ * A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped.
+ */
+export const LedgerRelease = Schema.Struct({
+  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
+  id: Shared.ID,
+  /** The URL to the release page in the Linear app. */
+  url: Schema.String,
+  /** The version identifier for this release (e.g., 'v1.2.3' or a short commit hash). Must be unique within the pipeline. Null if no version has been assigned. */
+  version: Schema.NullOr(Schema.String),
+  /** The Git commit SHA for the release. Used to identify repeated sync or completion requests. Null if no commit is set. */
+  commitSha: Schema.NullOr(Schema.String),
+  /** When the resource was last meaningfully updated, in UTC. Some background or housekeeping changes do not advance this timestamp. */
+  updatedAt: Shared.DateTime,
+  /** The current stage. Stage changes update lifecycle dates; completing a scheduled release can move open issues to the next release. */
+  stage: ReleaseStage,
+  /** Documents associated with the release. */
+  documents: DocumentConnection
+})
+export interface LedgerRelease extends Schema.Struct.Type<typeof LedgerRelease.fields> {}
+
+/** A workflow for tracking releases of a product or environment. Continuous pipelines record completed releases as changes are synced, while scheduled pipelines collect issues in an open release until it is completed. Each pipeline defines its own stages, team associations, and release-note settings. */
+export const ReleasePipeline = Schema.Struct({
+  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
+  id: Shared.ID
+})
+export interface ReleasePipeline extends Schema.Struct.Type<typeof ReleasePipeline.fields> {}
+
 /** A resource link that points from a Linear entity to content hosted elsewhere, such as a design file, dashboard, or external document. label is the text shown in Linear and url is the destination. Each link belongs to one parent, and sortOrder positions it alongside that parent’s other links and documents. Removing the link does not delete the external resource. */
 export const EntityExternalLink = Schema.Struct({
   /** The link's URL. */
@@ -58,45 +88,15 @@ export const IssueConnection = Schema.Struct({
 })
 export interface IssueConnection extends Schema.Struct.Type<typeof IssueConnection.fields> {}
 
-/**
- * `fragment LedgerRelease on Release`
- *
- * A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped.
- */
-export const LedgerRelease = Schema.Struct({
-  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-  id: Shared.ID,
-  /** The URL to the release page in the Linear app. */
-  url: Schema.String,
-  /** The version identifier for this release (e.g., 'v1.2.3' or a short commit hash). Must be unique within the pipeline. Null if no version has been assigned. */
-  version: Schema.NullOr(Schema.String),
-  /** The Git commit SHA for the release. Used to identify repeated sync or completion requests. Null if no commit is set. */
-  commitSha: Schema.NullOr(Schema.String),
-  /** When the resource was last meaningfully updated, in UTC. Some background or housekeeping changes do not advance this timestamp. */
-  updatedAt: Shared.DateTime,
-  /** The current stage. Stage changes update lifecycle dates; completing a scheduled release can move open issues to the next release. */
-  stage: ReleaseStage,
-  /** Documents associated with the release. */
-  documents: DocumentConnection,
-  /** Links associated with the release. */
-  links: EntityExternalLinkConnection,
-  /** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
-  issues: IssueConnection
-})
-export interface LedgerRelease extends Schema.Struct.Type<typeof LedgerRelease.fields> {}
-
-/** A workflow for tracking releases of a product or environment. Continuous pipelines record completed releases as changes are synced, while scheduled pipelines collect issues in an open release until it is completed. Each pipeline defines its own stages, team associations, and release-note settings. */
-export const ReleasePipeline = Schema.Struct({
-  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-  id: Shared.ID
-})
-export interface ReleasePipeline extends Schema.Struct.Type<typeof ReleasePipeline.fields> {}
-
 /** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
 export const ReleaseReleaseRelease = Schema.Struct({
   /** The pipeline that owns the release. A release cannot move between pipelines. */
   pipeline: ReleasePipeline,
-  ...LedgerRelease.fields
+  ...LedgerRelease.fields,
+  /** Links associated with the release. */
+  links: EntityExternalLinkConnection,
+  /** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+  issues: IssueConnection
 })
 export interface ReleaseReleaseRelease extends Schema.Struct.Type<typeof ReleaseReleaseRelease.fields> {}
 
@@ -107,10 +107,10 @@ export const Release = GraphQL.query("Release", {
       { name: "id", body: "String!" }
     ],
     selections: [
-      { name: "release", body: ["(id:$", "id", "){pipeline{id}...LedgerRelease}"] }
+      { name: "release", body: ["(id:$", "id", "){pipeline{id}...LedgerRelease links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"] }
     ]
   },
   variables: {
@@ -143,7 +143,7 @@ export const OpenReleases = GraphQL.query("OpenReleases", {
       { name: "releases", body: ["(filter:{pipeline:{id:{eq:$", "pipeline", "}}stage:{type:{eq:started}}}first:50){nodes{...LedgerRelease}}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"] }
     ]
   },
   variables: {
@@ -170,7 +170,7 @@ export const PromotedRelease = GraphQL.query("PromotedRelease", {
       { name: "releases", body: ["(filter:{pipeline:{id:{eq:$", "pipeline", "}}stage:{type:{eq:completed}}version:{eq:$", "version", "}}first:2){nodes{...LedgerRelease}}"] }
     ],
     fragments: [
-      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
+      { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"] }
     ]
   },
   variables: {

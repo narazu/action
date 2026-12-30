@@ -1,0 +1,31 @@
+# What the contract tests do in Linear, beside the ledger's own operations:
+# find their pipelines, and move the releases in them to the trash.
+
+# A pipeline, by its slug, with what tells it's the tests' own.
+query ContractPipeline($slug: String!) {
+  releasePipeline(id: $slug) {
+    id
+    name
+    teams(first: 2) {
+      nodes {
+        key
+      }
+    }
+  }
+}
+
+# Every release in a pipeline, whatever its stage.
+query ContractReleases($pipeline: ID!) {
+  releases(filter: { pipeline: { id: { eq: $pipeline } } }, first: 250) {
+    nodes {
+      id
+    }
+  }
+}
+
+# Moves a release to the trash, which frees its version. An archived one keeps it.
+mutation ContractReleaseDelete($id: String!) {
+  releaseDelete(id: $id) {
+    success
+  }
+}
