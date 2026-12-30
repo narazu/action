@@ -6,8 +6,11 @@ name: GitHub API description
 # open.
 #
 # The pull request is opened with a token from the narazu GitHub App, since
-# one opened with GITHUB_TOKEN doesn't start CI. If CI fails on it, GitHub
-# changed something Narazu uses.
+# one opened with GITHUB_TOKEN doesn't start CI, and the commit is the app's
+# bot's. The repository keeps the app's client ID in the variable
+# NARAZU_APP_CLIENT_ID, and its private key in the secret
+# NARAZU_APP_PRIVATE_KEY. If CI fails on the pull request, GitHub changed
+# something Narazu uses.
 on:
   schedule:
     - cron: "0 6 * * 4"
@@ -24,10 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.NARAZU_APP_ID }}
+          client-id: ${{ vars.NARAZU_APP_CLIENT_ID }}
           private-key: ${{ secrets.NARAZU_APP_PRIVATE_KEY }}
+          # Only what pushing the branch and opening the pull request needs.
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@v5
         with:
           token: ${{ steps.token.outputs.token }}
@@ -51,9 +57,12 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bot="${APP_SLUG}[bot]"
+          bot_id="$(gh api "/users/${bot}" --jq .id)"
+          git config user.name "$bot"
+          git config user.email "${bot_id}+${bot}@users.noreply.github.com"
           git switch -C github-openapi
           git add src/github
           git commit -m "Update GitHub's API description"
