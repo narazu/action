@@ -1,4 +1,4 @@
-import { $ as TaggedError, Ba as flatMap, Cr as provide, E as layer, Et as format, Hn as as, Ii as append, Ka as isNone, Kr as withSpan, Qa as some, Qi as headNonEmpty, Ri as contains, Si as provideMerge, T as runMain, Ua as getOrElse, Ui as filter, Vn as andThen, X as String, Xa as match, Xi as getSomes, Ya as map$1, Yi as get, Za as none, ar as fnUntraced, b as tagFor, bi as mergeAll, d as reportFailure, ea as isReadonlyArrayNonEmpty, fr as gen, gr as map$2, i as requireOrigin, l as Runner, la as union, m as workflowRun, o as ledgerConfiguration, oa as some$1, oi as slice, p as runLinks, qa as isSome, ra as map, rn as now, si as split, ta as join, ti as match$1, u as input, w as valueTags, wn as runCollect, za as firstSomeOf, zi as dedupe } from "./origin.mjs";
+import { $ as TaggedError, A as ArraySchema, Ba as flatMap, Cr as provide, E as layer, Et as format, Hn as as, Ii as append, Ka as isNone, Kr as withSpan, Qa as some, Qi as headNonEmpty, Ri as contains, Si as provideMerge, T as runMain, Ua as getOrElse, Ui as filter, Vn as andThen, X as String, Xa as match, Xi as getSomes, Ya as map$1, Yi as get, Za as none, ar as fnUntraced, b as tagFor, bi as mergeAll, d as reportFailure, ea as isReadonlyArrayNonEmpty, fr as gen, gr as map$2, i as requireOrigin, l as Runner, la as union, m as workflowRun, o as ledgerConfiguration, oa as some$1, oi as slice, p as runLinks, qa as isSome, ra as map, rn as now, si as split, ta as join, ti as match$1, u as input, w as valueTags, wn as runCollect, za as firstSomeOf, zi as dedupe } from "./origin.mjs";
 import { a as stageOf, i as openRoadblocks, l as IssueTracker, n as isCleared, o as Ledger, r as latestDeployment, t as Backends } from "./backends.mjs";
 import { a as tagRevision, i as Git, r as projectVersion } from "./projection.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Number.js
@@ -130,7 +130,16 @@ function pullRequestNumber(message) {
 }
 // src/actions/deploy.ts
 /** The deployment can't be recorded, because of how the workflow or the configuration is set up. */
-var DeployError = class extends TaggedError()("DeployError", { message: String }) {};
+var DeployError = class extends TaggedError()("DeployError", {
+	environment: String,
+	/** The environments the configuration declares. */
+	declared: ArraySchema(String)
+}) {
+	get message() {
+		const declared = isReadonlyArrayNonEmpty(this.declared) ? `The environments are ${quoted(this.declared)}.` : "There are none: declare them under `environments`.";
+		return `The environment \`${this.environment}\` isn't declared in the configuration. ${declared}`;
+	}
+};
 /** The `environment` input: where the workflow deployed. */
 const environmentName = input("environment");
 const quoted = (names) => join(map(names, (name) => `\`${name}\``), ", ");
@@ -145,7 +154,10 @@ const deploy = gen(function* () {
 	const run = yield* workflowRun;
 	const settings = yield* ledgerConfiguration;
 	const environment = yield* environmentName;
-	if (!contains(settings.environments, environment)) return yield* new DeployError({ message: `The environment \`${environment}\` isn't declared in the configuration. ${isReadonlyArrayNonEmpty(settings.environments) ? `The environments are ${quoted(settings.environments)}.` : "There are none: declare them under `environments`."}` });
+	if (!contains(settings.environments, environment)) return yield* new DeployError({
+		environment,
+		declared: settings.environments
+	});
 	const origin = yield* requireOrigin(settings, run.reference, run.pullRequestHead);
 	yield* git.requireFullHistory;
 	const head = yield* git.head;

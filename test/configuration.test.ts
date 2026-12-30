@@ -13,7 +13,6 @@ import {
   String,
 } from "effect";
 import {
-  ConfigurationError,
   DEFAULT_CONFIGURATION,
   ledgerConfiguration,
   loadConfiguration,
@@ -23,10 +22,11 @@ import { Runner } from "../src/runner.ts";
 
 const parse = (text: string) => parseConfiguration(text, "narazu.yaml");
 const parsed = (text: string) => Result.getOrThrow(parse(text));
+/** The problem the configuration is refused for. Throws if it isn't refused. */
 const problem = (text: string) => {
-  const result = parse(text);
-  assert.isTrue(Result.isFailure(result), "expected the configuration to be refused");
-  return Result.isFailure(result) ? result.failure : new ConfigurationError({ message: "" });
+  const { reason } = Result.getOrThrow(Result.flip(parse(text)));
+  expect(reason).toMatchObject({ _tag: "ConfigurationInvalid", source: "narazu.yaml" });
+  return reason._tag === "ConfigurationInvalid" ? reason.problem : "";
 };
 
 describe("parseConfiguration", () => {
@@ -154,10 +154,10 @@ backends:
   );
 
   it("reports every problem, not just the first", () => {
-    expect(problem("origins:\n  main: {}\ntag-prefix: 1").message).toBe(
+    expect(problem("origins:\n  main: {}\ntag-prefix: 1")).toBe(
       Array.join(
         [
-          "narazu.yaml: `origins.main.branch` must be a branch name or pattern, such as `main` or `hotfix/*`",
+          "`origins.main.branch` must be a branch name or pattern, such as `main` or `hotfix/*`",
           '`tag-prefix` must be a string, such as `v` or `""`',
         ],
         "\n",
@@ -166,9 +166,9 @@ backends:
   });
 
   it.each<[string, string, RegExp]>([
-    ["invalid YAML", "origins: [", /^narazu\.yaml: isn't valid YAML: /],
-    ["a list at the top", "- main", /^narazu\.yaml: must be a mapping of settings$/],
-    ["a single value", "main", /^narazu\.yaml: must be a mapping of settings$/],
+    ["invalid YAML", "origins: [", /^isn't valid YAML: /],
+    ["a list at the top", "- main", /^must be a mapping of settings$/],
+    ["a single value", "main", /^must be a mapping of settings$/],
     ["an unknown setting", "tag_prefix: v", /`tag_prefix` isn't a setting Narazu knows/],
     [
       "an origin with no branch",
@@ -329,10 +329,7 @@ backends:
       /`backends` must be a mapping of backends/,
     ],
   ])("refuses %s", (_, text, message) => {
-    const error = problem(text);
-    expect(error).toBeInstanceOf(ConfigurationError);
-    expect(error.message).toMatch(/^narazu\.yaml: /);
-    expect(error.message).toMatch(message);
+    expect(problem(text)).toMatch(message);
   });
 });
 
@@ -386,9 +383,14 @@ describe("loadConfiguration", () => {
       Effect.gen(function* () {
         yield* fileSystem.writeFileString(path.join(workspace, "narazu.yaml"), "tag_prefix: v\n");
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
-        expect(error.message).toMatchInlineSnapshot(
-          `"narazu.yaml: \`tag_prefix\` isn't a setting Narazu knows"`,
-        );
+        expect(error).toMatchObject({
+          _tag: "ConfigurationError",
+          reason: {
+            _tag: "ConfigurationInvalid",
+            source: "narazu.yaml",
+            problem: expect.stringMatching(/^`tag_prefix` isn't a setting/),
+          },
+        });
       }),
     ),
   );
@@ -398,8 +400,10 @@ describe("loadConfiguration", () => {
       Effect.gen(function* () {
         yield* fileSystem.makeDirectory(path.join(workspace, "narazu.yaml"));
         const error = yield* Effect.flip(loadConfiguration(workspace, "narazu.yaml"));
-        expect(error._tag).toBe("ConfigurationError");
-        expect(error.message).toMatch(/^narazu\.yaml: couldn't be read \(/);
+        expect(error).toMatchObject({
+          _tag: "ConfigurationError",
+          reason: { _tag: "ConfigurationUnreadable", path: "narazu.yaml" },
+        });
       }),
     ),
   );
@@ -426,6 +430,8 @@ describe("ledgerConfiguration", () => {
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
+  const NO_LEDGER = { _tag: "ConfigurationError", reason: { _tag: "NoLedger" } };
+
   it.effect("gives the configuration, with the ledger it names", () =>
     Effect.gen(function* () {
       const configuration = yield* read(
@@ -440,18 +446,14 @@ describe("ledgerConfiguration", () => {
   it.effect("fails when the configuration names no ledger", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(read(Option.some("tag-prefix: v\n")));
-      expect(error.message).toMatchInlineSnapshot(
-        `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
-      );
+      expect(error).toMatchObject(NO_LEDGER);
     }),
   );
 
   it.effect("fails when there's no configuration file", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(read(Option.none()));
-      expect(error.message).toMatchInlineSnapshot(
-        `"The configuration names no ledger, which holds the releases this action works on. Set \`ledger\` to one of the \`backends\`."`,
-      );
+      expect(error).toMatchObject(NO_LEDGER);
     }),
   );
 });

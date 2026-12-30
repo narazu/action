@@ -104,8 +104,21 @@ export class Ledger extends Context.Service<
 
 /** The origin has no tip, so there's no release for the action to work on. */
 export class NoTipError extends Schema.TaggedError<NoTipError>()("NoTipError", {
-  message: Schema.String,
-}) {}
+  origin: Schema.String,
+  /** What the action would have done to the tip, such as `promote`. */
+  purpose: Schema.String,
+  /** The latest promoted release, when promote found it sent to every publisher already. */
+  sentLatest: Schema.Option(Schema.String),
+}) {
+  override get message() {
+    const noTip = `The origin \`${this.origin}\` has no unpromoted release, so there's nothing to ${this.purpose}`;
+    return Option.match(this.sentLatest, {
+      onNone: () => `${noTip}.`,
+      onSome: (version) =>
+        `${noTip}, and its latest promoted release, ${version}, has been sent to every publisher.`,
+    });
+  }
+}
 
 /**
  * The origin's tip, for an action that works on it. Fails if the origin has
@@ -114,9 +127,7 @@ export class NoTipError extends Schema.TaggedError<NoTipError>()("NoTipError", {
 export const requireTip = Effect.fnUntraced(function* (origin: string, purpose: string) {
   const tip = yield* (yield* Ledger).tip(origin);
   if (Option.isNone(tip)) {
-    return yield* new NoTipError({
-      message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to ${purpose}.`,
-    });
+    return yield* new NoTipError({ origin, purpose, sentLatest: Option.none() });
   }
   return tip.value;
 });

@@ -36,8 +36,12 @@ export class GitError extends Schema.TaggedError<GitError>()("GitError", {
 
 export class ShallowCloneError extends Schema.TaggedError<ShallowCloneError>()(
   "ShallowCloneError",
-  { message: Schema.String },
-) {}
+  {},
+) {
+  override get message() {
+    return "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).";
+  }
+}
 
 /** What Narazu needs from Git. Tests use a real repository, so there's only the live layer. */
 export class Git extends Context.Service<
@@ -120,10 +124,7 @@ export class Git extends Context.Service<
         requireFullHistory: Effect.gen(function* () {
           const shallow = yield* text(["rev-parse", "--is-shallow-repository"]);
           if (String.trim(shallow) === "true") {
-            return yield* new ShallowCloneError({
-              message:
-                "The repository is a shallow clone, which hides the commits and tags Narazu needs. Check it out with `fetch-depth: 0` (in `actions/checkout`).",
-            });
+            return yield* new ShallowCloneError();
           }
         }),
         head: Effect.map(text(["rev-parse", "HEAD"]), String.trim),

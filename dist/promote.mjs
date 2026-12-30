@@ -1,4 +1,4 @@
-import { $ as TaggedError, Ba as flatMap, Cr as provide, E as layer, Er as result, Et as format, Hn as as, J as Record, Jn as catchTag, Ka as isNone, Kr as withSpan, Ma as Service, Mr as succeed, Qa as some, Ra as exists, Ri as contains, Sa as match$1, Si as provideMerge, T as runMain, Ui as filter, X as String, Xa as match, Xi as getSomes, Ya as map, Za as none, _r as mapError, aa as reverse, ar as fnUntraced, b as tagFor, bi as mergeAll, d as reportFailure, da as fromEntries, ea as isReadonlyArrayNonEmpty, f as repository, fa as get, fr as gen, ft as fromJsonString, i as requireOrigin, l as Runner, m as workflowRun, ma as map$2, nt as Union, o as ledgerConfiguration, oi as slice, or as forEach, p as runLinks, pa as getSomes$1, qa as isSome, qn as catchIf, ra as map$1, rn as now, ta as join, tr as fail, ua as zipWith, ut as encodeEffect, vi as effect, w as valueTags, wn as runCollect, xi as provide$1, yi as merge } from "./origin.mjs";
+import { $ as TaggedError, Ba as flatMap, Cr as provide, E as layer, Er as result, Et as format, Hn as as, J as Record, Ka as isNone, Kr as withSpan, Ma as Service, Mr as succeed, Qa as some, Ra as exists, Ri as contains, Sa as match$1, Si as provideMerge, T as runMain, Ui as filter, V as NonEmptyArray, X as String, Xa as match, Xi as getSomes, Ya as map$1, Z as Struct, Za as none, _r as mapError, aa as reverse, ar as fnUntraced, b as tagFor, bi as mergeAll, d as reportFailure, da as fromEntries, ea as isReadonlyArrayNonEmpty, f as repository, fa as get, fr as gen, ft as fromJsonString, i as requireOrigin, l as Runner, m as workflowRun, ma as map$2, nt as Union, o as ledgerConfiguration, oi as slice, or as forEach, p as runLinks, pa as getSomes$1, qa as isSome, qn as catchIf, ra as map, rn as now, ta as join, ua as zipWith, ut as encodeEffect, vi as effect, w as valueTags, wn as runCollect, xi as provide$1, yi as merge } from "./origin.mjs";
 import { d as GitHubFailure, f as githubFailure, o as Ledger, p as GitHubClient, r as latestDeployment, s as NoTipError, t as Backends, u as Publishers } from "./backends.mjs";
 import { t as describeOpenRoadblocks } from "./roadblock2.mjs";
 import { a as tagRevision, i as Git, n as projectBeforePromotion, r as projectVersion, t as latestPromotedIn } from "./projection.mjs";
@@ -61,7 +61,55 @@ var TagTakenError = class extends TaggedError()("TagTakenError", { tag: String }
 var Tags = class extends Service()("narazu/Tags") {};
 // src/actions/promote.ts
 /** The release can't be promoted, because of the configuration, the tip or the repository. */
-var PromoteError = class extends TaggedError()("PromoteError", { message: String }) {};
+/** Narazu promoted the release, but some publishers failed. */
+var PublicationsFailed = class extends TaggedError()("PublicationsFailed", {
+	version: String,
+	/** Each failed publisher's title, and what went wrong. */
+	failures: NonEmptyArray(Struct({
+		publisher: String,
+		problem: String
+	}))
+}) {
+	get message() {
+		const lines = map(this.failures, ({ publisher, problem }) => `- ${publisher}: ${problem}`);
+		return `Narazu promoted ${this.version}, but couldn't publish it to every publisher:\n${join(lines, "\n")}\nRun \`narazu/action/promote\` again to retry them.`;
+	}
+};
+/** The repository doesn't have the commit the release was last deployed with. */
+var CommitMissing = class extends TaggedError()("CommitMissing", { commit: String }) {
+	get message() {
+		return `The repository doesn't have ${short(this.commit)}, the commit the release was last deployed with, so history may have been rewritten. Deploy the release again, then promote it.`;
+	}
+};
+/** The release has open roadblocks. */
+var ReleaseRoadblocked = class extends TaggedError()("ReleaseRoadblocked", {
+	release: String,
+	/** The open roadblocks, as `describeOpenRoadblocks` lists them. */
+	roadblocks: String
+}) {
+	get message() {
+		return `The release ${this.release} is roadblocked, by ${this.roadblocks}, so it can't be promoted. Fix or dismiss them first.`;
+	}
+};
+/** Another release took the version first: its tag is on another commit. */
+var VersionTaken = class extends TaggedError()("VersionTaken", {
+	version: String,
+	tag: String
+}) {
+	get message() {
+		return `Another release took ${this.version} first: the repository has the tag ${this.tag} already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.`;
+	}
+};
+var PromoteError = class extends TaggedError()("PromoteError", { reason: Union([
+	PublicationsFailed,
+	CommitMissing,
+	ReleaseRoadblocked,
+	VersionTaken
+]) }) {
+	get message() {
+		return this.reason.message;
+	}
+};
 /**
 * `narazu/action/promote`: promotes the origin's tip, then sends it to each
 * publisher. It checks that no roadblock is open, fixes the final version,
@@ -96,7 +144,10 @@ const promote = gen(function* () {
 			commit: snapshot.promotion.commit
 		}, publications);
 		const failures = yield* failedPublications(publications);
-		if (isSome(failures)) return yield* new PromoteError({ message: `Narazu promoted ${result.version}, but couldn't publish it to every publisher:\n${failures.value}\nRun \`narazu/action/promote\` again to retry them.` });
+		if (isReadonlyArrayNonEmpty(failures)) return yield* new PromoteError({ reason: new PublicationsFailed({
+			version: result.version,
+			failures
+		}) });
 		return result;
 	}).pipe(provide(merge(backends.layerFor(settings), backends.publishersFor(settings))));
 }).pipe(withSpan("promote"));
@@ -110,7 +161,7 @@ const promoteTip = fnUntraced(function* (settings, tip) {
 	const ledger = yield* Ledger;
 	const links = yield* runLinks;
 	const commit = latestDeployment(tip.release).commit;
-	if (!(yield* git.hasCommit(commit))) return yield* new PromoteError({ message: `The repository doesn't have ${short(commit)}, the commit the release was last deployed with, so history may have been rewritten. Deploy the release again, then promote it.` });
+	if (!(yield* git.hasCommit(commit))) return yield* new PromoteError({ reason: new CommitMissing({ commit }) });
 	const projection = yield* projectVersion(settings, commit);
 	const final = yield* valueTags(projection, {
 		Promoted: (promoted) => gen(function* () {
@@ -123,7 +174,7 @@ const promoteTip = fnUntraced(function* (settings, tip) {
 		}),
 		Projected: (projected) => createTag(settings, tip, commit, projected)
 	});
-	const commits = yield* runCollect(git.commits(map(final.history.since, tagRevision), commit));
+	const commits = yield* runCollect(git.commits(map$1(final.history.since, tagRevision), commit));
 	const snapshot = yield* ledger.markPromoted(takeSnapshot(tip, {
 		versions: {
 			final: final.version,
@@ -154,19 +205,27 @@ const latestToRetry = fnUntraced(function* (settings, origin) {
 	const noTip = `The origin \`${origin}\` has no unpromoted release, so there's nothing to promote`;
 	const latest = yield* latestPromotedIn(settings, yield* git.head);
 	const snapshot = isSome(latest) ? yield* ledger.snapshot(origin, latest.value.version) : none();
-	if (isNone(snapshot)) return yield* new NoTipError({ message: `${noTip}.` });
+	if (isNone(snapshot)) return yield* new NoTipError({
+		origin,
+		purpose: "promote",
+		sentLatest: none()
+	});
 	const version = format(snapshot.value.versions.final);
 	const pending = pendingPublishers(publishers, yield* ledger.publications(snapshot.value));
-	if (!isReadonlyArrayNonEmpty(pending)) return yield* new NoTipError({ message: `${noTip}, and its latest promoted release, ${version}, has been sent to every publisher.` });
+	if (!isReadonlyArrayNonEmpty(pending)) return yield* new NoTipError({
+		origin,
+		purpose: "promote",
+		sentLatest: some(version)
+	});
 	yield* runner.notice(`${noTip}. Narazu sends its latest promoted release, ${version}, to the publishers it hasn't reached: ${titles(pending)}.`);
 	return snapshot.value;
 });
 /** The publishers the release still has to be sent to, out of the configured ones. */
 const pendingPublishers = (publishers, publications) => {
-	const names = unpublished(map$1(publishers, (publisher) => publisher.name), publications);
+	const names = unpublished(map(publishers, (publisher) => publisher.name), publications);
 	return filter(publishers, (publisher) => contains(names, publisher.name));
 };
-const titles = (publishers) => join(map$1(publishers, (publisher) => publisher.title), ", ");
+const titles = (publishers) => join(map(publishers, (publisher) => publisher.title), ", ");
 /**
 * Sends the snapshot to each publisher it hasn't reached, one after another,
 * and records the publications in the ledger. Gives every publication the
@@ -211,8 +270,10 @@ const publish = fnUntraced(function* (snapshot) {
 /** Each failed publication on a line of its own, with the publisher's problem. None if none failed. */
 const failedPublications = fnUntraced(function* (publications) {
 	const publishers = yield* Publishers;
-	const lines = getSomes(map$1(publishers, (publisher) => flatMap(get(publications, publisher.name), (publication) => publication._tag === "Failed" ? some(`- ${publisher.title}: ${publication.problem}`) : none())));
-	return isReadonlyArrayNonEmpty(lines) ? some(join(lines, "\n")) : none();
+	return getSomes(map(publishers, (publisher) => flatMap(get(publications, publisher.name), (publication) => publication._tag === "Failed" ? some({
+		publisher: publisher.title,
+		problem: publication.problem
+	}) : none())));
 });
 /**
 * Checks that no roadblock is open, then creates the tag of the release's
@@ -222,10 +283,16 @@ const failedPublications = fnUntraced(function* (publications) {
 const createTag = fnUntraced(function* (settings, tip, commit, projected) {
 	const tags = yield* Tags;
 	const open = describeOpenRoadblocks(tip.release);
-	if (isSome(open)) return yield* new PromoteError({ message: `The release ${tip.id} is roadblocked, by ${open.value}, so it can't be promoted. Fix or dismiss them first.` });
+	if (isSome(open)) return yield* new PromoteError({ reason: new ReleaseRoadblocked({
+		release: tip.id,
+		roadblocks: open.value
+	}) });
 	const version = projected.versions.projected;
 	const tag = tagFor(version, settings.tagPrefix);
-	if ((yield* tags.create(tag, commit, `Narazu promoted the release ${tip.id} as ${format(version)}.`).pipe(catchTag("TagTakenError", () => fail(new PromoteError({ message: `Another release took ${format(version)} first: the repository has the tag ${tag} already, on another commit. Nothing was changed. Run \`narazu/action/promote\` again to promote the release as the next version.` }))))) === "Existing") yield* (yield* Runner).notice(alreadyTagged(commit, tag));
+	if ((yield* tags.create(tag, commit, `Narazu promoted the release ${tip.id} as ${format(version)}.`).pipe(mapError((error) => error._tag === "TagTakenError" ? new PromoteError({ reason: new VersionTaken({
+		version: format(version),
+		tag: error.tag
+	}) }) : error))) === "Existing") yield* (yield* Runner).notice(alreadyTagged(commit, tag));
 	return {
 		version,
 		tag,

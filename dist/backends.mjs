@@ -5757,14 +5757,32 @@ var LedgerError = class extends TaggedError$1()("LedgerError", { reason: Union([
 */
 var Ledger = class extends Service$1()("narazu/Ledger") {};
 /** The origin has no tip, so there's no release for the action to work on. */
-var NoTipError = class extends TaggedError$1()("NoTipError", { message: String$1 }) {};
+var NoTipError = class extends TaggedError$1()("NoTipError", {
+	origin: String$1,
+	/** What the action would have done to the tip, such as `promote`. */
+	purpose: String$1,
+	/** The latest promoted release, when promote found it sent to every publisher already. */
+	sentLatest: Option(String$1)
+}) {
+	get message() {
+		const noTip = `The origin \`${this.origin}\` has no unpromoted release, so there's nothing to ${this.purpose}`;
+		return match(this.sentLatest, {
+			onNone: () => `${noTip}.`,
+			onSome: (version) => `${noTip}, and its latest promoted release, ${version}, has been sent to every publisher.`
+		});
+	}
+};
 /**
 * The origin's tip, for an action that works on it. Fails if the origin has
 * none. `purpose` is what the action does to it, such as `promote`.
 */
 const requireTip = fnUntraced(function* (origin, purpose) {
 	const tip = yield* (yield* Ledger).tip(origin);
-	if (isNone(tip)) return yield* new NoTipError({ message: `The origin \`${origin}\` has no unpromoted release, so there's nothing to ${purpose}.` });
+	if (isNone(tip)) return yield* new NoTipError({
+		origin,
+		purpose,
+		sentLatest: none()
+	});
 	return tip.value;
 });
 // src/backends/linear/errors.ts

@@ -2,15 +2,62 @@ import { Array, Config, Effect, Glob, Option, Result, Schema, String } from "eff
 import type { Configuration, Origin } from "./configuration.ts";
 import { input } from "./runner.ts";
 
-export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
-  message: Schema.String,
-}) {}
-
-const quoted = (origins: readonly Origin[]) =>
+const quoted = (names: ReadonlyArray<string>) =>
   Array.join(
-    Array.map(origins, (origin) => `\`${origin.name}\``),
+    Array.map(names, (name) => `\`${name}\``),
     ", ",
   );
+
+const namesOf = (origins: readonly Origin[]) => Array.map(origins, (origin) => origin.name);
+
+/** The branch matches more than one origin's branch or pattern. */
+export class BranchInSeveralOrigins extends Schema.TaggedError<BranchInSeveralOrigins>()(
+  "BranchInSeveralOrigins",
+  { branch: Schema.String, origins: Schema.Array(Schema.String) },
+) {
+  override get message() {
+    return `The branch \`${this.branch}\` matches more than one origin (${quoted(this.origins)}). A branch belongs to one origin at most.`;
+  }
+}
+
+/** The `origin` input names an origin the configuration doesn't have. */
+export class UnknownOrigin extends Schema.TaggedError<UnknownOrigin>()("UnknownOrigin", {
+  /** The origin the input names. */
+  origin: Schema.String,
+  origins: Schema.Array(Schema.String),
+}) {
+  override get message() {
+    const known = Array.isReadonlyArrayNonEmpty(this.origins)
+      ? `The origins are ${quoted(this.origins)}.`
+      : "No origins are configured.";
+    return `There's no origin called \`${this.origin}\`. ${known}`;
+  }
+}
+
+/** The run isn't on a branch, and the `origin` input isn't set. */
+export class NotOnBranch extends Schema.TaggedError<NotOnBranch>()("NotOnBranch", {}) {
+  override get message() {
+    return "This run isn't on a branch, so it has no origin. Set the `origin` input.";
+  }
+}
+
+/** The run's branch matches no origin, and the `origin` input isn't set. */
+export class BranchWithoutOrigin extends Schema.TaggedError<BranchWithoutOrigin>()(
+  "BranchWithoutOrigin",
+  { branch: Schema.String },
+) {
+  override get message() {
+    return `The branch \`${this.branch}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.`;
+  }
+}
+
+export class OriginError extends Schema.TaggedError<OriginError>()("OriginError", {
+  reason: Schema.Union([BranchInSeveralOrigins, UnknownOrigin, NotOnBranch, BranchWithoutOrigin]),
+}) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 /**
  * The origin whose branch or pattern matches the branch, if one does. A
@@ -26,7 +73,7 @@ export function matchOrigin(
   if (matches.length > 1) {
     return Result.fail(
       new OriginError({
-        message: `The branch \`${branch}\` matches more than one origin (${quoted(matches)}). A branch belongs to one origin at most.`,
+        reason: new BranchInSeveralOrigins({ branch, origins: namesOf(matches) }),
       }),
     );
   }
@@ -40,11 +87,8 @@ export function originByName(
 ): Result.Result<Origin, OriginError> {
   return Result.fromOption(
     Array.findFirst(origins, (origin) => origin.name === name),
-    () => {
-      const known =
-        origins.length === 0 ? "No origins are configured." : `The origins are ${quoted(origins)}.`;
-      return new OriginError({ message: `There's no origin called \`${name}\`. ${known}` });
-    },
+    () =>
+      new OriginError({ reason: new UnknownOrigin({ origin: name, origins: namesOf(origins) }) }),
   );
 }
 
@@ -78,15 +122,11 @@ export const requireOrigin = Effect.fnUntraced(function* (
   }
   const branch = branchOf(reference, pullRequestHead);
   if (Option.isNone(branch)) {
-    return yield* new OriginError({
-      message: "This run isn't on a branch, so it has no origin. Set the `origin` input.",
-    });
+    return yield* new OriginError({ reason: new NotOnBranch() });
   }
   const origin = yield* Effect.fromResult(matchOrigin(configuration.origins, branch.value));
   if (Option.isNone(origin)) {
-    return yield* new OriginError({
-      message: `The branch \`${branch.value}\` matches no origin. Add an origin for it to the configuration, or set the \`origin\` input.`,
-    });
+    return yield* new OriginError({ reason: new BranchWithoutOrigin({ branch: branch.value }) });
   }
   return origin.value.name;
 });

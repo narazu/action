@@ -19,10 +19,41 @@ import { parsePlainVersion } from "./core/version.ts";
 import { input, Runner, workspace } from "./runner.ts";
 import { describeIssue, YamlDocument } from "./yaml.ts";
 
+/** The configuration file breaks a rule. `problem` says which, and where. */
+export class ConfigurationInvalid extends Schema.TaggedError<ConfigurationInvalid>()(
+  "ConfigurationInvalid",
+  { source: Schema.String, problem: Schema.String },
+) {
+  override get message() {
+    return `${this.source}: ${this.problem}`;
+  }
+}
+
+/** The configuration file is there, but couldn't be read. */
+export class ConfigurationUnreadable extends Schema.TaggedError<ConfigurationUnreadable>()(
+  "ConfigurationUnreadable",
+  { path: Schema.String, cause: Schema.Defect() },
+) {
+  override get message() {
+    return `${this.path}: couldn't be read (${globalThis.String(this.cause)})`;
+  }
+}
+
+/** The configuration names no ledger, and the action works on releases. */
+export class NoLedger extends Schema.TaggedError<NoLedger>()("NoLedger", {}) {
+  override get message() {
+    return "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.";
+  }
+}
+
 export class ConfigurationError extends Schema.TaggedError<ConfigurationError>()(
   "ConfigurationError",
-  { message: Schema.String },
-) {}
+  { reason: Schema.Union([ConfigurationInvalid, ConfigurationUnreadable, NoLedger]) },
+) {
+  override get message() {
+    return this.reason.message;
+  }
+}
 
 const branchMessage = "must be a branch name or pattern, such as `main` or `hotfix/*`";
 const OriginSettings = Schema.Struct({
@@ -329,7 +360,10 @@ export function parseConfiguration(
 ): Result.Result<Configuration, ConfigurationError> {
   return Result.mapError(
     decodeConfiguration(text, { onExcessProperty: "error", errors: "all" }),
-    (error) => new ConfigurationError({ message: `${source}: ${describeIssue(error.issue)}` }),
+    (error) =>
+      new ConfigurationError({
+        reason: new ConfigurationInvalid({ source, problem: describeIssue(error.issue) }),
+      }),
   );
 }
 
@@ -344,7 +378,7 @@ export const loadConfiguration = Effect.fn("loadConfiguration")(function* (
   const fileSystem = yield* FileSystem.FileSystem;
   const fullPath = (yield* Path.Path).resolve(workspace, path);
   const cannotRead = (cause: unknown) =>
-    new ConfigurationError({ message: `${path}: couldn't be read (${String(cause)})` });
+    new ConfigurationError({ reason: new ConfigurationUnreadable({ path, cause }) });
 
   if (!(yield* fileSystem.exists(fullPath).pipe(Effect.mapError(cannotRead)))) {
     return Option.none<Configuration>();
@@ -379,10 +413,7 @@ export const actionConfiguration = Effect.gen(function* () {
 export const ledgerConfiguration = Effect.gen(function* () {
   const configuration = yield* actionConfiguration;
   if (Option.isNone(configuration.ledger)) {
-    return yield* new ConfigurationError({
-      message:
-        "The configuration names no ledger, which holds the releases this action works on. Set `ledger` to one of the `backends`.",
-    });
+    return yield* new ConfigurationError({ reason: new NoLedger() });
   }
   const withLedger: LedgerConfiguration = { ...configuration, ledger: configuration.ledger.value };
   return withLedger;
