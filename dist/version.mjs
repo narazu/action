@@ -1,6 +1,8 @@
-import { Cr as provide, E as layer, Et as format, Ka as isNone, Kr as withSpan, O as option, Qa as some, Si as provideMerge, T as runMain, Ua as getOrElse, Ya as map, Za as none, a as actionConfiguration, ar as fnUntraced, b as tagFor, bi as mergeAll, d as reportFailure, dr as fromResult, fr as gen, l as Runner, m as workflowRun, n as matchOrigin, oi as slice, qa as isSome, r as originByName, ri as padEnd, t as branchOf, u as input, w as valueTags } from "./origin.mjs";
+import { E as layer, Et as format, Fi as mergeAll, Li as provideMerge, O as option, T as runMain, Tr as provide, Zr as withSpan, _i as padEnd, _o as map, a as actionConfiguration, b as tagFor, bi as slice, bo as some, d as reportFailure, do as getOrElse, ho as isSome, l as Runner, m as workflowRun, mo as isNone, mr as gen, n as matchOrigin, pr as fromResult, r as originByName, sr as fnUntraced, t as branchOf, u as input, w as valueTags, wa as take, yo as none } from "./origin.mjs";
 import { i as Git, r as projectVersion } from "./projection.mjs";
 // src/actions/version.ts
+/** How many commits the log lists, newest first. A long history has too many to read. */
+const LISTED_COMMITS = 100;
 /** The `origin` input: the origin to report, if it's given. */
 const originName = option(input("origin"));
 /**
@@ -30,7 +32,8 @@ const version = gen(function* () {
 const reportProjected = fnUntraced(function* (tagPrefix, origin, { versions, bump, contributions, since }) {
 	const runner = yield* Runner;
 	yield* runner.info(`${contributions.length} commit(s) since ${getOrElse(since, () => "the start of history")}:`);
-	for (const contribution of contributions) yield* runner.info(`  ${slice(contribution.sha, 0, 7)} ${padEnd(contribution.bump, 5)} (${contribution.reason})`);
+	for (const contribution of take(contributions, LISTED_COMMITS)) yield* runner.info(`  ${slice(contribution.sha, 0, 7)} ${padEnd(contribution.bump, 5)} (${contribution.reason})`);
+	if (contributions.length > LISTED_COMMITS) yield* runner.info(`  and ${contributions.length - LISTED_COMMITS} more`);
 	return yield* report({
 		version: format(versions.projected),
 		tag: tagFor(versions.projected, tagPrefix),

@@ -16,10 +16,13 @@ import {
   Layer,
   Option,
   Record,
+  RequestResolver,
   type Result,
   SemVer,
+  Stream,
   String,
 } from "effect";
+import { GraphQLClient, GraphQLResolver } from "effect/graphql";
 import type { LinearConfiguration } from "../../configuration.ts";
 import {
   type Deployment,
@@ -53,7 +56,10 @@ import {
   snapshotDocument,
   stateDocument,
 } from "./documents.ts";
-import type { LedgerRelease } from "./operations/releases.graphql.ts";
+import type { LedgerRelease, Release } from "./operations/releases.graphql.ts";
+
+/** How many links or issues Narazu adds to a release in one request to Linear. */
+const ADDED_PER_REQUEST = 50;
 
 const documentTitled = (release: LedgerRelease, title: string) =>
   Array.findFirst(release.documents.nodes, (document) => document.title === title);
@@ -77,12 +83,25 @@ export const linearLedger = (configuration: LinearConfiguration) =>
     Ledger,
     Effect.gen(function* () {
       const linear = yield* LinearClient;
+      // Links and issues added at the same time share a request.
+      const createLink = GraphQLResolver.request(
+        GraphQLResolver.aliased(linear.LinkCreate).pipe(RequestResolver.batchN(ADDED_PER_REQUEST)),
+      );
+      const addIssue = GraphQLResolver.request(
+        GraphQLResolver.aliased(linear.IssueToReleaseCreate).pipe(
+          RequestResolver.batchN(ADDED_PER_REQUEST),
+        ),
+      );
       const pipelines = Record.fromEntries(
-        yield* Effect.forEach(Record.toEntries(configuration.pipelines), ([origin, name]) =>
-          Effect.map(
-            checkPipeline(linear, configuration, origin, name),
-            (pipeline) => [origin, pipeline] as const,
-          ),
+        yield* Effect.forEach(
+          Record.toEntries(configuration.pipelines),
+          ([origin, name]) =>
+            Effect.map(
+              checkPipeline(linear, configuration, origin, name),
+              (pipeline) => [origin, pipeline] as const,
+            ),
+          // Stryker disable next-line ObjectLiteral,StringLiteral: concurrency changes how fast the checks go, not what they find
+          { concurrency: "unbounded" },
         ),
       );
 
@@ -156,22 +175,22 @@ export const linearLedger = (configuration: LinearConfiguration) =>
             (first: Deployment, second: Deployment) => first.run === second.run,
           ),
           (deployment) =>
-            linear
-              .LinkCreate({
-                input: {
-                  releaseId,
-                  url: deployment.run,
-                  label: `Deployed ${String.slice(deployment.commit, 0, 7)} to ${deployment.environment}`,
-                },
-              })
-              .pipe(
-                calling("linking a workflow run to the release"),
-                Effect.flatMap(({ entityExternalLinkCreate }) =>
-                  succeeded("to link a workflow run to the release")(
-                    entityExternalLinkCreate.success,
-                  ),
+            createLink({
+              input: {
+                releaseId,
+                url: deployment.run,
+                label: `Deployed ${String.slice(deployment.commit, 0, 7)} to ${deployment.environment}`,
+              },
+            }).pipe(
+              calling("linking a workflow run to the release"),
+              Effect.flatMap(({ entityExternalLinkCreate }) =>
+                succeeded("to link a workflow run to the release")(
+                  entityExternalLinkCreate.success,
                 ),
               ),
+            ),
+          // Stryker disable next-line ObjectLiteral: concurrency changes how many requests it takes, not what they add
+          { concurrency: ADDED_PER_REQUEST },
         );
 
       /** Adds the issues the release ships to the Linear release, other than the ones it lists. */
@@ -183,12 +202,14 @@ export const linearLedger = (configuration: LinearConfiguration) =>
         Effect.forEach(
           Array.filter(release.issues, (issue) => !Array.contains(existing, issue)),
           (issue) =>
-            linear.IssueToReleaseCreate({ input: { releaseId, issueId: issue } }).pipe(
+            addIssue({ input: { releaseId, issueId: issue } }).pipe(
               calling(`adding the issue ${issue} to the release`),
               Effect.flatMap(({ issueToReleaseCreate }) =>
                 succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success),
               ),
             ),
+          // Stryker disable next-line ObjectLiteral: concurrency changes how many requests it takes, not what they add
+          { concurrency: ADDED_PER_REQUEST },
         );
 
       /** The release with that ID, if it's in the origin's pipeline. */
@@ -204,6 +225,34 @@ export const linearLedger = (configuration: LinearConfiguration) =>
           }
           return release;
         });
+
+      /** The URLs of all the release's links: those read with it, or every page if there are more. */
+      const linksOf = (release: Release.Result["release"]) =>
+        release.links.pageInfo.hasNextPage
+          ? GraphQLClient.pages(linear.ReleaseLinks, {
+              variables: { id: release.id },
+              connection: (page) => page.release.links,
+            }).pipe(
+              Stream.runCollect,
+              calling("reading the release's links"),
+              Effect.map(Array.flatMap((page) => Array.map(page.nodes, (link) => link.url))),
+            )
+          : Effect.succeed(Array.map(release.links.nodes, (link) => link.url));
+
+      /** The identifiers of all the release's issues: those read with it, or every page if there are more. */
+      const issuesOf = (release: Release.Result["release"]) =>
+        release.issues.pageInfo.hasNextPage
+          ? GraphQLClient.pages(linear.ReleaseIssues, {
+              variables: { id: release.id },
+              connection: (page) => page.release.issues,
+            }).pipe(
+              Stream.runCollect,
+              calling("reading the release's issues"),
+              Effect.map(
+                Array.flatMap((page) => Array.map(page.nodes, (issue) => issue.identifier)),
+              ),
+            )
+          : Effect.succeed(Array.map(release.issues.nodes, (issue) => issue.identifier));
 
       const tip = (origin: string) =>
         Effect.gen(function* () {
@@ -309,16 +358,8 @@ export const linearLedger = (configuration: LinearConfiguration) =>
               })
               .pipe(calling(`updating the ${STATE_TITLE} document`));
             yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
-            yield* addRunLinks(
-              id,
-              Array.map(current.links.nodes, (link) => link.url),
-              release,
-            );
-            yield* addIssues(
-              id,
-              Array.map(current.issues.nodes, (issue) => issue.identifier),
-              release,
-            );
+            yield* addRunLinks(id, yield* linksOf(current), release);
+            yield* addIssues(id, yield* issuesOf(current), release);
           }),
 
         markPromoted: (snapshot: Snapshot) =>

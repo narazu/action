@@ -3,6 +3,7 @@ import { Array, ConfigProvider, Effect, Layer, Option, Ref, String } from "effec
 import { githubPublisher } from "../src/backends/github/publisher.ts";
 import { GITHUB_API_VERSION } from "../src/github/api-version.ts";
 import type { Snapshot } from "../src/core/release.ts";
+import { withoutWaiting } from "./helpers/clock.ts";
 import { type FakeGitHubState, makeFakeGitHub, RELEASES_URL, withTag } from "./helpers/github.ts";
 import { release, snapshotOf } from "./helpers/ledger-contract.ts";
 
@@ -42,7 +43,7 @@ const publishTo = (
 /** The error publishing fails with. */
 const failureOf = (setUp: (state: FakeGitHubState) => FakeGitHubState) =>
   Effect.gen(function* () {
-    const { outcome } = yield* publishTo(setUp);
+    const { outcome } = yield* withoutWaiting(publishTo(setUp));
     if (outcome._tag === "Success") return yield* Effect.die("expected publishing to fail");
     if (outcome.failure._tag !== "PublishError") return yield* Effect.die(outcome.failure);
     return outcome.failure;

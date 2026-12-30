@@ -103,6 +103,19 @@ export const initialLinearState: FakeLinearState = {
   failing: [],
 };
 
+/** How many links or issues Linear answers with at once, as Narazu asks. */
+const PAGE_SIZE = 250;
+
+/** A page of `items`, after the cursor of the last one the previous page had. */
+const pageOf = <Item>(items: ReadonlyArray<Item>, after?: string | null) => {
+  const start = after === undefined || after === null ? 0 : globalThis.Number(after);
+  const end = start + PAGE_SIZE;
+  return {
+    nodes: Array.take(Array.drop(items, start), PAGE_SIZE),
+    pageInfo: { hasNextPage: end < items.length, endCursor: globalThis.String(end) },
+  };
+};
+
 /** A GraphQL error answer, as Linear gives it, with its `extensions.code`. */
 export const responseError = (message: string, code: string) =>
   new GraphQLClientError.ResponseError({ errors: [{ message, extensions: { code } }] });
@@ -164,8 +177,8 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
         updatedAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
         stage: { id: stage.id, type: stage.type },
         documents: { nodes: release.documents },
-        links: { nodes: Array.map(release.links, (link) => ({ url: link.url })) },
-        issues: { nodes: Array.map(release.issues, (identifier) => ({ identifier })) },
+        links: pageOf(Array.map(release.links, (link) => ({ url: link.url }))),
+        issues: pageOf(Array.map(release.issues, (identifier) => ({ identifier }))),
       }));
 
     const releasesWhere = (keep: (release: FakeRelease, stage: FakeStage) => boolean) =>
@@ -227,6 +240,32 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
             release: { pipeline: { id: release.pipelineId }, ...(yield* asLedgerRelease(release)) },
           };
         }),
+      ),
+
+      ReleaseLinks: operation(
+        "ReleaseLinks",
+        ({ id, after }: { readonly id: string; readonly after?: string | null | undefined }) =>
+          Effect.map(findRelease("ReleaseLinks", id), (release) => ({
+            release: {
+              links: pageOf(
+                Array.map(release.links, (link) => ({ url: link.url })),
+                after,
+              ),
+            },
+          })),
+      ),
+
+      ReleaseIssues: operation(
+        "ReleaseIssues",
+        ({ id, after }: { readonly id: string; readonly after?: string | null | undefined }) =>
+          Effect.map(findRelease("ReleaseIssues", id), (release) => ({
+            release: {
+              issues: pageOf(
+                Array.map(release.issues, (identifier) => ({ identifier })),
+                after,
+              ),
+            },
+          })),
       ),
 
       OpenReleases: operation("OpenReleases", ({ pipeline: id }: { readonly pipeline: string }) =>

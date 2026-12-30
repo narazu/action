@@ -13,9 +13,11 @@ query IssueByNumber($team: String!, $number: Float!) {
 }
 
 # The issues a pull request is linked to: Linear's GitHub integration links
-# each one with an attachment, whose URL is the pull request's.
+# each one with an attachment, whose URL is the pull request's. Linear refuses
+# a query over 10,000 points, and Narazu sends many of these in one, so each
+# asks for no more than it needs.
 query AttachmentsForUrl($url: String!) {
-  attachmentsForURL(url: $url, first: 250) {
+  attachmentsForURL(url: $url, first: 100) {
     nodes {
       issue {
         identifier

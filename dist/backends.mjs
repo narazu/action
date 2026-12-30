@@ -1,4 +1,4 @@
-import { $ as TaggedError$1, $a as Number$2, $n as die$1, $r as toStep, $t as stringOrRedacted, A as ArraySchema, Aa as seconds, Ai as TracerEnabled$1, An as toReadableStreamEffect, Ar as service, At as empty$3, B as Literals, Ba as flatMap$2, Bi as dedupeWith, Bn as all, Br as uninterruptibleMask, Bt as fromRecordUnsafe, Ca as succeed$1, Ci as succeed$2, Cn as retry, Ct as tag, D as String$2, Da as max, Di as doneUnsafe, Dn as succeed$3, Dr as runSync, Dt as omit, Ea as isZero, Ei as _await, En as runHead, Et as format$1, F as DurationFromMillis, Fa as getOrUndefined$1, Fi as TaggedError, Fn as unbounded, Fr as sync, Ft as stripSearchAndHash, Ga as getOrUndefined, Gi as findFirst, Gn as cached, Gr as withParentSpan, Gt as remove, H as Null, Ha as fromUndefinedOr, Hi as empty$6, Hn as as, Hr as useSpan, Ht as isRedactedName, I as Error$1, Ia as getUnsafe, Ii as append, In as makeUnsafe, Ir as tapError, It as unwrap, J as Record, Ji as fromIterable, Jn as catchTag, Jr as zipWith, Jt as setAll, K as Option, Ka as isNone, Ki as flatMap$1, Kn as callback, Kt as retryAfterDelay, L as Finite, La as merge$1, Li as appendAll$1, Ln as interrupt$1, Lr as timeoutOrElse, Lt as CurrentRedactedNames$1, M as DateTimeUtc, Ma as Service$1, Mi as DisablePropagation, Mn as endUnsafe, Mr as succeed, Mt as redactUrl, N as DateTimeUtcFromString, Na as empty$2, Ni as Error$2, Nn as failCauseUnsafe, Nr as succeedNone, Nt as setAll$1, Oa as millis, Oi as makeUnsafe$1, On as suspend$1, Or as scope, Ot as CurrentRedactedNames, P as Defect, Pa as get$1, Pi as TaggedClass, Pn as offerUnsafe, Pr as suspend, Pt as fromBody, Q as StructWithRest, Qa as some, Qn as delay, Qr as setInputType, Qt as value, R as Int, Ri as contains, Rr as tryPromise, Rt as empty$4, Sn as provideContext$1, Sr as orElseSucceed, St as refine, Ta as fromInputUnsafe, Ti as provide, Tr as provideService, Tt as withDecodingDefaultKey, U as NullOr, Ua as getOrElse, Ui as filter, Un as asSome, Ur as void_, Ut as merge$2, V as NonEmptyArray, Va as fromNullishOr, Vn as andThen, Vr as updateContext, Vt as isHeaders, W as Number$1, Wa as getOrThrow$1, Wn as asVoid, Wr as withFiber, Wt as parseRetryAfter$1, X as String$1, Xa as match, Xi as getSomes, Xn as context, Xr as fromStep, Y as SemVerFromString, Ya as map$2, Yi as get$2, Yn as catch_, Yr as exponential, Yt as fromSetCookie, Z as Struct, Za as none, Zi as head, Zn as contextWith, Zr as modifyDelay, Zt as make$7, _i as isFailReason, _o as identity, _r as mapError, _t as isMinCodePoints, ai as replace, an as decodeText, ao as NodeInspectSymbol, ar as fnUntraced, at as decodeEffect, b as tagFor, ba as isSuccess, bi as mergeAll, bn as mkArrayBuffer, br as onError, bt as optional, c as describeIssue, ci as toUpperCase, cn as ensuring, co as redact, cr as forkIn, ct as decodeTo, da as fromEntries, di as Clock, dn as flattenIterable, do as isTagged, dr as fromResult, dt as encodeResult, ea as isReadonlyArrayNonEmpty, eo as mapInput, er as ensuring$1, et as TaggedStruct, f as repository, fa as get$3, fi as clockWith, fo as constFalse, fr as gen, ft as fromJsonString, ga as fail$4, gi as hasInterrupts, go as dual, gr as map, gt as isMaxCodePoints, ha as toEntries, hi as findError, hn as interruptWhen, ho as constant, hr as isEffect, ht as isInt, ia as reduce, ii as repeat, in as concat$1, io as Class, it as declare, j as Boolean, ja as Reference, ji as TracerTimingEnabled$1, jn as unwrap$1, jr as sleep, jt as fromInput, k as withDefault, ka as min, ki as fail$3, kn as takeWhile, kr as scoped, kt as appendAll, ln as fail$1, lo as hasProperty, lt as decodeUnknownEffect, ma as map$3, mi as fail$2, mn as fromReadableStream, mo as constVoid, mr as interrupt, na as lastNonEmpty, ni as matchAll, nn as transform, no as setStackTraceLimit, nr as failCause, nt as Union, oa as some$1, oi as slice, on as die, oo as format, or as forEach, pi as done, pn as fromQueue, po as constTrue, pr as ignore, q as OptionFromOptionalKey, qa as isSome, qi as flatten, qr as zip, qt as set, ra as map$1, rn as now, ro as BaseProto, rr as flatMap, rt as Unknown, s as YamlDocument, sa as sort, sn as empty$5, sr as forever, st as decodeResult, ta as join, ti as match$1, tn as transform$1, to as getStackTraceLimit, tr as fail, u as input, un as filter$1, uo as isNotUndefined, ur as fromOption, ut as encodeEffect, va as getOrThrow, vi as effect, vn as mapEffect, vo as pipeArguments, vr as matchCauseEffect, vt as isSchema, wa as try_, wi as addFinalizer, wr as provideContext, wt as toCodecJson, xa as mapError$2, xi as provide$1, xr as onInterrupt, xt as optionalKey, ya as isFailure, yn as mapError$1, yr as never, yt as makeFilter, z as Json, zi as dedupe, zn as acquireRelease, zr as try_$1, zt as fromInput$1 } from "./origin.mjs";
+import { $ as TaggedError$1, $a as Service$1, $i as appendAll$1, $n as delay, $r as zip, $t as stringOrRedacted, A as ArraySchema, Ai as hasInterrupts, An as takeWhile, Ao as redact, At as empty$3, B as Literals, Ba as succeed$1, Bi as provide, Bn as acquireRelease, Bo as flow, Br as sync, Bt as fromRecordUnsafe, Ca as sort, Cn as provideContext$1, Co as getStackTraceLimit, Cr as onInterrupt, Ct as tag, D as String$2, Di as done, Dn as runHead, Do as NodeInspectSymbol, Dr as provideService, Dt as omit, Ei as clockWith, Eo as Class, Er as provideContext, Et as format$1, F as DurationFromMillis, Fa as getOrThrow, Fi as mergeAll, Fn as offerUnsafe, Fo as constFalse, Fr as service, Ft as stripSearchAndHash, Ga as isZero, Gi as TracerEnabled$1, Gn as asVoid, Gr as uninterruptibleMask, Gt as remove, H as Null, Ha as normalizeNonEmpty, Hi as doneUnsafe, Hn as andThen, Ho as pipeArguments, Hr as timeoutOrElse, Ht as isRedactedName, I as Error$1, Ia as isFailure, Ii as provide$1, In as unbounded, Io as constTrue, Ir as sleep, It as unwrap, J as Record, Ja as min, Ji as ParentSpan, Jr as void_, Jt as setAll, K as Option, Ka as max, Ki as TracerTimingEnabled$1, Kn as cached, Kr as updateContext, Kt as retryAfterDelay$1, L as Finite, La as isSuccess, Ln as makeUnsafe, Lo as constVoid, Lr as succeed, Lt as CurrentRedactedNames$1, M as DateTimeUtc, Ma as toEntries, Mi as isTimeoutError, Mn as unwrap$1, Mo as isNotUndefined, Mr as runSync, Mt as redactUrl, N as DateTimeUtcFromString, Na as fail$4, Ni as effect, Nn as endUnsafe, No as isTagged, Nr as scope, Nt as setAll$1, Oa as fromEntries, Oi as fail$2, On as succeed$3, Oo as format, Or as repeat, Ot as CurrentRedactedNames, P as Defect, Pn as failCauseUnsafe, Po as or, Pr as scoped, Pt as fromBody, Q as StructWithRest, Qa as Reference, Qi as append, Qn as contextWith, Qr as yieldNow, Qt as value, R as Int, Ra as mapError$2, Ri as succeed$2, Rn as interrupt$1, Ro as constant, Rr as succeedNone, Rt as empty$4, Sa as some$1, Si as toUpperCase, Sn as paginate, So as mapInput, Sr as onError, St as refine, Ti as Clock, Tn as runCollect, To as BaseProto, Tt as withDecodingDefaultKey, U as NullOr, Ua as fromInputUnsafe, Ui as makeUnsafe$1, Un as as, Ur as tryPromise, Ut as merge$2, V as NonEmptyArray, Va as try_, Vi as _await, Vn as all, Vo as identity, Vr as tapError, Vt as isHeaders, W as Number$1, Wa as isLessThanOrEqualTo, Wi as fail$3, Wn as asSome, Wr as try_$1, Wt as parseRetryAfter$2, X as String$1, Xa as seconds, Xi as TaggedClass, Xn as catch_, Xr as withParentSpan, Y as SemVerFromString, Ya as minutes, Yi as Error$2, Yn as catchTag, Yr as withFiber, Yt as fromSetCookie, Z as Struct, Za as zero, Zi as TaggedError, Zn as context, Zt as make$7, _a as join, _o as map$2, _r as isEffect, _t as isMinCodePoints, aa as filter, ai as set$1, an as decodeText, ao as merge$1, ar as flatMap, at as decodeEffect, b as tagFor, ba as reduce, bi as slice, bn as mkArrayBuffer, bo as some, br as matchCauseEffect, bt as optional, c as describeIssue, ca as flatMap$1, ci as fromStep, cn as ensuring, co as flatMap$2, cr as forEach, ct as decodeTo, da as get$3, di as setInputType, dn as flattenIterable, do as getOrElse, dt as encodeResult, ea as contains, ei as zipWith, eo as add, er as die$1, et as TaggedStruct, f as repository, fa as getSomes, fi as toStep, fo as getOrThrow$1, fr as fromOption, ft as fromJsonString, ga as isReadonlyArrayNonEmpty, gi as matchAll, gr as interrupt, gt as isMaxCodePoints, hi as match$1, hn as interruptWhen, ho as isSome, hr as ignore, ht as isInt, ia as empty$7, ii as get$2, in as concat$1, io as getUnsafe, ir as failCause, it as declare, j as Boolean, ja as map$3, ji as isFailReason, jn as toReadableStreamEffect, jo as hasProperty, jr as retry, jt as fromInput, k as withDefault, ka as get$4, ki as findError, kn as suspend$1, kr as request$1, kt as appendAll, la as flatten, li as isSchedule, ln as fail$1, lo as fromNullishOr, lr as forever$1, lt as decodeUnknownEffect, mn as fromReadableStream, mo as isNone, mr as gen, na as dedupeWith, ni as of, nn as transform, no as get$1, nr as exit, nt as Union, oi as exponential, on as die, pa as head, pi as while_, pn as fromQueue, po as getOrUndefined, pr as fromResult, q as OptionFromOptionalKey, qa as millis, qi as DisablePropagation, qn as callback, qr as useSpan, qt as set, ri as empty$6, rn as now, ro as getOrUndefined$1, rr as fail, rt as Unknown, s as YamlDocument, sa as findFirst, si as forever, sn as empty$5, sr as fnUntraced, st as decodeResult, ta as dedupe, ti as equalBatchKeys, tn as transform$1, to as empty$2, tr as ensuring$1, u as input, ua as fromIterable, ui as modifyDelay, un as filter$1, uo as fromUndefinedOr, ur as forkIn, ut as encodeEffect, va as lastNonEmpty, vi as repeat$1, vn as mapEffect, vo as match, vr as map, vt as isSchema, wn as retry$1, wo as setStackTraceLimit, wr as orElseSucceed, wt as toCodecJson, xo as Number$2, xr as never, xt as optionalKey, ya as map$1, yi as replace, yn as mapError$1, yo as none, yr as mapError, yt as makeFilter, z as Json, zi as addFinalizer, zo as dual, zr as suspend, zt as fromInput$1 } from "./origin.mjs";
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/References.js
 /**
 * Context reference for controlling whether tracing is enabled globally. When set to false,
@@ -86,11 +86,11 @@ const TracerEnabled = TracerEnabled$1;
 */
 const TracerTimingEnabled = TracerTimingEnabled$1;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/http/HttpBody.js
-const TypeId$10 = "~effect/http/HttpBody";
+const TypeId$11 = "~effect/http/HttpBody";
 var Proto$4 = class {
-	[TypeId$10];
+	[TypeId$11];
 	constructor() {
-		this[TypeId$10] = TypeId$10;
+		this[TypeId$11] = TypeId$11;
 	}
 	[NodeInspectSymbol]() {
 		return this.toJSON();
@@ -237,7 +237,7 @@ const urlTemplate = (url, path) => path?.template !== void 0 && stripSearchAndHa
 * @stability unstable
 * @since 4.0.0
 */
-const TypeId$9 = "~effect/http/HttpClientError";
+const TypeId$10 = "~effect/http/HttpClientError";
 /**
 * Returns `true` when a value is an `HttpClientError`.
 *
@@ -245,7 +245,7 @@ const TypeId$9 = "~effect/http/HttpClientError";
 * @category guards
 * @since 4.0.0
 */
-const isHttpClientError = (u) => hasProperty(u, TypeId$9);
+const isHttpClientError = (u) => hasProperty(u, TypeId$10);
 /**
 * Error wrapper for HTTP client failures, exposing the failed request and the optional response through its `reason`.
 *
@@ -267,7 +267,7 @@ var HttpClientError = class extends (/*#__PURE__*/ TaggedError("HttpClientError"
 	* @stability unstable
 	* @since 4.0.0
 	*/
-	[TypeId$9] = TypeId$9;
+	[TypeId$10] = TypeId$10;
 	/**
 	* HTTP request associated with the client failure.
 	*
@@ -617,9 +617,9 @@ const baseUrl = () => {
 	}
 };
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/http/HttpClientRequest.js
-const TypeId$8 = "~effect/http/HttpClientRequest";
+const TypeId$9 = "~effect/http/HttpClientRequest";
 const Proto$3 = {
-	[TypeId$8]: TypeId$8,
+	[TypeId$9]: TypeId$9,
 	...BaseProto,
 	toJSON() {
 		return {
@@ -643,7 +643,7 @@ const Proto$3 = {
 * @category constructors
 * @since 4.0.0
 */
-function makeWith$1(method, url, urlParams, hash, headers, body) {
+function makeWith$2(method, url, urlParams, hash, headers, body) {
 	const self = Object.create(Proto$3);
 	self.method = method;
 	self.url = url;
@@ -660,7 +660,7 @@ function makeWith$1(method, url, urlParams, hash, headers, body) {
 * @category constructors
 * @since 4.0.0
 */
-const empty = /*#__PURE__*/ makeWith$1("GET", "", empty$3, /*#__PURE__*/ none(), empty$4, empty$1);
+const empty = /*#__PURE__*/ makeWith$2("GET", "", empty$3, /*#__PURE__*/ none(), empty$4, empty$1);
 /**
 * Creates a request constructor for the specified HTTP method.
 *
@@ -715,7 +715,7 @@ const modify = /*#__PURE__*/ dual(2, (self, options) => {
 * @category combinators
 * @since 4.0.0
 */
-const setMethod = /*#__PURE__*/ dual(2, (self, method) => makeWith$1(method, self.url, self.urlParams, self.hash, self.headers, self.body));
+const setMethod = /*#__PURE__*/ dual(2, (self, method) => makeWith$2(method, self.url, self.urlParams, self.hash, self.headers, self.body));
 /**
 * Sets a single request header, replacing any existing value for that header.
 *
@@ -723,7 +723,7 @@ const setMethod = /*#__PURE__*/ dual(2, (self, method) => makeWith$1(method, sel
 * @category combinators
 * @since 4.0.0
 */
-const setHeader = /*#__PURE__*/ dual(3, (self, key, value) => makeWith$1(self.method, self.url, self.urlParams, self.hash, set(self.headers, key, value), self.body));
+const setHeader = /*#__PURE__*/ dual(3, (self, key, value) => makeWith$2(self.method, self.url, self.urlParams, self.hash, set(self.headers, key, value), self.body));
 /**
 * Sets multiple request headers from an input collection, replacing existing values with matching names.
 *
@@ -731,7 +731,7 @@ const setHeader = /*#__PURE__*/ dual(3, (self, key, value) => makeWith$1(self.me
 * @category combinators
 * @since 4.0.0
 */
-const setHeaders = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.method, self.url, self.urlParams, self.hash, setAll(self.headers, input), self.body));
+const setHeaders = /*#__PURE__*/ dual(2, (self, input) => makeWith$2(self.method, self.url, self.urlParams, self.hash, setAll(self.headers, input), self.body));
 /**
 * Sets the `Authorization` header using a bearer token.
 *
@@ -764,13 +764,13 @@ const acceptJson = /*#__PURE__*/ accept("application/json");
 * @since 4.0.0
 */
 const setUrl = /*#__PURE__*/ dual(2, (self, url) => {
-	if (typeof url === "string") return makeWith$1(self.method, url, self.urlParams, self.hash, self.headers, self.body);
+	if (typeof url === "string") return makeWith$2(self.method, url, self.urlParams, self.hash, self.headers, self.body);
 	const clone = new URL(url.toString());
 	const urlParams = fromInput(clone.searchParams);
 	const hash = fromNullishOr(clone.hash === "" ? void 0 : clone.hash.slice(1));
 	clone.search = "";
 	clone.hash = "";
-	return makeWith$1(self.method, clone.toString(), urlParams, hash, self.headers, self.body);
+	return makeWith$2(self.method, clone.toString(), urlParams, hash, self.headers, self.body);
 });
 /**
 * Prepends a URL segment to the request URL, inserting or trimming one slash as needed.
@@ -781,7 +781,7 @@ const setUrl = /*#__PURE__*/ dual(2, (self, url) => {
 */
 const prependUrl = /*#__PURE__*/ dual(2, (self, path) => {
 	if (path === "") return self;
-	return makeWith$1(self.method, joinSegments(path, self.url), self.urlParams, self.hash, self.headers, self.body);
+	return makeWith$2(self.method, joinSegments(path, self.url), self.urlParams, self.hash, self.headers, self.body);
 });
 const joinSegments = (first, second) => {
 	const endsWithSlash = first.endsWith("/");
@@ -795,7 +795,7 @@ const joinSegments = (first, second) => {
 * @category combinators
 * @since 4.0.0
 */
-const setUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.method, self.url, setAll$1(self.urlParams, input), self.hash, self.headers, self.body));
+const setUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$2(self.method, self.url, setAll$1(self.urlParams, input), self.hash, self.headers, self.body));
 /**
 * Appends query parameters from an input collection without removing existing values for matching names.
 *
@@ -803,7 +803,7 @@ const setUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.meth
 * @category combinators
 * @since 4.0.0
 */
-const appendUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.method, self.url, appendAll(self.urlParams, input), self.hash, self.headers, self.body));
+const appendUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$2(self.method, self.url, appendAll(self.urlParams, input), self.hash, self.headers, self.body));
 /**
 * Sets the URL fragment on a request without the leading `#`.
 *
@@ -811,7 +811,7 @@ const appendUrlParams = /*#__PURE__*/ dual(2, (self, input) => makeWith$1(self.m
 * @category combinators
 * @since 4.0.0
 */
-const setHash = /*#__PURE__*/ dual(2, (self, hash) => makeWith$1(self.method, self.url, self.urlParams, some(hash), self.headers, self.body));
+const setHash = /*#__PURE__*/ dual(2, (self, hash) => makeWith$2(self.method, self.url, self.urlParams, some(hash), self.headers, self.body));
 /**
 * Sets the request body and updates `Content-Type` and `Content-Length` headers from the body metadata when available.
 *
@@ -820,7 +820,7 @@ const setHash = /*#__PURE__*/ dual(2, (self, hash) => makeWith$1(self.method, se
 * @since 4.0.0
 */
 const setBody = /*#__PURE__*/ dual(2, (self, body) => {
-	return makeWith$1(self.method, self.url, self.urlParams, self.hash, updateHeaders(self.headers, body), body);
+	return makeWith$2(self.method, self.url, self.urlParams, self.hash, updateHeaders(self.headers, body), body);
 });
 /**
 * Sets a JSON request body using unsafe JSON encoding.
@@ -859,7 +859,7 @@ function toUrl(self) {
 * @category type IDs
 * @since 4.0.0
 */
-const TypeId$7 = "~effect/http/HttpIncomingMessage";
+const TypeId$8 = "~effect/http/HttpIncomingMessage";
 /**
 * Creates a decoder that reads an incoming message's JSON body and decodes it with the supplied schema.
 *
@@ -919,7 +919,7 @@ const getWebSource = (self) => self[WebSourceSymbol]?.();
 * @category type IDs
 * @since 4.0.0
 */
-const TypeId$6 = "~effect/http/HttpClientResponse";
+const TypeId$7 = "~effect/http/HttpClientResponse";
 /**
 * Wraps a Web `Response` and its original `HttpClientRequest` as an `HttpClientResponse`.
 *
@@ -957,16 +957,16 @@ const filterStatusOk = (self) => self.status >= 200 && self.status < 300 ? succe
 	description: "non 2xx status code"
 }) }));
 var WebHttpClientResponse = class extends Class {
+	[TypeId$8];
 	[TypeId$7];
-	[TypeId$6];
 	request;
 	source;
 	constructor(request, source) {
 		super();
 		this.request = request;
 		this.source = source;
+		this[TypeId$8] = TypeId$8;
 		this[TypeId$7] = TypeId$7;
-		this[TypeId$6] = TypeId$6;
 	}
 	toJSON() {
 		return inspect(this, {
@@ -1135,7 +1135,7 @@ const addHeaderAttributes = (span, phase, headers, filter, redactedNames) => {
 	}
 };
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/http/HttpClient.js
-const TypeId$5 = "~effect/http/HttpClient";
+const TypeId$6 = "~effect/http/HttpClient";
 /**
 * Service tag for the default outgoing HTTP client service.
 *
@@ -1156,7 +1156,7 @@ const HttpClient = /*#__PURE__*/ Service$1("effect/HttpClient");
 * @category mapping
 * @since 4.0.0
 */
-const transformResponse = /*#__PURE__*/ dual(2, (self, f) => makeWith((request) => f(self.postprocess(request)), self.preprocess));
+const transformResponse = /*#__PURE__*/ dual(2, (self, f) => makeWith$1((request) => f(self.postprocess(request)), self.preprocess));
 /**
 * Constructs an `HttpClient.With` from a preprocessing function and a postprocessing function.
 *
@@ -1168,7 +1168,7 @@ const transformResponse = /*#__PURE__*/ dual(2, (self, f) => makeWith((request) 
 * @category constructors
 * @since 4.0.0
 */
-const makeWith = (postprocess, preprocess) => {
+const makeWith$1 = (postprocess, preprocess) => {
 	const self = Object.create(Proto$2);
 	self.preprocess = preprocess;
 	self.postprocess = postprocess;
@@ -1178,7 +1178,7 @@ const makeWith = (postprocess, preprocess) => {
 	return self;
 };
 const Proto$2 = {
-	[TypeId$5]: TypeId$5,
+	[TypeId$6]: TypeId$6,
 	pipe() {
 		return pipeArguments(this, arguments);
 	},
@@ -1203,7 +1203,7 @@ const Proto$2 = {
 * @category constructors
 * @since 4.0.0
 */
-const make$4 = (f) => makeWith((effect) => flatMap(effect, (request) => withFiber((fiber) => {
+const make$4 = (f) => makeWith$1((effect) => flatMap(effect, (request) => withFiber((fiber) => {
 	const scope = fiber.getRef(RequestScope);
 	const controller = new AbortController();
 	const urlParamsRedactedNames = fiber.getRef(CurrentRedactedNames);
@@ -1272,7 +1272,53 @@ const endSpanWithStatusError = (fiber, span, request, response) => {
 * @category mapping
 * @since 4.0.0
 */
-const mapRequest$1 = /*#__PURE__*/ dual(2, (self, f) => makeWith(self.postprocess, (request) => map(self.preprocess(request), f)));
+const mapRequest$1 = /*#__PURE__*/ dual(2, (self, f) => makeWith$1(self.postprocess, (request) => map(self.preprocess(request), f)));
+/**
+* Retries common transient errors, such as rate limiting, timeouts or network issues.
+*
+* **When to use**
+*
+* Use to focus on retrying errors, transient responses, or both.
+*
+* **Details**
+*
+* Specifying a `while` predicate allows you to consider other errors as
+* transient, and is ignored in "response-only" mode.
+*
+* A `Retry-After` header on a transient response, or on the response of a
+* status code error, sets the minimum delay before the next attempt. `times`
+* does not bound that wait; add `Schedule.while(retryAfterAtMost(max))` to the
+* `schedule` to stop when the server requests a delay greater than `max`.
+*
+* @see {@link retryAfterAtMost} for rejecting long server-requested delays
+* @stability unstable
+* @category error handling
+* @since 4.0.0
+*/
+const retryTransient = /*#__PURE__*/ dual(2, (self, options) => {
+	const isOnlySchedule = isSchedule(options);
+	const retryOn = isOnlySchedule ? "errors-and-responses" : options.retryOn ?? "errors-and-responses";
+	const schedule = withRetryAfter(isOnlySchedule ? options : options.schedule ?? forever);
+	const times = isOnlySchedule ? void 0 : options.times;
+	return transformResponse(self, flow(retryOn === "errors-only" ? identity : repeat({
+		schedule,
+		times,
+		while: isTransientResponse
+	}), retryOn === "response-only" ? identity : retry({
+		while: isOnlySchedule || options.while === void 0 ? isTransientError : or(isTransientError, options.while),
+		schedule,
+		times
+	})));
+});
+const retryAfterDelay = (nowMillis, value) => {
+	if (value === void 0) return;
+	const retryAfter = parseRetryAfter$2(value);
+	return isSuccess(retryAfter) ? retryAfterDelay$1(retryAfter.success, nowMillis) : void 0;
+};
+const parseRetryAfter$1 = (nowMillis, value) => {
+	const delay = retryAfterDelay(nowMillis, value);
+	return delay === void 0 ? void 0 : max(delay, millis(1));
+};
 /**
 * Context reference for a predicate that disables client-side tracing for matching outgoing requests.
 *
@@ -1386,8 +1432,8 @@ var InterruptibleResponse = class {
 		this.original = original;
 		this.controller = controller;
 	}
-	[TypeId$6] = TypeId$6;
 	[TypeId$7] = TypeId$7;
+	[TypeId$8] = TypeId$8;
 	applyInterrupt(effect) {
 		return suspend(() => {
 			responseRegistry.unregister(this.original);
@@ -1455,6 +1501,118 @@ var InterruptibleResponse = class {
 		return pipeArguments(this, arguments);
 	}
 };
+/**
+* Returns `true` for an error that `retryTransient` retries by default: a
+* timeout, a transport error, or a status code error with a transient response.
+*
+* **When to use**
+*
+* Use to classify failures the same way `retryTransient` does, for example in a
+* custom retry policy or a circuit breaker.
+*
+* **Example** (Classifying client errors)
+*
+* ```ts import.meta.vitest
+* import { Cause } from "effect"
+* import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http"
+*
+* const request = HttpClientRequest.get("https://example.com")
+* const transportError = new HttpClientError.HttpClientError({
+*   reason: new HttpClientError.TransportError({ request })
+* })
+*
+* HttpClient.isTransientError(transportError) // => true
+* HttpClient.isTransientError(new Cause.TimeoutError()) // => true
+* HttpClient.isTransientError(new Error("boom")) // => false
+* ```
+*
+* @see {@link isTransientResponse} for the response statuses it accepts
+* @see {@link retryTransient} for the retry policy that uses it
+* @stability unstable
+* @category predicates
+* @since 4.1.0
+*/
+const isTransientError = (error) => isTimeoutError(error) || isTransientHttpError(error);
+const isTransientHttpError = (error) => isHttpClientError(error) && (error.reason._tag === "TransportError" || error.reason._tag === "StatusCodeError" && isTransientResponse(error.reason.response));
+const retryAfterHeaderOf = (input) => {
+	return (isHttpClientError(input) ? input.response : hasProperty(input, "~effect/http/HttpClientResponse") ? input : void 0)?.headers["retry-after"];
+};
+const retryAfterOf = (input, nowMillis) => parseRetryAfter$1(nowMillis, retryAfterHeaderOf(input));
+/**
+* Creates a predicate for `Schedule.while` that returns `false` when the
+* server requests a `Retry-After` delay greater than `max`.
+*
+* **When to use**
+*
+* Use with `retryTransient` to stop retries before a long `Retry-After` sleep.
+*
+* **Details**
+*
+* Reads the header from an `HttpClientResponse` or the response of an
+* `HttpClientError`. Returns `true` for delays at or below `max` and for inputs
+* without a valid header, including application errors. HTTP dates are compared
+* with the schedule's `now`.
+*
+* When the predicate returns `false`, `Schedule.while` stops before sleeping.
+* `retryTransient` then returns the last response or fails with the original error.
+*
+* **Gotchas**
+*
+* `max` limits the delay requested by the server, not the schedule's delay or
+* total retry time. `retryTransient` honors the header's delay automatically;
+* with `HttpClient.retry` or `Effect.retry`, the schedule supplies the delay.
+*
+* **Example** (Giving up on a long Retry-After)
+*
+* ```ts
+* import { Effect, Schedule } from "effect"
+* import { HttpClient } from "effect/http"
+*
+* const program = Effect.gen(function*() {
+*   const client = (yield* HttpClient.HttpClient).pipe(
+*     HttpClient.retryTransient({
+*       times: 3,
+*       schedule: Schedule.exponential("100 millis").pipe(
+*         Schedule.while(HttpClient.retryAfterAtMost("30 seconds"))
+*       )
+*     })
+*   )
+*   return yield* client.get("https://example.com")
+* })
+* ```
+*
+* @see {@link retryTransient} for the retry policy that honors `Retry-After`
+* @stability unstable
+* @category predicates
+* @since 4.1.8
+*/
+const retryAfterAtMost = (max) => {
+	const limit = fromInputUnsafe(max);
+	return ({ input, now }) => {
+		const delay = retryAfterDelay(now, retryAfterHeaderOf(input));
+		return delay === void 0 || isLessThanOrEqualTo(delay, limit);
+	};
+};
+const withRetryAfter = (schedule) => fromStep(map(toStep(schedule), (step) => (now, input) => {
+	const retryAfter = retryAfterOf(input, now);
+	if (retryAfter === void 0) return step(now, input);
+	return map(step(now, input), ([output, delay]) => [output, max(delay, retryAfter)]);
+}));
+/**
+* Returns `true` for a response whose status `retryTransient` retries by
+* default: 408, 429, 500, 502, 503 or 504.
+*
+* **When to use**
+*
+* Use to retry the same responses as `retryTransient` in a custom retry policy.
+*
+* @see {@link isTransientError} for the matching error predicate
+* @see {@link retryTransient} for the retry policy that uses it
+* @stability unstable
+* @category predicates
+* @since 4.1.0
+*/
+const isTransientResponse = (response) => response.status === 408 || response.status === 429 || response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/socket/Socket.js
 /**
 * Runtime type identifier attached to `Socket` services.
@@ -1463,7 +1621,7 @@ var InterruptibleResponse = class {
 * @category type IDs
 * @since 4.0.0
 */
-const TypeId$4 = "~effect/socket/Socket";
+const TypeId$5 = "~effect/socket/Socket";
 /**
 * Service tag for bidirectional socket transports.
 *
@@ -1491,7 +1649,7 @@ const Socket = /*#__PURE__*/ Service$1("effect/socket/Socket");
 * @since 4.0.0
 */
 const make$3 = (options) => Socket.of({
-	[TypeId$4]: TypeId$4,
+	[TypeId$5]: TypeId$5,
 	reader: options.reader,
 	writer: options.writer
 });
@@ -2159,6 +2317,184 @@ const layer = /*#__PURE__*/ layerMergedContext(/*#__PURE__*/ succeed(/* @__PURE_
 	}
 	return send(void 0);
 })));
+const RequestResolverProto = {
+	["~effect/RequestResolver"]: {
+		_A: identity,
+		_R: identity
+	},
+	pipe() {
+		return pipeArguments(this, arguments);
+	}
+};
+/**
+* Creates a request resolver with fine-grained
+* control over its behavior.
+*
+* **When to use**
+*
+* Use when you need to supply the resolver batching primitives directly,
+* including the batch key, optional pre-check, delay effect, collection cutoff,
+* and batch runner.
+*
+* **Details**
+*
+* `batchKey` groups request entries, `delay` schedules batch execution,
+* `collectWhile` can end collection early, and `runAll` receives a non-empty
+* batch for one key. The batch runs with the context of the caller that created
+* it, even when a later caller ends collection. Each entry retains its own
+* caller context in `entry.context`.
+*
+* **Gotchas**
+*
+* Accepted entries must be completed. If `runAll` succeeds with incomplete
+* entries, waiting requests fail. If `preCheck` returns `false`, the entry is
+* not batched, so it must be completed or linked to another completion path.
+*
+* @see {@link make} for constructing a resolver from a batch runner
+* @see {@link makeGrouped} for constructing a resolver that groups requests by key
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+const makeWith = (options) => {
+	const self = Object.create(RequestResolverProto);
+	self.batchKey = options.batchKey;
+	self.preCheck = options.preCheck;
+	self.delay = options.delay;
+	self.collectWhile = options.collectWhile;
+	self.runAll = options.runAll;
+	return self;
+};
+/**
+* Constructs a request resolver with the requests grouped by a calculated key.
+*
+* **Details**
+*
+* The key can use the Equal trait to determine if two keys are equal.
+* Each batch runs with the context of the caller that created that batch,
+* whether collection ends after the delay or at a `collectWhile` cutoff.
+*
+* **Gotchas**
+*
+* Caller services that are not included in the key do not split batches. Include
+* tenant or authorization settings in the key when they affect the backend
+* operation, or read each caller's services from `entry.context`.
+*
+* **Example** (Grouping requests by key)
+*
+* ```ts import.meta.vitest
+* import { Effect, Exit, Request, RequestResolver } from "effect"
+*
+* interface GetUserByRole extends Request.Request<string, Error> {
+*   readonly _tag: "GetUserByRole"
+*   readonly role: string
+*   readonly id: number
+* }
+* const GetUserByRole = Request.tagged<GetUserByRole>("GetUserByRole")
+*
+* const batches: Array<[role: string, size: number]> = []
+*
+* // Group requests by role for efficient batch processing
+* const UserByRoleResolver = RequestResolver.makeGrouped<GetUserByRole, string>({
+*   key: ({ request }) => request.role,
+*   resolver: (entries, role) =>
+*     Effect.sync(() => {
+*       batches.push([role, entries.length])
+*       for (const entry of entries) {
+*         entry.completeUnsafe(
+*           Exit.succeed(`User ${entry.request.id} with role ${role}`)
+*         )
+*       }
+*     })
+* })
+*
+* const program = Effect.all([
+*   Effect.request<GetUserByRole>(GetUserByRole({ role: "admin", id: 1 }), UserByRoleResolver),
+*   Effect.request<GetUserByRole>(GetUserByRole({ role: "admin", id: 2 }), UserByRoleResolver)
+* ] as const, { concurrency: "unbounded" })
+* const result = await Effect.runPromise(program)
+*
+* batches // => [["admin", 2]]
+* result // => ["User 1 with role admin", "User 2 with role admin"]
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 4.0.0
+*/
+const makeGrouped = (options) => makeWith({
+	batchKey: hashGroupKey(options.key),
+	delay: yieldNow,
+	collectWhile: constTrue,
+	runAll: options.resolver
+});
+const hashGroupKey = (get) => {
+	const batchKey = (entry) => get(entry);
+	equalBatchKeys.add(batchKey);
+	return batchKey;
+};
+/**
+* Returns a request resolver that collects at most `n` requests into each
+* batch.
+*
+* **Details**
+*
+* When more than `n` requests are waiting for the same resolver and batch key,
+* the current batch is run and additional requests are collected into later
+* batches. Finite fractional values of `n` are rounded down. `NaN` and
+* non-positive values are treated as `1` so that every batch remains non-empty.
+*
+* **Example** (Limiting parallel request batches)
+*
+* ```ts import.meta.vitest
+* import { Effect, Exit, Request, RequestResolver } from "effect"
+*
+* interface GetDataRequest extends Request.Request<string> {
+*   readonly _tag: "GetDataRequest"
+*   readonly id: number
+* }
+* const GetDataRequest = Request.tagged<GetDataRequest>("GetDataRequest")
+*
+* const batchSizes: Array<number> = []
+*
+* const resolver = RequestResolver.make<GetDataRequest>((entries) =>
+*   Effect.sync(() => {
+*     batchSizes.push(entries.length)
+*     for (const entry of entries) {
+*       entry.completeUnsafe(Exit.succeed(`data-${entry.request.id}`))
+*     }
+*   })
+* )
+*
+* // Limit batches to maximum 5 requests
+* const limitedResolver = RequestResolver.batchN(resolver, 5)
+*
+* // When more than 5 requests are made, they'll be split into multiple batches
+* const requests = Array.from(
+*   { length: 12 },
+*   (_, i) => Effect.request(GetDataRequest({ id: i }), limitedResolver)
+* )
+*
+* const result = await Effect.runPromise(Effect.all(requests, { concurrency: "unbounded" }))
+* batchSizes // => [5, 5, 2]
+*
+* result.length // => 12
+*
+* Array.of(result[0], result[11]) // => ["data-0", "data-11"]
+* ```
+*
+* @stability stable
+* @category combinators
+* @since 2.0.0
+*/
+const batchN = /*#__PURE__*/ dual(2, (self, n) => {
+	const size = normalizeNonEmpty(n);
+	return makeWith({
+		...self,
+		collectWhile: (requests) => requests.size < size
+	});
+});
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/encoding/Sse.js
 const SseErrorTypeId = "~effect/encoding/Sse/SseError";
 /**
@@ -2795,6 +3131,20 @@ const GitHubClientError = (tag, cause, response) => new GitHubClientErrorImpl({
 	request: response.request
 });
 // src/github/client.ts
+/** Waits a second, then twice as long each time. If GitHub asks for over a minute, the action fails. */
+const retrySchedule$1 = exponential("1 second").pipe(while_(retryAfterAtMost("1 minute")));
+/**
+* Sends a read again when GitHub is briefly unreachable, or limits how many
+* requests it takes. A write isn't sent again, since it may have worked:
+* running `narazu/action/promote` again picks up after it.
+*/
+const retryingReads = (client) => {
+	const retrying = retryTransient(client, {
+		schedule: retrySchedule$1,
+		times: 4
+	});
+	return make$4((request) => request.method === "GET" ? retrying.execute(request) : client.execute(request));
+};
 /**
 * GitHub's REST API, with one method per operation Narazu calls. The client
 * is generated from GitHub's description by `pnpm generate`.
@@ -2807,7 +3157,7 @@ var GitHubClient = class GitHubClient extends Service$1()("narazu/github/GitHubC
 	static layerWithoutHttp = effect(GitHubClient, gen(function* () {
 		const token = make$7(yield* input("token"));
 		const apiUrl = yield* String$2("GITHUB_API_URL").pipe(withDefault("https://api.github.com"));
-		const client = mapRequest$1(yield* HttpClient, (request) => request.pipe(prependUrl(apiUrl), bearerToken(token), setHeaders({
+		const client = mapRequest$1(retryingReads(yield* HttpClient), (request) => request.pipe(prependUrl(apiUrl), bearerToken(token), setHeaders({
 			accept: "application/vnd.github+json",
 			"x-github-api-version": GITHUB_API_VERSION,
 			"user-agent": "narazu"
@@ -3000,188 +3350,6 @@ const githubPublisher = (tagPrefix) => gen(function* () {
 		})
 	};
 });
-// src/backends/linear/failures.ts
-/**
-* Why a call to Linear, or the Linear ledger, failed, as reasons for the
-* ledger's and the issue tracker's errors. Nothing here depends on those
-* services, so they can name these reasons.
-*/
-/** Linear refused the API key: it's missing, wrong, or can't do what Narazu asked. */
-var LinearNotAllowed = class extends TaggedError$1()("LinearNotAllowed", {
-	/** What Narazu was doing, such as `reading the release X`. */
-	doing: String$1,
-	/** Linear's own explanations. */
-	messages: ArraySchema(String$1)
-}) {
-	get message() {
-		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.`;
-	}
-};
-/** Linear answered with errors of its own. */
-var LinearAnswered = class extends TaggedError$1()("LinearAnswered", {
-	doing: String$1,
-	messages: ArraySchema(String$1)
-}) {
-	get message() {
-		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}`;
-	}
-};
-/** Linear's answer isn't what Narazu's operations expect. */
-var LinearUnreadable = class extends TaggedError$1()("LinearUnreadable", {
-	doing: String$1,
-	problem: String$1,
-	cause: Defect()
-}) {
-	get message() {
-		return `Linear failed while ${this.doing}: Linear's answer isn't what Narazu expects (${this.problem}). Linear may have changed its API.`;
-	}
-};
-/** The request didn't reach Linear, or no answer came back. */
-var LinearUnreachable = class extends TaggedError$1()("LinearUnreachable", {
-	doing: String$1,
-	problem: String$1,
-	cause: Defect()
-}) {
-	get message() {
-		return `Linear failed while ${this.doing}: ${this.problem}`;
-	}
-};
-/** Linear answered a change with `success: false`, which it does without an error. */
-var LinearRefused = class extends TaggedError$1()("LinearRefused", { doing: String$1 }) {
-	get message() {
-		return `Linear refused ${this.doing}, without saying why.`;
-	}
-};
-/** Why a call to Linear failed. */
-const LinearFailure = Union([
-	LinearNotAllowed,
-	LinearAnswered,
-	LinearUnreadable,
-	LinearUnreachable,
-	LinearRefused
-]);
-/** Why the call failed, while Narazu was `doing` something, from the GraphQL client's error. */
-const linearFailure = (doing, error) => {
-	const reason = error.reason;
-	if (reason._tag === "ResponseError") {
-		const messages = map$1(reason.errors, (graphQLError) => graphQLError.message);
-		return some$1(reason.errors, (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR") ? new LinearNotAllowed({
-			doing,
-			messages
-		}) : new LinearAnswered({
-			doing,
-			messages
-		});
-	}
-	if (reason._tag === "DecodeError") return new LinearUnreadable({
-		doing,
-		problem: reason.message,
-		cause: error
-	});
-	return new LinearUnreachable({
-		doing,
-		problem: reason.message,
-		cause: error
-	});
-};
-/** The origin has no pipeline under `backends.linear.pipelines`. */
-var OriginWithoutPipeline = class extends TaggedError$1()("OriginWithoutPipeline", { origin: String$1 }) {
-	get message() {
-		return `The origin \`${this.origin}\` has no pipeline under \`backends.linear.pipelines\`.`;
-	}
-};
-/** The environment has no stage under `backends.linear.environments`. */
-var EnvironmentWithoutStage = class extends TaggedError$1()("EnvironmentWithoutStage", { environment: String$1 }) {
-	get message() {
-		return `The environment \`${this.environment}\` has no stage under \`backends.linear.environments\`.`;
-	}
-};
-/** The origin's release pipeline lacks what Narazu needs, such as its stages. */
-var PipelineNotSetUp = class extends TaggedError$1()("PipelineNotSetUp", {
-	/** The pipeline's name. */
-	pipeline: String$1,
-	url: String$1,
-	origin: String$1,
-	/** What's missing, each a sentence. */
-	problems: ArraySchema(String$1)
-}) {
-	get message() {
-		return `The Linear release pipeline \`${this.pipeline}\` (${this.url}), for the origin \`${this.origin}\`, isn't set up for Narazu:\n${join(map$1(this.problems, (problem) => `- ${problem}`), "\n")}`;
-	}
-};
-/** A document Narazu writes on a release can't be read back. */
-var DocumentUnreadable = class extends TaggedError$1()("DocumentUnreadable", {
-	/** The document's title, such as `Narazu snapshot`. */
-	title: String$1,
-	/** The release's URL. */
-	release: String$1,
-	problem: String$1
-}) {
-	get message() {
-		return `Narazu can't read the ${this.title} document of the release ${this.release}: ${this.problem}. Narazu writes it, so it may have been edited by hand.`;
-	}
-};
-/** Several open releases in one pipeline have Narazu's state, though an origin has one tip. */
-var SeveralTips = class extends TaggedError$1()("SeveralTips", {
-	pipeline: String$1,
-	/** Their URLs. */
-	releases: ArraySchema(String$1)
-}) {
-	get message() {
-		return `Several open releases in the pipeline \`${this.pipeline}\` have Narazu's state: ${join(this.releases, ", ")}. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.`;
-	}
-};
-/** The release is in another origin's pipeline. */
-var ReleaseInOtherPipeline = class extends TaggedError$1()("ReleaseInOtherPipeline", {
-	release: String$1,
-	origin: String$1
-}) {
-	get message() {
-		return `The release ${this.release} isn't in the pipeline of the origin \`${this.origin}\`.`;
-	}
-};
-/** The release is in the origin's pipeline, but its state says it's another origin's. */
-var StateFromOtherOrigin = class extends TaggedError$1()("StateFromOtherOrigin", {
-	release: String$1,
-	origin: String$1,
-	stateOrigin: String$1
-}) {
-	get message() {
-		return `The release ${this.release} is in the pipeline of \`${this.origin}\`, but its state says it's from \`${this.stateOrigin}\`.`;
-	}
-};
-/** Why the Linear ledger can't do what Narazu asked, apart from a failed call. */
-const LinearLedgerProblem = Union([
-	OriginWithoutPipeline,
-	EnvironmentWithoutStage,
-	PipelineNotSetUp,
-	DocumentUnreadable,
-	SeveralTips,
-	ReleaseInOtherPipeline,
-	StateFromOtherOrigin
-]);
-// src/issue-tracker.ts
-/**
-* The issue tracker couldn't be read, or answered something Narazu can't
-* make sense of. The reason says which, and its message what to do about it.
-*/
-var IssueTrackerError = class extends TaggedError$1()("IssueTrackerError", { reason: LinearFailure }) {
-	get message() {
-		return this.reason.message;
-	}
-};
-/**
-* The issue tracker: the backend that holds the issues roadblocks link to.
-* It finds the issues a deployment ships, which tell which roadblocks the
-* deployment fixes. The configuration's `issues` picks the backend.
-*/
-var IssueTracker = class IssueTracker extends Service$1()("narazu/IssueTracker") {
-	/**
-	* When the configuration names no issue tracker: nothing is shipped, so a
-	* deployment resolves only the roadblocks with no linked issues.
-	*/
-	static none = succeed$2(IssueTracker, IssueTracker.of({ shipped: () => succeed([]) }));
-};
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/graphqlHeaders.js
 const HeadersSchema = /*#__PURE__*/ Record(String$1, String$1).pipe(/*#__PURE__*/ decodeTo(/*#__PURE__*/ declare(isHeaders), {
 	decode: /*#__PURE__*/ transform(fromInput$1),
@@ -3194,8 +3362,8 @@ const HeadersSchema = /*#__PURE__*/ Record(String$1, String$1).pipe(/*#__PURE__*
 */
 const parseRetryAfter = (value, now) => {
 	if (value === void 0) return void 0;
-	const retryAfter = parseRetryAfter$1(value);
-	return isSuccess(retryAfter) ? retryAfterDelay(retryAfter.success, now) : void 0;
+	const retryAfter = parseRetryAfter$2(value);
+	return isSuccess(retryAfter) ? retryAfterDelay$1(retryAfter.success, now) : void 0;
 };
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/graphql/GraphQLClientError.js
 const TypeId$3 = "~effect/graphql/GraphQLClientError";
@@ -3729,6 +3897,36 @@ const render = (kind, name, template, prefixes) => concatAll([
 */
 const joinTemplate = (kind, name, template) => render(kind, name, template, [""]);
 /**
+* Why the template can't be sliced for any prefixes, if it can't: an operation
+* directive references a variable, or a root selection is a fragment spread or
+* inline fragment.
+*
+* @internal
+*/
+const templateUnsliceableReason = (template) => {
+	if (template.directives !== void 0 && template.directives.length > 1) return "its operation directives reference variables";
+	if (template.selections.some((selection) => selection.name === void 0)) return "it has a fragment spread or inline fragment at the root";
+};
+/**
+* Renders one operation that repeats the template once per prefix. Each
+* slice's variables, root response keys and per-slice fragments are renamed
+* with its prefix; operation directives and shared fragments appear once.
+* Prefixes must start a GraphQL name, and none may be a prefix of another.
+*
+* Throws rather than producing an invalid document when the template is
+* unsliceable (see {@link templateUnsliceableReason}) or a renamed fragment
+* would take a shared fragment's name.
+*
+* @internal
+*/
+const renderSlices = (kind, name, template, prefixes) => {
+	const shared = new Set(template.fragments.filter(isShared).map((fragment) => fragment.name));
+	const collision = template.fragments.flatMap((fragment) => isShared(fragment) ? [] : prefixes.map((prefix) => prefix + fragment.name)).find((renamed) => shared.has(renamed));
+	const reason = templateUnsliceableReason(template) ?? (collision === void 0 ? void 0 : `fragment ${collision} would collide with a shared fragment`);
+	if (reason !== void 0) throw new Error(`Cannot render slices of operation ${name}: ${reason}`);
+	return render(kind, name, template, prefixes);
+};
+/**
 * Forces POST for alias batches to avoid GET URL length limits.
 *
 * @internal
@@ -3742,6 +3940,12 @@ const ForcePost = /*#__PURE__*/ Reference("effect/graphql/ForcePost", { defaultV
 * @internal
 */
 const ResolvedUrl = /*#__PURE__*/ Reference("effect/graphql/ResolvedUrl", { defaultValue: () => void 0 });
+/**
+* JSON with object keys sorted, so equal JSON values give equal strings.
+*
+* @internal
+*/
+const canonicalJson = (value) => JSON.stringify(value, (_, value) => value !== null && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value);
 /**
 * Shared variable encoding, result decoding and client error mapping.
 *
@@ -3796,6 +4000,38 @@ const makeCodec = (operation) => {
 * @internal
 */
 const rawExecutors = /*#__PURE__*/ new WeakMap();
+/**
+* Splits a batched response, removing prefixes from root keys and error paths.
+* Returns undefined if an error matches no slice or data is null or missing.
+*
+* @internal
+*/
+const splitSlices = (result, template, prefixes) => {
+	const sliceErrors = prefixes.map(() => []);
+	for (const error of result.errors ?? []) {
+		const key = error.path?.[0];
+		const index = typeof key === "string" ? prefixes.findIndex((prefix) => key.startsWith(prefix)) : -1;
+		if (index === -1) return void 0;
+		sliceErrors[index].push({
+			...error,
+			path: [key.slice(prefixes[index].length), ...error.path.slice(1)]
+		});
+	}
+	if (result.data === null || result.data === void 0) return void 0;
+	const data = result.data;
+	return prefixes.map((prefix, i) => {
+		const sliceData = {};
+		for (const selection of template.selections) {
+			const key = selection.alias ?? selection.name;
+			if (Object.hasOwn(data, prefix + key)) sliceData[key] = data[prefix + key];
+		}
+		return {
+			...result,
+			data: sliceData,
+			errors: sliceErrors[i]
+		};
+	});
+};
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/graphql/GraphQL.js
 /**
 * Typed GraphQL operations for `GraphQLGroup` and `GraphQLClient.make`,
@@ -4454,7 +4690,7 @@ const makeWebSocket = (options) => gen(function* () {
 			type: "connection_init",
 			payload
 		}));
-		const read = forever(flatMap(pull, (frames) => forEach(frames, (frame) => handle(conn, frame), { discard: true })));
+		const read = forever$1(flatMap(pull, (frames) => forEach(frames, (frame) => handle(conn, frame), { discard: true })));
 		const acknowledged = _await(conn.ack).pipe(timeoutOrElse({
 			duration: ackTimeout,
 			orElse: () => fail(new TransportError({ description: "The graphql-ws server did not send connection_ack" }))
@@ -4680,7 +4916,7 @@ const makeMethod = (operation, chain, protocol, retryPolicy) => {
 		next: (request) => subscribe(index + 1, request)
 	});
 	if (operation.kind === "subscription") {
-		const subscriptionMethod = (...[variables, options]) => unwrap$1(map(buildRequest(variables, options), (request) => subscribe(0, request))).pipe(mapEffect(decodeStrict), retry(retryPolicy), provideContext$1(callContext(options)));
+		const subscriptionMethod = (...[variables, options]) => unwrap$1(map(buildRequest(variables, options), (request) => subscribe(0, request))).pipe(mapEffect(decodeStrict), retry$1(retryPolicy), provideContext$1(callContext(options)));
 		return Object.assign(subscriptionMethod, { operation });
 	}
 	function method(variables, options) {
@@ -4691,6 +4927,98 @@ const makeMethod = (operation, chain, protocol, retryPolicy) => {
 		url: protocol.url
 	});
 	return Object.assign(method, { operation });
+};
+/**
+* Pages forward through a cursor connection, emitting one connection per
+* page.
+*
+* **Details**
+*
+* Requires an optional string `$after` variable (see {@link PagingVariables}).
+* The first request omits `after`; subsequent requests use the previous
+* `endCursor`. Pages are fetched only when pulled, so `Stream.take` stops
+* further requests. Middleware runs on each page.
+*
+* `connection` extracts the connection from each result. `options` is
+* forwarded to every call but cannot include `partial`: errors fail the stream.
+* Its `headers` accept `Headers.Input`, just as for operation calls.
+*
+* The stream ends after a page whose `hasNextPage` is `false`. A `null`
+* connection on the first page gives an empty stream; on a later page it
+* fails with a `PaginationError`, as does `hasNextPage: true` with a `null`
+* or unchanged `endCursor`.
+*
+* Root fields that come with every page, such as GitHub's `rateLimit`, are for
+* middleware to read from the raw `ExecutionResult`.
+*
+* **Example** (Paging issues, two per page)
+*
+* ```ts import.meta.vitest
+* import { Effect, Layer, Schema, Stream } from "effect"
+* import { GraphQL, GraphQLClient, GraphQLGroup, GraphQLProtocol } from "effect/graphql"
+*
+* const RepoIssues = GraphQL.query("RepoIssues", {
+*   document: "query RepoIssues($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){issues(first:2,after:$after){pageInfo{hasNextPage endCursor}nodes{number}}}}",
+*   variables: { owner: Schema.String, name: Schema.String, after: Schema.optional(Schema.NullOr(Schema.String)) },
+*   result: Schema.Struct({
+*     repository: Schema.NullOr(Schema.Struct({
+*       issues: Schema.Struct({
+*         pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean, endCursor: Schema.NullOr(Schema.String) }),
+*         nodes: Schema.NullOr(Schema.Array(Schema.NullOr(Schema.Struct({ number: Schema.Int }))))
+*       })
+*     }))
+*   })
+* })
+*
+* // A scripted server with two pages
+* const Scripted = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
+*   execute: (request) => {
+*     const after = (request.variables as { after?: string }).after
+*     const page = after === undefined
+*       ? { pageInfo: { hasNextPage: true, endCursor: "c1" }, nodes: [{ number: 1 }, { number: 2 }] }
+*       : { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ number: 3 }] }
+*     return Effect.succeed({ body: { data: { repository: { issues: page } } } })
+*   },
+*   subscribe: () => Stream.empty
+* })
+*
+* const program = Effect.gen(function*() {
+*   const client = yield* GraphQLClient.make(GraphQLGroup.make(RepoIssues))
+*   const pages = GraphQLClient.pages(client.RepoIssues, {
+*     variables: { owner: "Effect-TS", name: "effect" },
+*     connection: (result) => result.repository?.issues
+*   })
+*   return yield* Stream.runCollect(Stream.map(pages, (page) => page.pageInfo.endCursor))
+* })
+*
+* await Effect.runPromise(program.pipe(Effect.provide(Scripted))) // => ["c1", null]
+* ```
+*
+* @stability experimental
+* @category paging
+* @since 4.0.0
+*/
+const pages = (method, options) => {
+	const call = method;
+	return paginate(void 0, (after) => flatMap(call(after === void 0 ? options.variables : {
+		...options.variables,
+		after
+	}, options.options), (result) => {
+		const paginationError = (description) => fail(new GraphQLClientError({
+			operation: method.operation.name,
+			reason: new PaginationError({
+				description,
+				cursor: after ?? null
+			})
+		}));
+		const connection = options.connection(result);
+		if (connection === null || connection === void 0) return after === void 0 ? succeed([[], none()]) : paginationError("The connection was null on a page after the first");
+		const { endCursor, hasNextPage } = connection.pageInfo;
+		if (!hasNextPage) return succeed([[connection], none()]);
+		if (endCursor === null) return paginationError("hasNextPage is true but endCursor is null");
+		if (endCursor === after) return paginationError(`endCursor "${endCursor}" did not advance`);
+		return succeed([[connection], some(endCursor)]);
+	}));
 };
 /**
 * Builds a client for tests that answers each operation from a handler,
@@ -5027,6 +5355,478 @@ const mapRequest = (f) => ({
 	execute: ({ next, operation, request }) => flatMap(f(request, operation), next),
 	subscribe: ({ next, operation, request }) => unwrap$1(map(f(request, operation), next))
 });
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/graphql/GraphQLResolver.js
+/**
+* Batch lookups through a GraphQL client method with `RequestResolver`.
+* {@link ordered} matches results by position; {@link findById} matches by
+* key; {@link aliased} repeats an operation under aliases in one request.
+* {@link request} turns any of them into `(key) => Effect`.
+*
+* Client middleware still run. When a method needs services, such as a
+* middleware's `requires`, `batchKey` keeps lookups with different services
+* in separate batches. Compose `RequestResolver.setDelay` and
+* `RequestResolver.batchN` with `.pipe` to control batching.
+*
+* Lookups with different protocol URLs are batched separately, and
+* `RequestResolver.batchN` limits each URL's batches. See
+* `GraphQLProtocol.layerHttp` for middleware and caching constraints.
+*
+* @stability experimental
+* @since 4.0.0
+*/
+const makeRequest = (key, url) => of()({
+	key,
+	url
+});
+/**
+* Looks up a key with an {@link ordered}, {@link findById} or {@link aliased}
+* resolver, using `request(resolver)(key)` or `request(key, resolver)`.
+*
+* **Details**
+*
+* Concurrent lookups are batched. Keys equal under `Equal` and `Hash`
+* are sent once per batch and share the result.
+*
+* **Example** (Looking up repositories by id)
+*
+* ```ts import.meta.vitest
+* import { Effect, Layer, Schema, Stream } from "effect"
+* import { GraphQL, GraphQLClient, GraphQLGroup, GraphQLProtocol, GraphQLResolver } from "effect/graphql"
+*
+* const RepoNodes = GraphQL.query("RepoNodes", {
+*   document: "query RepoNodes($ids:[ID!]!){nodes(ids:$ids){... on Repository{name}}}",
+*   variables: { ids: Schema.Array(Schema.String) },
+*   result: Schema.Struct({ nodes: Schema.Array(Schema.NullOr(Schema.Struct({ name: Schema.String }))) })
+* })
+*
+* let calls = 0
+* const Scripted = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
+*   execute: (request) => {
+*     calls++
+*     const { ids } = request.variables as { ids: Array<string> }
+*     return Effect.succeed({ body: { data: { nodes: ids.map((id) => ({ name: `repo-${id}` })) } } })
+*   },
+*   subscribe: () => Stream.empty
+* })
+*
+* const program = Effect.gen(function*() {
+*   const client = yield* GraphQLClient.make(GraphQLGroup.make(RepoNodes))
+*   const getRepo = GraphQLResolver.request(GraphQLResolver.ordered(client.RepoNodes, {
+*     variables: (ids: ReadonlyArray<string>) => ({ ids }),
+*     path: ["nodes"]
+*   }))
+*   const repos = yield* Effect.forEach(["1", "2", "1"], getRepo, { concurrency: "unbounded" })
+*   return [repos.map((repo) => repo.name), calls]
+* })
+*
+* await Effect.runPromise(program.pipe(Effect.provide(Scripted))) // => [["repo-1", "repo-2", "repo-1"], 1]
+* ```
+*
+* @stability experimental
+* @category running
+* @since 4.0.0
+*/
+const request = /*#__PURE__*/ dual(2, (key, resolver) => {
+	const resolveUrl = urlResolvers.get(resolver.batchKey);
+	return resolveUrl === void 0 ? queue(makeRequest(key, void 0), resolver) : flatMap(resolveUrl, (url) => queue(makeRequest(key, url), resolver));
+});
+/**
+* Batches calls to a generated query or mutation by repeating the operation
+* under aliases in one request.
+*
+* **When to use**
+*
+* Use when the API has no list-key field, such as GitHub's pull requests by
+* repository and number. Otherwise, {@link ordered} or {@link findById} send
+* a smaller query.
+*
+* **Details**
+*
+* Use {@link request} to get `(variables) => Effect`. Variables that encode
+* to the same JSON share a slice; each slice uses the operation's result Schema.
+* Throws when the resolver is built if the operation has no document
+* template, if an operation directive references a variable, or if a root
+* selection is a fragment spread or inline fragment, since none of these can
+* be repeated under aliases.
+*
+* Batches use `POST` even with `queryMethod: "GET"`. The default batch size
+* is 10; change it with `RequestResolver.batchN`. Middleware run once per
+* batch, and `batchKey` works as in {@link ordered}. Mock and custom methods
+* are called once per slice instead.
+*
+* Errors with a matching `path[0]` fail only that slice, with the alias prefix
+* removed from the error path. Errors without a matching path, transport errors
+* and middleware failures fail the batch.
+*
+* **Gotchas**
+*
+* An error under a non-null root field can null the entire response, failing
+* every slice. GitHub's `repository` and `pullRequest` are nullable.
+*
+* Middleware that hash queries must use `request.query`, not
+* `operation.document`. Trusted-document allowlists don't support batching;
+* query hashing does, since the same operation and slice count produce the
+* same document.
+*
+* Mutations are allowed, but the caller cannot control root-field order.
+*
+* **Example** (Looking up pull requests by number)
+*
+* ```ts import.meta.vitest
+* import { Effect, Layer, RequestResolver, Schema, Stream } from "effect"
+* import { GraphQL, GraphQLClient, GraphQLGroup, GraphQLProtocol, GraphQLResolver } from "effect/graphql"
+*
+* // Generated from:
+* //   query PullRequest($owner: String!, $name: String!, $number: Int!) {
+* //     repository(owner: $owner, name: $name) { pullRequest(number: $number) { title } }
+* //   }
+* const PullRequest = GraphQL.query("PullRequest", {
+*   document: {
+*     variables: [
+*       { name: "owner", body: "String!" },
+*       { name: "name", body: "String!" },
+*       { name: "number", body: "Int!" }
+*     ],
+*     selections: [{
+*       name: "repository",
+*       body: ["(owner:$", "owner", ",name:$", "name", "){pullRequest(number:$", "number", "){title}}"]
+*     }],
+*     fragments: []
+*   },
+*   variables: { owner: Schema.String, name: Schema.String, number: Schema.Int },
+*   result: Schema.Struct({
+*     repository: Schema.NullOr(Schema.Struct({
+*       pullRequest: Schema.NullOr(Schema.Struct({ title: Schema.String }))
+*     }))
+*   })
+* })
+*
+* // A stand-in server that answers every aliased slice
+* const queries: Array<string> = []
+* const Scripted = Layer.succeed(GraphQLProtocol.GraphQLProtocol, {
+*   execute: (request) => {
+*     queries.push(request.query)
+*     const data: Record<string, unknown> = {}
+*     for (const [key, number] of Object.entries(request.variables as Record<string, unknown>)) {
+*       const prefix = /^(_\d+_)number$/.exec(key)?.[1]
+*       if (prefix !== undefined) data[`${prefix}repository`] = { pullRequest: { title: `PR ${number}` } }
+*     }
+*     return Effect.succeed({ body: { data } })
+*   },
+*   subscribe: () => Stream.empty
+* })
+*
+* const program = Effect.gen(function*() {
+*   const github = yield* GraphQLClient.make(GraphQLGroup.make(PullRequest))
+*   const PullRequests = GraphQLResolver.aliased(github.PullRequest).pipe(RequestResolver.batchN(20))
+*   const getPullRequest = GraphQLResolver.request(PullRequests)
+*   const results = yield* Effect.forEach(
+*     [1, 2, 3],
+*     (number) => getPullRequest({ owner: "Effect-TS", name: "effect", number }),
+*     { concurrency: "unbounded" }
+*   )
+*   return [results.map((result) => result.repository?.pullRequest?.title), queries.length]
+* })
+*
+* await Effect.runPromise(program.pipe(Effect.provide(Scripted))) // => [["PR 1", "PR 2", "PR 3"], 1]
+* ```
+*
+* @stability experimental
+* @category resolvers
+* @since 4.0.0
+*/
+const aliased = (method, ...[options]) => {
+	const operation = method.operation;
+	const template = operation.template;
+	if (template === void 0) throw new Error(`GraphQLResolver.aliased: operation ${operation.name} has no document template`);
+	const unsliceable = templateUnsliceableReason(template);
+	if (unsliceable !== void 0) throw new Error(`GraphQLResolver.aliased: cannot batch operation ${operation.name}: ${unsliceable}`);
+	const codec = makeCodec(operation);
+	const execute = rawExecutors.get(method)?.execute;
+	const call = method;
+	return makeResolver(method, options?.batchKey, (entries) => flatMap(forEach(entries, (entry) => exit(codec.encodeVariables(entry.request.key))), (encoded) => {
+		const slices = [];
+		const byJson = /* @__PURE__ */ new Map();
+		for (let i = 0; i < entries.length; i++) {
+			const exit = encoded[i];
+			if (exit._tag === "Failure") {
+				entries[i].completeUnsafe(exit);
+				continue;
+			}
+			const json = canonicalJson(exit.value);
+			const slice = byJson.get(json);
+			if (slice !== void 0) {
+				slice.entries.push(entries[i]);
+				continue;
+			}
+			const created = {
+				variables: entries[i].request.key,
+				encoded: exit.value,
+				entries: [entries[i]]
+			};
+			byJson.set(json, created);
+			slices.push(created);
+		}
+		const complete = (slice, effect) => map(exit(effect), (exit) => {
+			for (const entry of slice.entries) entry.completeUnsafe(exit);
+		});
+		if (execute === void 0) return forEach(slices, (slice) => complete(slice, call(slice.variables)), { discard: true });
+		if (!isReadonlyArrayNonEmpty(slices)) return void_;
+		const prefixes = map$1(slices, (_, i) => `_${i}_`);
+		return execute({
+			kind: operation.kind,
+			query: renderSlices(operation.kind, operation.name, template, prefixes),
+			operationName: operation.name,
+			variables: Object.fromEntries(slices.flatMap((slice, i) => Object.entries(slice.encoded ?? {}).map(([name, value]) => [prefixes[i] + name, value]))),
+			headers: empty$4,
+			urlParams: empty$3
+		}).pipe(flatMap((result) => {
+			const results = splitSlices(result, template, prefixes);
+			return results === void 0 ? codec.failResponse(result) : forEach(slices, (slice, i) => complete(slice, codec.decodeStrict(results[i])), { discard: true });
+		}));
+	})).pipe(batchN(10));
+};
+/**
+* URL resolvers by resolver `batchKey`, which `RequestResolver.batchN` and
+* `setDelay` keep, so {@link request} can resolve a lookup's URL before it is
+* queued.
+*/
+const urlResolvers = /*#__PURE__*/ new WeakMap();
+/**
+* Groups pending entries by URL and `batchKey`, so collection limits apply to
+* each group. A URL that `request` couldn't resolve, for example after
+* `RequestResolver.grouped` replaced the key, is resolved here in the entry's
+* context, and the batch is split again. Each batch runs in its first entry's
+* context, under any span opened around the batch, carrying the URL it was
+* grouped by, so the transport doesn't resolve it again.
+*/
+const makeResolver = (method, batchKey, runAll) => {
+	const resolve = rawExecutors.get(method)?.url;
+	const resolveUrl = resolve?.({
+		kind: method.operation.kind,
+		operationName: method.operation.name
+	});
+	const keyOf = (entry, url) => [url, batchKey?.(entry.context)];
+	const urlOf = (entry) => entry.request.url !== void 0 || resolveUrl === void 0 ? succeed(entry.request.url) : runIn(resolveUrl, entry.context);
+	const resolver = makeGrouped({
+		key: (entry) => keyOf(entry, entry.request.url),
+		resolver: (entries) => contextWith((current) => {
+			const span = batchSpan(current);
+			return flatMap(forEach(entries, urlOf, { concurrency: "unbounded" }), (urls) => {
+				const batches = empty$6();
+				entries.forEach((entry, i) => {
+					const key = keyOf(entry, urls[i]);
+					const batch = get$2(batches, key);
+					if (batch._tag === "Some") batch.value.push(entry);
+					else set$1(batches, key, [entry]);
+				});
+				return forEach(batches, ([[url], entries]) => {
+					let context = entries[0].context;
+					if (url !== void 0) context = add(context, ResolvedUrl, {
+						resolve,
+						url
+					});
+					if (span !== void 0) context = add(context, ParentSpan, span);
+					return runIn(runAll(entries), context);
+				}, {
+					concurrency: "unbounded",
+					discard: true
+				});
+			});
+		})
+	});
+	if (resolveUrl !== void 0) urlResolvers.set(resolver.batchKey, resolveUrl);
+	return resolver;
+};
+const runIn = (effect, context) => updateContext(effect, (_) => context);
+const QueuedSpan = /*#__PURE__*/ Reference("effect/graphql/GraphQLResolver/QueuedSpan", { defaultValue: () => void 0 });
+const queue = (request, resolver) => contextWith((context) => provideService(request$1(request, resolver), QueuedSpan, getOrUndefined$1(context, ParentSpan)));
+const batchSpan = (context) => {
+	const span = getOrUndefined$1(context, ParentSpan);
+	return span === get$1(context, QueuedSpan) ? void 0 : span;
+};
+// src/backends/linear/failures.ts
+/**
+* Why a call to Linear, or the Linear ledger, failed, as reasons for the
+* ledger's and the issue tracker's errors. Nothing here depends on those
+* services, so they can name these reasons.
+*/
+/** Linear refused the API key: it's missing, wrong, or can't do what Narazu asked. */
+var LinearNotAllowed = class extends TaggedError$1()("LinearNotAllowed", {
+	/** What Narazu was doing, such as `reading the release X`. */
+	doing: String$1,
+	/** Linear's own explanations. */
+	messages: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}. Check the \`linear-api-key\` input: it must be a Linear API key that can read issues, and read and write releases. Keep the key in a repository secret, and set the input from it in your workflow, such as \`linear-api-key: \${{ secrets.LINEAR_API_KEY }}\`.`;
+	}
+};
+/** Linear answered with errors of its own. */
+var LinearAnswered = class extends TaggedError$1()("LinearAnswered", {
+	doing: String$1,
+	messages: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${join(this.messages, "; ")}`;
+	}
+};
+/** Linear's answer isn't what Narazu's operations expect. */
+var LinearUnreadable = class extends TaggedError$1()("LinearUnreadable", {
+	doing: String$1,
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: Linear's answer isn't what Narazu expects (${this.problem}). Linear may have changed its API.`;
+	}
+};
+/** The request didn't reach Linear, or no answer came back. */
+var LinearUnreachable = class extends TaggedError$1()("LinearUnreachable", {
+	doing: String$1,
+	problem: String$1,
+	cause: Defect()
+}) {
+	get message() {
+		return `Linear failed while ${this.doing}: ${this.problem}`;
+	}
+};
+/** Linear answered a change with `success: false`, which it does without an error. */
+var LinearRefused = class extends TaggedError$1()("LinearRefused", { doing: String$1 }) {
+	get message() {
+		return `Linear refused ${this.doing}, without saying why.`;
+	}
+};
+/** Why a call to Linear failed. */
+const LinearFailure = Union([
+	LinearNotAllowed,
+	LinearAnswered,
+	LinearUnreadable,
+	LinearUnreachable,
+	LinearRefused
+]);
+/** Why the call failed, while Narazu was `doing` something, from the GraphQL client's error. */
+const linearFailure = (doing, error) => {
+	const reason = error.reason;
+	if (reason._tag === "ResponseError") {
+		const messages = map$1(reason.errors, (graphQLError) => graphQLError.message);
+		return some$1(reason.errors, (graphQLError) => graphQLError.extensions?.["code"] === "AUTHENTICATION_ERROR") ? new LinearNotAllowed({
+			doing,
+			messages
+		}) : new LinearAnswered({
+			doing,
+			messages
+		});
+	}
+	if (reason._tag === "DecodeError") return new LinearUnreadable({
+		doing,
+		problem: reason.message,
+		cause: error
+	});
+	return new LinearUnreachable({
+		doing,
+		problem: reason.message,
+		cause: error
+	});
+};
+/** The origin has no pipeline under `backends.linear.pipelines`. */
+var OriginWithoutPipeline = class extends TaggedError$1()("OriginWithoutPipeline", { origin: String$1 }) {
+	get message() {
+		return `The origin \`${this.origin}\` has no pipeline under \`backends.linear.pipelines\`.`;
+	}
+};
+/** The environment has no stage under `backends.linear.environments`. */
+var EnvironmentWithoutStage = class extends TaggedError$1()("EnvironmentWithoutStage", { environment: String$1 }) {
+	get message() {
+		return `The environment \`${this.environment}\` has no stage under \`backends.linear.environments\`.`;
+	}
+};
+/** The origin's release pipeline lacks what Narazu needs, such as its stages. */
+var PipelineNotSetUp = class extends TaggedError$1()("PipelineNotSetUp", {
+	/** The pipeline's name. */
+	pipeline: String$1,
+	url: String$1,
+	origin: String$1,
+	/** What's missing, each a sentence. */
+	problems: ArraySchema(String$1)
+}) {
+	get message() {
+		return `The Linear release pipeline \`${this.pipeline}\` (${this.url}), for the origin \`${this.origin}\`, isn't set up for Narazu:\n${join(map$1(this.problems, (problem) => `- ${problem}`), "\n")}`;
+	}
+};
+/** A document Narazu writes on a release can't be read back. */
+var DocumentUnreadable = class extends TaggedError$1()("DocumentUnreadable", {
+	/** The document's title, such as `Narazu snapshot`. */
+	title: String$1,
+	/** The release's URL. */
+	release: String$1,
+	problem: String$1
+}) {
+	get message() {
+		return `Narazu can't read the ${this.title} document of the release ${this.release}: ${this.problem}. Narazu writes it, so it may have been edited by hand.`;
+	}
+};
+/** Several open releases in one pipeline have Narazu's state, though an origin has one tip. */
+var SeveralTips = class extends TaggedError$1()("SeveralTips", {
+	pipeline: String$1,
+	/** Their URLs. */
+	releases: ArraySchema(String$1)
+}) {
+	get message() {
+		return `Several open releases in the pipeline \`${this.pipeline}\` have Narazu's state: ${join(this.releases, ", ")}. An origin has one tip at most, so all but one were opened outside Narazu, or by an older run. Move the others out of their started stage.`;
+	}
+};
+/** The release is in another origin's pipeline. */
+var ReleaseInOtherPipeline = class extends TaggedError$1()("ReleaseInOtherPipeline", {
+	release: String$1,
+	origin: String$1
+}) {
+	get message() {
+		return `The release ${this.release} isn't in the pipeline of the origin \`${this.origin}\`.`;
+	}
+};
+/** The release is in the origin's pipeline, but its state says it's another origin's. */
+var StateFromOtherOrigin = class extends TaggedError$1()("StateFromOtherOrigin", {
+	release: String$1,
+	origin: String$1,
+	stateOrigin: String$1
+}) {
+	get message() {
+		return `The release ${this.release} is in the pipeline of \`${this.origin}\`, but its state says it's from \`${this.stateOrigin}\`.`;
+	}
+};
+/** Why the Linear ledger can't do what Narazu asked, apart from a failed call. */
+const LinearLedgerProblem = Union([
+	OriginWithoutPipeline,
+	EnvironmentWithoutStage,
+	PipelineNotSetUp,
+	DocumentUnreadable,
+	SeveralTips,
+	ReleaseInOtherPipeline,
+	StateFromOtherOrigin
+]);
+// src/issue-tracker.ts
+/**
+* The issue tracker couldn't be read, or answered something Narazu can't
+* make sense of. The reason says which, and its message what to do about it.
+*/
+var IssueTrackerError = class extends TaggedError$1()("IssueTrackerError", { reason: LinearFailure }) {
+	get message() {
+		return this.reason.message;
+	}
+};
+/**
+* The issue tracker: the backend that holds the issues roadblocks link to.
+* It finds the issues a deployment ships, which tell which roadblocks the
+* deployment fixes. The configuration's `issues` picks the backend.
+*/
+var IssueTracker = class IssueTracker extends Service$1()("narazu/IssueTracker") {
+	/**
+	* When the configuration names no issue tracker: nothing is shipped, so a
+	* deployment resolves only the roadblocks with no linked issues.
+	*/
+	static none = succeed$2(IssueTracker, IssueTracker.of({ shipped: () => succeed([]) }));
+};
 // src/backends/linear/schema.graphql.ts
 const Float = Finite;
 const ID = String$1;
@@ -5357,7 +6157,7 @@ const AttachmentsForUrl = query("AttachmentsForUrl", {
 			body: [
 				"(url:$",
 				"url",
-				" first:250){nodes{issue{identifier}}}"
+				" first:100){nodes{issue{identifier}}}"
 			]
 		}],
 		fragments: []
@@ -5496,18 +6296,31 @@ id: ID });
 const EntityExternalLink = Struct({ 
 /** The link's URL. */
 url: String$1 });
+/** Cursors and continuation flags for this page. To paginate forward, pass `endCursor` as `after` with `first` until `hasNextPage` is false. Use `hasPreviousPage` when paginating backward with `last`; connections do not always calculate availability in the opposite direction. */
+const PageInfo = Struct({
+	/** Whether more results are available in the forward direction when using `first`. If true, request the next page with this page's `endCursor` as `after`. */
+	hasNextPage: Boolean,
+	/** Cursor of the last result. Use with `after` to fetch the next page. Null for an empty page. */
+	endCursor: NullOr(String$1)
+});
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
-const EntityExternalLinkConnection = Struct({ 
-/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-nodes: ArraySchema(EntityExternalLink) });
+const EntityExternalLinkConnection = Struct({
+	/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+	nodes: ArraySchema(EntityExternalLink),
+	/** Cursors and availability of pages before and after this one. */
+	pageInfo: PageInfo
+});
 /** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
 const Issue = Struct({ 
 /** The issue’s current human-readable identifier, such as ENG-123. It changes when the issue moves to another team; use id when you need a stable identifier. */
 identifier: String$1 });
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
-const IssueConnection = Struct({ 
-/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-nodes: ArraySchema(Issue) });
+const IssueConnection = Struct({
+	/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+	nodes: ArraySchema(Issue),
+	/** Cursors and availability of pages before and after this one. */
+	pageInfo: PageInfo
+});
 /** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
 const ReleaseReleaseRelease = Struct({
 	/** The pipeline that owns the release. A release cannot move between pipelines. */
@@ -5530,7 +6343,7 @@ const Release = query("Release", {
 			body: [
 				"(id:$",
 				"id",
-				"){pipeline{id}...LedgerRelease links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"
+				"){pipeline{id}...LedgerRelease links(first:250){nodes{url}pageInfo{hasNextPage endCursor}}issues(first:250){nodes{identifier}pageInfo{hasNextPage endCursor}}}"
 			]
 		}],
 		fragments: [{
@@ -5542,6 +6355,74 @@ const Release = query("Release", {
 	result: Struct({ 
 	/** Fetch a single release by its UUID or slug identifier. */
 release: ReleaseReleaseRelease })
+});
+/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
+const ReleaseLinksReleaseRelease = Struct({ 
+/** Links associated with the release. */
+links: EntityExternalLinkConnection });
+/** `query ReleaseLinks` */
+const ReleaseLinks = query("ReleaseLinks", {
+	document: {
+		variables: [{
+			name: "id",
+			body: "String!"
+		}, {
+			name: "after",
+			body: "String"
+		}],
+		selections: [{
+			name: "release",
+			body: [
+				"(id:$",
+				"id",
+				"){links(first:250 after:$",
+				"after",
+				"){nodes{url}pageInfo{hasNextPage endCursor}}}"
+			]
+		}],
+		fragments: []
+	},
+	variables: {
+		id: String$1,
+		after: optional(NullOr(String$1))
+	},
+	result: Struct({ 
+	/** Fetch a single release by its UUID or slug identifier. */
+release: ReleaseLinksReleaseRelease })
+});
+/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
+const ReleaseIssuesReleaseRelease = Struct({ 
+/** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+issues: IssueConnection });
+/** `query ReleaseIssues` */
+const ReleaseIssues = query("ReleaseIssues", {
+	document: {
+		variables: [{
+			name: "id",
+			body: "String!"
+		}, {
+			name: "after",
+			body: "String"
+		}],
+		selections: [{
+			name: "release",
+			body: [
+				"(id:$",
+				"id",
+				"){issues(first:250 after:$",
+				"after",
+				"){nodes{identifier}pageInfo{hasNextPage endCursor}}}"
+			]
+		}],
+		fragments: []
+	},
+	variables: {
+		id: String$1,
+		after: optional(NullOr(String$1))
+	},
+	result: Struct({ 
+	/** Fetch a single release by its UUID or slug identifier. */
+release: ReleaseIssuesReleaseRelease })
 });
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
 const ReleaseConnection = Struct({ 
@@ -5643,7 +6524,7 @@ const ReleaseUpdateReleasePayload = Struct({
 /** Whether the operation was successful. */
 success: Boolean });
 /** Every operation in releases.graphql. */
-const ReleasesGraphQLGroup = make(Release, OpenReleases, PromotedRelease, ReleaseCreate, mutation("ReleaseUpdate", {
+const ReleasesGraphQLGroup = make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, ReleaseCreate, mutation("ReleaseUpdate", {
 	document: {
 		variables: [{
 			name: "id",
@@ -5690,14 +6571,48 @@ var LinearAuthorization = class LinearAuthorization extends Service()("narazu/ba
 		}));
 	}));
 };
+/** How many times Narazu sends a request again. */
+const RETRIES = 4;
+/** The longest Narazu waits to send a request again. If Linear asks for longer, the action fails. */
+const LONGEST_WAIT = minutes(1);
+/** Waits as long as Linear asks, or else a second, then twice as long each time. */
+const retrySchedule = exponential("1 second").pipe(setInputType(), modifyDelay(({ duration, input }) => succeed(isTagged(input, "GraphQLClientError") ? input.retryAfter ?? duration : duration)));
+/**
+* Whether to send a request again. A mutation is sent again only when Linear
+* limited it, since then it did nothing: after any other failure it may have
+* worked, and sending it again could create something twice.
+*/
+const canRetry = (kind) => (error) => isTagged(error, "GraphQLClientError") && (kind === "query" ? error.isRetryable : error.status === 429) && isLessThanOrEqualTo(error.retryAfter ?? zero, LONGEST_WAIT);
+/** Sends a request again when Linear is briefly unreachable, or limits how many it takes. */
+var LinearRetry = class LinearRetry extends Service()("narazu/backends/linear/LinearRetry") {
+	static layer = succeed$2(LinearRetry, {
+		execute: ({ next, operation, request }) => next(request).pipe(flatMap((result) => {
+			if (result.errors === void 0 || !isReadonlyArrayNonEmpty(result.errors)) return succeed(result);
+			const error = new GraphQLClientError({
+				operation: operation.name,
+				reason: new ResponseError({
+					errors: result.errors,
+					status: result.status,
+					headers: result.headers
+				})
+			});
+			return error.isRetryable ? fail(error) : succeed(result);
+		}), retry({
+			schedule: retrySchedule,
+			times: RETRIES,
+			while: canRetry(request.kind)
+		})),
+		subscribe: ({ next, request }) => next(request)
+	});
+};
 /** Every operation Narazu sends to Linear. */
-const LinearGraphQLGroup = merge(PipelineGraphQLGroup, ReleasesGraphQLGroup, AttachmentsGraphQLGroup, IssuesGraphQLGroup).middleware(LinearAuthorization);
+const LinearGraphQLGroup = merge(PipelineGraphQLGroup, ReleasesGraphQLGroup, AttachmentsGraphQLGroup, IssuesGraphQLGroup).middleware(LinearAuthorization).middleware(LinearRetry);
 /** Linear's GraphQL API, with one method per operation. */
 var LinearClient = class LinearClient extends Service$1()("narazu/backends/linear/LinearClient") {
 	/** Answers each operation from a handler, for tests. */
 	static layerTest = layerTest(LinearClient, LinearGraphQLGroup);
 	/** Sends the operations to Linear, with the `HttpClient` in context. */
-	static layerWithoutHttp = effect(LinearClient, make$1(LinearGraphQLGroup)).pipe(provide$1(LinearAuthorization.layer), provide$1(layerHttp({ url: LINEAR_API_URL })));
+	static layerWithoutHttp = effect(LinearClient, make$1(LinearGraphQLGroup)).pipe(provide$1([LinearAuthorization.layer, LinearRetry.layer]), provide$1(layerHttp({ url: LINEAR_API_URL })));
 	static layer = LinearClient.layerWithoutHttp.pipe(provide$1(layer));
 };
 // src/ledger.ts
@@ -5827,21 +6742,29 @@ function namedIdentifiers(message) {
 		number: globalThis.Number(match[2])
 	})), sameIdentifier);
 }
-/** How many lookups Narazu sends to Linear at once. */
-const CONCURRENCY = 5;
+/** How many issues Narazu looks up in one request to Linear. */
+const ISSUES_PER_REQUEST = 50;
+/**
+* How many pull requests Narazu looks up in one request to Linear. Each can
+* have 100 attachments, which is about 210 of the 10,000 points Linear allows
+* a request.
+*/
+const PULL_REQUESTS_PER_REQUEST = 40;
 const linearIssueTracker = effect(IssueTracker, gen(function* () {
 	const linear = yield* LinearClient;
+	const issueByNumber = request(aliased(linear.IssueByNumber).pipe(batchN(ISSUES_PER_REQUEST)));
+	const attachmentsForUrl = request(aliased(linear.AttachmentsForUrl).pipe(batchN(PULL_REQUESTS_PER_REQUEST)));
 	/** The issue's identifier as Linear has it, if it's an issue. */
-	const issueNamed = ({ team, number }) => linear.IssueByNumber({
+	const issueNamed = ({ team, number }) => issueByNumber({
 		team,
 		number
 	}).pipe(callingForIssues(`looking for the issue ${team}-${number}`), map(({ issues }) => map$2(head(issues.nodes), (issue) => issue.identifier)));
 	/** The issues linked to a pull request. */
-	const linkedTo = (pullRequest) => linear.AttachmentsForUrl({ url: pullRequest }).pipe(callingForIssues(`looking for the issues linked to ${pullRequest}`), map(({ attachmentsForURL }) => map$1(attachmentsForURL.nodes, (attachment) => attachment.issue.identifier)));
+	const linkedTo = (pullRequest) => attachmentsForUrl({ url: pullRequest }).pipe(callingForIssues(`looking for the issues linked to ${pullRequest}`), map(({ attachmentsForURL }) => map$1(attachmentsForURL.nodes, (attachment) => attachment.issue.identifier)));
 	return IssueTracker.of({ shipped: (changes) => gen(function* () {
 		const candidates = dedupeWith(flatMap$1(changes.commits, (commit) => namedIdentifiers(commit.message)), sameIdentifier);
-		const named = getSomes(yield* forEach(candidates, issueNamed, { concurrency: CONCURRENCY }));
-		const linked = flatten(yield* forEach(changes.pullRequests, linkedTo, { concurrency: CONCURRENCY }));
+		const named = getSomes(yield* forEach(candidates, issueNamed, { concurrency: 250 }));
+		const linked = flatten(yield* forEach(changes.pullRequests, linkedTo, { concurrency: 200 }));
 		return dedupe(appendAll$1(named, linked));
 	}) });
 }));
@@ -6133,7 +7056,7 @@ const PublicationsFromYaml = YamlDocument.pipe(decodeTo(PublicationsYaml));
 const fenceFor = (text) => {
 	const runs = getOrElse(match$1(text, /`+/g), () => []);
 	const longest = reduce(runs, 0, (longestSoFar, run) => Math.max(longestSoFar, run.length));
-	return repeat("`", Math.max(3, longest + 1));
+	return repeat$1("`", Math.max(3, longest + 1));
 };
 /**
 * Said in every document, for the AI tools that read releases, such as
@@ -6146,7 +7069,7 @@ const markdown = (warning, section, yaml) => {
 };
 /** The text of the first fenced YAML block, if there's one. */
 function yamlBlock(content) {
-	return flatMap$2(fromNullishOr(/^(`{3,})yaml\n([\s\S]*?)^\1$/m.exec(content)), (match) => get$2(match, 2));
+	return flatMap$2(fromNullishOr(/^(`{3,})yaml\n([\s\S]*?)^\1$/m.exec(content)), (match) => get$3(match, 2));
 }
 const encodeState = encodeResult(StateFromYaml);
 const encodeSnapshot = encodeResult(SnapshotFromYaml);
@@ -6194,6 +7117,8 @@ function readPublications(content) {
 * runs that deployed it, and the issues it ships. The rest is in its
 * documents: its state, then its snapshot and publications.
 */
+/** How many links or issues Narazu adds to a release in one request to Linear. */
+const ADDED_PER_REQUEST = 50;
 const documentTitled = (release, title) => findFirst(release.documents.nodes, (document) => document.title === title);
 /**
 * The state document of a release Narazu keeps open: one with its state, and
@@ -6207,12 +7132,14 @@ const narazusState = (release) => isSome(documentTitled(release, "Narazu snapsho
 */
 const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 	const linear = yield* LinearClient;
-	const pipelines = fromEntries(yield* forEach(toEntries(configuration.pipelines), ([origin, name]) => map(checkPipeline(linear, configuration, origin, name), (pipeline) => [origin, pipeline])));
-	const pipelineOf = (origin) => mapError(fromOption(get$3(pipelines, origin)), () => new LedgerError({ reason: new OriginWithoutPipeline({ origin }) }));
+	const createLink = request(aliased(linear.LinkCreate).pipe(batchN(ADDED_PER_REQUEST)));
+	const addIssue = request(aliased(linear.IssueToReleaseCreate).pipe(batchN(ADDED_PER_REQUEST)));
+	const pipelines = fromEntries(yield* forEach(toEntries(configuration.pipelines), ([origin, name]) => map(checkPipeline(linear, configuration, origin, name), (pipeline) => [origin, pipeline]), { concurrency: "unbounded" }));
+	const pipelineOf = (origin) => mapError(fromOption(get$4(pipelines, origin)), () => new LedgerError({ reason: new OriginWithoutPipeline({ origin }) }));
 	const stageIdOf = (pipeline, release) => {
 		const stage = stageOf(release);
 		if (stage._tag === "Roadblocked") return succeed(pipeline.roadblockedStage);
-		return mapError(fromOption(get$3(pipeline.environmentStages, stage.environment)), () => new LedgerError({ reason: new EnvironmentWithoutStage({ environment: stage.environment }) }));
+		return mapError(fromOption(get$4(pipeline.environmentStages, stage.environment)), () => new LedgerError({ reason: new EnvironmentWithoutStage({ environment: stage.environment }) }));
 	};
 	/** The release's fields that show where it is. */
 	const releaseFields = (release, version) => ({
@@ -6234,16 +7161,16 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		return release;
 	});
 	/** Links to the workflow runs that deployed the release, other than the ones it has. */
-	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => linear.LinkCreate({ input: {
+	const addRunLinks = (releaseId, existing, release) => forEach(dedupeWith(filter(release.deployments, (deployment) => !contains(existing, deployment.run)), (first, second) => first.run === second.run), (deployment) => createLink({ input: {
 		releaseId,
 		url: deployment.run,
 		label: `Deployed ${slice(deployment.commit, 0, 7)} to ${deployment.environment}`
-	} }).pipe(calling("linking a workflow run to the release"), flatMap(({ entityExternalLinkCreate }) => succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success))));
+	} }).pipe(calling("linking a workflow run to the release"), flatMap(({ entityExternalLinkCreate }) => succeeded("to link a workflow run to the release")(entityExternalLinkCreate.success))), { concurrency: ADDED_PER_REQUEST });
 	/** Adds the issues the release ships to the Linear release, other than the ones it lists. */
-	const addIssues = (releaseId, existing, release) => forEach(filter(release.issues, (issue) => !contains(existing, issue)), (issue) => linear.IssueToReleaseCreate({ input: {
+	const addIssues = (releaseId, existing, release) => forEach(filter(release.issues, (issue) => !contains(existing, issue)), (issue) => addIssue({ input: {
 		releaseId,
 		issueId: issue
-	} }).pipe(calling(`adding the issue ${issue} to the release`), flatMap(({ issueToReleaseCreate }) => succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success))));
+	} }).pipe(calling(`adding the issue ${issue} to the release`), flatMap(({ issueToReleaseCreate }) => succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success))), { concurrency: ADDED_PER_REQUEST });
 	/** The release with that ID, if it's in the origin's pipeline. */
 	const releaseIn = (pipeline, id) => gen(function* () {
 		const { release } = yield* linear.Release({ id }).pipe(calling(`reading the release ${id}`));
@@ -6253,6 +7180,16 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 		}) });
 		return release;
 	});
+	/** The URLs of all the release's links: those read with it, or every page if there are more. */
+	const linksOf = (release) => release.links.pageInfo.hasNextPage ? pages(linear.ReleaseLinks, {
+		variables: { id: release.id },
+		connection: (page) => page.release.links
+	}).pipe(runCollect, calling("reading the release's links"), map(flatMap$1((page) => map$1(page.nodes, (link) => link.url)))) : succeed(map$1(release.links.nodes, (link) => link.url));
+	/** The identifiers of all the release's issues: those read with it, or every page if there are more. */
+	const issuesOf = (release) => release.issues.pageInfo.hasNextPage ? pages(linear.ReleaseIssues, {
+		variables: { id: release.id },
+		connection: (page) => page.release.issues
+	}).pipe(runCollect, calling("reading the release's issues"), map(flatMap$1((page) => map$1(page.nodes, (issue) => issue.identifier)))) : succeed(map$1(release.issues.nodes, (issue) => issue.identifier));
 	const tip = (origin) => gen(function* () {
 		const pipeline = yield* pipelineOf(origin);
 		const { releases } = yield* linear.OpenReleases({ pipeline: pipeline.id }).pipe(calling(`reading the open releases of the pipeline \`${pipeline.name}\``));
@@ -6301,8 +7238,8 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 				content: stateDocument(release, configuration.roadblockedStage)
 			} }).pipe(calling(`writing the ${STATE_TITLE} document`));
 			yield* succeeded(`to write the ${STATE_TITLE} document`)(documentCreate.success);
-			yield* addRunLinks(id, empty$6(), release);
-			yield* addIssues(id, empty$6(), release);
+			yield* addRunLinks(id, empty$7(), release);
+			yield* addIssues(id, empty$7(), release);
 			return {
 				id,
 				release
@@ -6329,8 +7266,8 @@ const linearLedger = (configuration) => effect(Ledger, gen(function* () {
 				input: { content: stateDocument(release, configuration.roadblockedStage) }
 			}).pipe(calling(`updating the ${STATE_TITLE} document`));
 			yield* succeeded(`to update the ${STATE_TITLE} document`)(documentUpdate.success);
-			yield* addRunLinks(id, map$1(current.links.nodes, (link) => link.url), release);
-			yield* addIssues(id, map$1(current.issues.nodes, (issue) => issue.identifier), release);
+			yield* addRunLinks(id, yield* linksOf(current), release);
+			yield* addIssues(id, yield* issuesOf(current), release);
 		}),
 		markPromoted: (snapshot) => gen(function* () {
 			const pipeline = yield* pipelineOf(snapshot.origin);

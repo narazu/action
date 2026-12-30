@@ -245,6 +245,62 @@ describe("The Linear ledger's releases", () => {
     ),
   );
 
+  it.effect("adds only what's missing to a release with more links and issues than one page", () =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(fullRelease("main"));
+        const many = Array.range(1, 600);
+        const [existing] = (yield* Ref.get(state)).releases;
+        const links = Array.appendAll(
+          Array.map(many, (number) => ({ url: `https://example.com/${number}`, label: "" })),
+          existing?.links ?? [],
+        );
+        const issues = Array.appendAll(
+          Array.map(many, (number) => `WEB-${number}`),
+          existing?.issues ?? [],
+        );
+        yield* Ref.update(state, (current) => ({
+          ...current,
+          releases: Array.map(current.releases, (release) => ({ ...release, links, issues })),
+        }));
+        yield* ledger.update({
+          ...tip,
+          release: { ...tip.release, issues: ["NAR-13", "NAR-14", "NAR-12"] },
+        });
+        const updated = yield* onlyRelease(state);
+        expect(updated.links).toEqual(links);
+        expect(updated.issues).toEqual([...issues, "NAR-12"]);
+      }),
+    ),
+  );
+
+  it.effect.each([
+    ["ReleaseLinks", "reading the release's links"],
+    ["ReleaseIssues", "reading the release's issues"],
+  ] as const)("says what it was reading when Linear fails to answer %s", ([operation, doing]) =>
+    withLinear((ledger, state) =>
+      Effect.gen(function* () {
+        const tip = yield* ledger.open(fullRelease("main"));
+        const many = Array.range(1, 251);
+        yield* Ref.update(state, (current) => ({
+          ...current,
+          failing: [{ operation, reason: responseError("Something broke", "INTERNAL_ERROR") }],
+          releases: Array.map(current.releases, (release) => ({
+            ...release,
+            links: Array.map(many, (number) => ({
+              url: `https://example.com/${number}`,
+              label: "",
+            })),
+            issues: Array.map(many, (number) => `WEB-${number}`),
+          })),
+        }));
+        expect(yield* refusal(ledger.update(tip))).toMatchObject({
+          reason: { _tag: "LinearAnswered", doing },
+        });
+      }),
+    ),
+  );
+
   it.effect("refuses a release deployed to an environment Linear has no stage for", () =>
     withLinear((ledger, state) =>
       Effect.gen(function* () {

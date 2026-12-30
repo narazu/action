@@ -69,6 +69,21 @@ describe("narazu/action/version", () => {
     }),
   );
 
+  it.effect("lists the newest 100 commits, and counts the rest", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      yield* Effect.forEach(Array.range(1, 100), (number) => repository.commit(`fix: ${number}`));
+      expect((yield* version(repository)).reported.logs.length).toBe(102);
+
+      yield* repository.commit("fix: 101");
+      yield* repository.commit("fix: 102");
+      const { reported } = yield* version(repository);
+      expect(reported.logs[0]).toBe("102 commit(s) since the start of history:");
+      expect(reported.logs[101]).toBe("  and 2 more");
+      expect(reported.logs.length).toBe(103);
+    }),
+  );
+
   it.effect("lowers the projection when a commit is reverted", () =>
     Effect.gen(function* () {
       const repository = yield* makeTestRepository;

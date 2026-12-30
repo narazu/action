@@ -82,6 +82,7 @@ A fake is only as good as its likeness to the real thing. **One suite of tests, 
 - **GitHub's tags** (`test/github-tags.test.ts`) run over a fake GitHub API (`test/helpers/github.ts`), which answers the Git operations Narazu calls from memory: what Narazu sends, tags already there, and GitHub's errors. They check why a request failed by the error's `reason`.
 - **GitHub Releases** (`test/github-publisher.test.ts`) run over the same fake GitHub API, which answers the release operations too, with any status a test asks for. Its release notes only link the changes since the previous tag, so the tests check which tag Narazu asks GitHub to start from, not GitHub's own notes. They check failures by the error's `reason` too.
 - **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
+- **What the clients send** (`test/linear-requests.test.ts` and `test/github-client.test.ts`): the real clients, over an HTTP client that answers from memory. They check how many requests a long history takes, and which requests are sent again after a failure.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and clean it up afterwards.
 

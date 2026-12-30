@@ -67,10 +67,21 @@ export const EntityExternalLink = Schema.Struct({
 })
 export interface EntityExternalLink extends Schema.Struct.Type<typeof EntityExternalLink.fields> {}
 
+/** Cursors and continuation flags for this page. To paginate forward, pass `endCursor` as `after` with `first` until `hasNextPage` is false. Use `hasPreviousPage` when paginating backward with `last`; connections do not always calculate availability in the opposite direction. */
+export const PageInfo = Schema.Struct({
+  /** Whether more results are available in the forward direction when using `first`. If true, request the next page with this page's `endCursor` as `after`. */
+  hasNextPage: Schema.Boolean,
+  /** Cursor of the last result. Use with `after` to fetch the next page. Null for an empty page. */
+  endCursor: Schema.NullOr(Schema.String)
+})
+export interface PageInfo extends Schema.Struct.Type<typeof PageInfo.fields> {}
+
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
 export const EntityExternalLinkConnection = Schema.Struct({
   /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-  nodes: Schema.Array(EntityExternalLink)
+  nodes: Schema.Array(EntityExternalLink),
+  /** Cursors and availability of pages before and after this one. */
+  pageInfo: PageInfo
 })
 export interface EntityExternalLinkConnection extends Schema.Struct.Type<typeof EntityExternalLinkConnection.fields> {}
 
@@ -84,7 +95,9 @@ export interface Issue extends Schema.Struct.Type<typeof Issue.fields> {}
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
 export const IssueConnection = Schema.Struct({
   /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-  nodes: Schema.Array(Issue)
+  nodes: Schema.Array(Issue),
+  /** Cursors and availability of pages before and after this one. */
+  pageInfo: PageInfo
 })
 export interface IssueConnection extends Schema.Struct.Type<typeof IssueConnection.fields> {}
 
@@ -107,7 +120,7 @@ export const Release = GraphQL.query("Release", {
       { name: "id", body: "String!" }
     ],
     selections: [
-      { name: "release", body: ["(id:$", "id", "){pipeline{id}...LedgerRelease links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"] }
+      { name: "release", body: ["(id:$", "id", "){pipeline{id}...LedgerRelease links(first:250){nodes{url}pageInfo{hasNextPage endCursor}}issues(first:250){nodes{identifier}pageInfo{hasNextPage endCursor}}}"] }
     ],
     fragments: [
       { name: "LedgerRelease", body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"] }
@@ -124,6 +137,72 @@ export const Release = GraphQL.query("Release", {
 export declare namespace Release {
   export type Variables = typeof Release.variables.Type
   export type Result = typeof Release.result.Type
+}
+
+/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
+export const ReleaseLinksReleaseRelease = Schema.Struct({
+  /** Links associated with the release. */
+  links: EntityExternalLinkConnection
+})
+export interface ReleaseLinksReleaseRelease extends Schema.Struct.Type<typeof ReleaseLinksReleaseRelease.fields> {}
+
+/** `query ReleaseLinks` */
+export const ReleaseLinks = GraphQL.query("ReleaseLinks", {
+  document: {
+    variables: [
+      { name: "id", body: "String!" },
+      { name: "after", body: "String" }
+    ],
+    selections: [
+      { name: "release", body: ["(id:$", "id", "){links(first:250 after:$", "after", "){nodes{url}pageInfo{hasNextPage endCursor}}}"] }
+    ],
+    fragments: []
+  },
+  variables: {
+    id: Schema.String,
+    after: Schema.optional(Schema.NullOr(Schema.String))
+  },
+  result: Schema.Struct({
+    /** Fetch a single release by its UUID or slug identifier. */
+    release: ReleaseLinksReleaseRelease
+  })
+})
+export declare namespace ReleaseLinks {
+  export type Variables = typeof ReleaseLinks.variables.Type
+  export type Result = typeof ReleaseLinks.result.Type
+}
+
+/** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
+export const ReleaseIssuesReleaseRelease = Schema.Struct({
+  /** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+  issues: IssueConnection
+})
+export interface ReleaseIssuesReleaseRelease extends Schema.Struct.Type<typeof ReleaseIssuesReleaseRelease.fields> {}
+
+/** `query ReleaseIssues` */
+export const ReleaseIssues = GraphQL.query("ReleaseIssues", {
+  document: {
+    variables: [
+      { name: "id", body: "String!" },
+      { name: "after", body: "String" }
+    ],
+    selections: [
+      { name: "release", body: ["(id:$", "id", "){issues(first:250 after:$", "after", "){nodes{identifier}pageInfo{hasNextPage endCursor}}}"] }
+    ],
+    fragments: []
+  },
+  variables: {
+    id: Schema.String,
+    after: Schema.optional(Schema.NullOr(Schema.String))
+  },
+  result: Schema.Struct({
+    /** Fetch a single release by its UUID or slug identifier. */
+    release: ReleaseIssuesReleaseRelease
+  })
+})
+export declare namespace ReleaseIssues {
+  export type Variables = typeof ReleaseIssues.variables.Type
+  export type Result = typeof ReleaseIssues.result.Type
 }
 
 /** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
@@ -261,4 +340,4 @@ export declare namespace ReleaseUpdate {
 }
 
 /** Every operation in releases.graphql. */
-export const ReleasesGraphQLGroup = GraphQLGroup.make(Release, OpenReleases, PromotedRelease, ReleaseCreate, ReleaseUpdate)
+export const ReleasesGraphQLGroup = GraphQLGroup.make(Release, ReleaseLinks, ReleaseIssues, OpenReleases, PromotedRelease, ReleaseCreate, ReleaseUpdate)
