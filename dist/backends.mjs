@@ -5465,22 +5465,6 @@ const Document = Struct({
 const DocumentConnection = Struct({ 
 /** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
 nodes: ArraySchema(Document) });
-/** A resource link that points from a Linear entity to content hosted elsewhere, such as a design file, dashboard, or external document. label is the text shown in Linear and url is the destination. Each link belongs to one parent, and sortOrder positions it alongside that parent’s other links and documents. Removing the link does not delete the external resource. */
-const EntityExternalLink = Struct({ 
-/** The link's URL. */
-url: String$1 });
-/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
-const EntityExternalLinkConnection = Struct({ 
-/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-nodes: ArraySchema(EntityExternalLink) });
-/** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
-const Issue = Struct({ 
-/** The issue’s current human-readable identifier, such as ENG-123. It changes when the issue moves to another team; use id when you need a stable identifier. */
-identifier: String$1 });
-/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
-const IssueConnection = Struct({ 
-/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
-nodes: ArraySchema(Issue) });
 /**
 * `fragment LedgerRelease on Release`
 *
@@ -5500,21 +5484,37 @@ const LedgerRelease = Struct({
 	/** The current stage. Stage changes update lifecycle dates; completing a scheduled release can move open issues to the next release. */
 	stage: ReleaseStage,
 	/** Documents associated with the release. */
-	documents: DocumentConnection,
-	/** Links associated with the release. */
-	links: EntityExternalLinkConnection,
-	/** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
-	issues: IssueConnection
+	documents: DocumentConnection
 });
 /** A workflow for tracking releases of a product or environment. Continuous pipelines record completed releases as changes are synced, while scheduled pipelines collect issues in an open release until it is completed. Each pipeline defines its own stages, team associations, and release-note settings. */
 const ReleasePipeline = Struct({ 
 /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
 id: ID });
+/** A resource link that points from a Linear entity to content hosted elsewhere, such as a design file, dashboard, or external document. label is the text shown in Linear and url is the destination. Each link belongs to one parent, and sortOrder positions it alongside that parent’s other links and documents. Removing the link does not delete the external resource. */
+const EntityExternalLink = Struct({ 
+/** The link's URL. */
+url: String$1 });
+/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
+const EntityExternalLinkConnection = Struct({ 
+/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+nodes: ArraySchema(EntityExternalLink) });
+/** An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes. */
+const Issue = Struct({ 
+/** The issue’s current human-readable identifier, such as ENG-123. It changes when the issue moves to another team; use id when you need a stable identifier. */
+identifier: String$1 });
+/** A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size. */
+const IssueConnection = Struct({ 
+/** The resources on this page, in the same order as `edges`. Empty when no results match or no more results remain in the requested direction. */
+nodes: ArraySchema(Issue) });
 /** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
 const ReleaseReleaseRelease = Struct({
 	/** The pipeline that owns the release. A release cannot move between pipelines. */
 	pipeline: ReleasePipeline,
-	...LedgerRelease.fields
+	...LedgerRelease.fields,
+	/** Links associated with the release. */
+	links: EntityExternalLinkConnection,
+	/** Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release. */
+	issues: IssueConnection
 });
 /** `query Release` */
 const Release = query("Release", {
@@ -5528,12 +5528,12 @@ const Release = query("Release", {
 			body: [
 				"(id:$",
 				"id",
-				"){pipeline{id}...LedgerRelease}"
+				"){pipeline{id}...LedgerRelease links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"
 			]
 		}],
 		fragments: [{
 			name: "LedgerRelease",
-			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"]
+			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"]
 		}]
 	},
 	variables: { id: String$1 },
@@ -5562,7 +5562,7 @@ const OpenReleases = query("OpenReleases", {
 		}],
 		fragments: [{
 			name: "LedgerRelease",
-			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"]
+			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"]
 		}]
 	},
 	variables: { pipeline: ID },
@@ -5592,7 +5592,7 @@ const PromotedRelease = query("PromotedRelease", {
 		}],
 		fragments: [{
 			name: "LedgerRelease",
-			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}links(first:250){nodes{url}}issues(first:250){nodes{identifier}}}"]
+			body: ["on Release{id url version commitSha updatedAt stage{id type}documents(first:50){nodes{id title content}}}"]
 		}]
 	},
 	variables: {

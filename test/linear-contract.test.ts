@@ -14,10 +14,10 @@ const key = Effect.runSync(Config.option(Config.String(LINEAR_TEST_API_KEY)));
 // for it. Each test makes many requests, one after the other.
 describe.skipIf(Option.isNone(key))("Real Linear", { timeout: 120_000 }, () => {
   layer(LinearPipelines.layer.pipe(Layer.provideMerge(liveLinearClients)), {
-    // Requests need the real clock, and the pipelines' names need real randomness.
+    // Requests need the real clock.
     excludeTestServices: true,
     timeout: "2 minutes",
-  })("The run's pipelines", (it) => {
+  })("The tests' pipelines", (it) => {
     ledgerContractWith(it, "The Linear ledger", linearPipelinesLedger);
   });
 });

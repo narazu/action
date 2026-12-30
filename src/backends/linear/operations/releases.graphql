@@ -1,4 +1,6 @@
-# What Narazu reads of a release: its stage, its documents, its links and its issues.
+# What Narazu reads of every release: its stage and its documents. Linear
+# refuses a query over 10,000 points, and each list multiplies the points of
+# what's in it, so lists of releases don't ask for each one's links and issues.
 fragment LedgerRelease on Release {
   id
   url
@@ -16,25 +18,25 @@ fragment LedgerRelease on Release {
       content
     }
   }
-  links(first: 250) {
-    nodes {
-      url
-    }
-  }
-  issues(first: 250) {
-    nodes {
-      identifier
-    }
-  }
 }
 
-# A release, wherever it is, and the pipeline it's in.
+# A release, wherever it is, with the pipeline it's in, its links and its issues.
 query Release($id: String!) {
   release(id: $id) {
     pipeline {
       id
     }
     ...LedgerRelease
+    links(first: 250) {
+      nodes {
+        url
+      }
+    }
+    issues(first: 250) {
+      nodes {
+        identifier
+      }
+    }
   }
 }
 

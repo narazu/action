@@ -5,8 +5,8 @@ import * as Shared from "../../../src/backends/linear/schema.graphql.ts"
 
 /** A group within a workspace that owns issues and defines their workflow. Teams have members, issue statuses, cycles, and settings, and can share projects with other teams. Sub-teams can inherit resources from a parent, while team visibility controls access. */
 export const Team = Schema.Struct({
-  /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-  id: Shared.ID
+  /** The team's unique key, used as a prefix in issue identifiers (e.g., 'ENG' in 'ENG-123') and in URLs. */
+  key: Schema.String
 })
 export interface Team extends Schema.Struct.Type<typeof Team.fields> {}
 
@@ -17,136 +17,39 @@ export const TeamConnection = Schema.Struct({
 })
 export interface TeamConnection extends Schema.Struct.Type<typeof TeamConnection.fields> {}
 
-/** `query ContractTeam` */
-export const ContractTeam = GraphQL.query("ContractTeam", {
-  document: {
-    variables: [
-      { name: "key", body: "String!" }
-    ],
-    selections: [
-      { name: "teams", body: ["(filter:{key:{eq:$", "key", "}}first:1){nodes{id}}"] }
-    ],
-    fragments: []
-  },
-  variables: {
-    key: Schema.String
-  },
-  result: Schema.Struct({
-    /** All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to. */
-    teams: TeamConnection
-  })
-})
-export declare namespace ContractTeam {
-  export type Variables = typeof ContractTeam.variables.Type
-  export type Result = typeof ContractTeam.result.Type
-}
-
 /** A workflow for tracking releases of a product or environment. Continuous pipelines record completed releases as changes are synced, while scheduled pipelines collect issues in an open release until it is completed. Each pipeline defines its own stages, team associations, and release-note settings. */
 export const ReleasePipeline = Schema.Struct({
   /** The resource's unique UUID. This stays unchanged when the resource is renamed or moved; use it for stored references and mutations. */
-  id: Shared.ID
+  id: Shared.ID,
+  /** The name of the pipeline. */
+  name: Schema.String,
+  /** Teams associated with this pipeline. */
+  teams: TeamConnection
 })
 export interface ReleasePipeline extends Schema.Struct.Type<typeof ReleasePipeline.fields> {}
 
-/** The result of a release pipeline mutation. */
-export const ReleasePipelinePayload = Schema.Struct({
-  /** Whether the operation was successful. */
-  success: Schema.Boolean,
-  /** The release pipeline that was created or updated. */
-  releasePipeline: ReleasePipeline
-})
-export interface ReleasePipelinePayload extends Schema.Struct.Type<typeof ReleasePipelinePayload.fields> {}
-
-/** `mutation ContractPipelineCreate` */
-export const ContractPipelineCreate = GraphQL.mutation("ContractPipelineCreate", {
+/** `query ContractPipeline` */
+export const ContractPipeline = GraphQL.query("ContractPipeline", {
   document: {
     variables: [
-      { name: "name", body: "String!" },
-      { name: "team", body: "String!" }
+      { name: "slug", body: "String!" }
     ],
     selections: [
-      { name: "releasePipelineCreate", body: ["(input:{name:$", "name", " teamIds:[$", "team", "]type:scheduled}){success releasePipeline{id}}"] }
+      { name: "releasePipeline", body: ["(id:$", "slug", "){id name teams(first:2){nodes{key}}}"] }
     ],
     fragments: []
   },
   variables: {
-    name: Schema.String,
-    team: Schema.String
+    slug: Schema.String
   },
   result: Schema.Struct({
-    /** Creates a release pipeline with default stages, subject to your workspace’s plan and quota. Requires workspace team-management permission or ownership of every team associated with the pipeline. */
-    releasePipelineCreate: ReleasePipelinePayload
+    /** Fetch a single release pipeline by its UUID or slug identifier. */
+    releasePipeline: ReleasePipeline
   })
 })
-export declare namespace ContractPipelineCreate {
-  export type Variables = typeof ContractPipelineCreate.variables.Type
-  export type Result = typeof ContractPipelineCreate.result.Type
-}
-
-/** The result of a release stage mutation. */
-export const ReleaseStagePayload = Schema.Struct({
-  /** Whether the operation was successful. */
-  success: Schema.Boolean
-})
-export interface ReleaseStagePayload extends Schema.Struct.Type<typeof ReleaseStagePayload.fields> {}
-
-/** `mutation ContractStageCreate` */
-export const ContractStageCreate = GraphQL.mutation("ContractStageCreate", {
-  document: {
-    variables: [
-      { name: "pipeline", body: "String!" },
-      { name: "name", body: "String!" },
-      { name: "position", body: "Float!" }
-    ],
-    selections: [
-      { name: "releaseStageCreate", body: ["(input:{pipelineId:$", "pipeline", " name:$", "name", " position:$", "position", " type:started color:\"#5e6ad2\"}){success}"] }
-    ],
-    fragments: []
-  },
-  variables: {
-    pipeline: Schema.String,
-    name: Schema.String,
-    position: Shared.Float
-  },
-  result: Schema.Struct({
-    /** Creates a new release stage in a pipeline. Non-started stages must use default names and colors and are unique by type; creating a canonical duplicate returns the existing stage. Started stages can optionally be frozen, but at least one non-frozen started stage must remain. */
-    releaseStageCreate: ReleaseStagePayload
-  })
-})
-export declare namespace ContractStageCreate {
-  export type Variables = typeof ContractStageCreate.variables.Type
-  export type Result = typeof ContractStageCreate.result.Type
-}
-
-/** The result of archiving or restoring a resource. */
-export const ReleasePipelineArchivePayload = Schema.Struct({
-  /** Whether the operation was successful. */
-  success: Schema.Boolean
-})
-export interface ReleasePipelineArchivePayload extends Schema.Struct.Type<typeof ReleasePipelineArchivePayload.fields> {}
-
-/** `mutation ContractPipelineDelete` */
-export const ContractPipelineDelete = GraphQL.mutation("ContractPipelineDelete", {
-  document: {
-    variables: [
-      { name: "id", body: "String!" }
-    ],
-    selections: [
-      { name: "releasePipelineDelete", body: ["(id:$", "id", "){success}"] }
-    ],
-    fragments: []
-  },
-  variables: {
-    id: Schema.String
-  },
-  result: Schema.Struct({
-    /** Moves a pipeline and its releases to the trash for permanent deletion after the retention period. Repeating the operation does not extend that period. Requires workspace team-management permission or ownership of every associated team. */
-    releasePipelineDelete: ReleasePipelineArchivePayload
-  })
-})
-export declare namespace ContractPipelineDelete {
-  export type Variables = typeof ContractPipelineDelete.variables.Type
-  export type Result = typeof ContractPipelineDelete.result.Type
+export declare namespace ContractPipeline {
+  export type Variables = typeof ContractPipeline.variables.Type
+  export type Result = typeof ContractPipeline.result.Type
 }
 
 /** A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped. */
@@ -219,4 +122,4 @@ export declare namespace ContractReleaseDelete {
 }
 
 /** Every operation in contract.graphql. */
-export const ContractGraphQLGroup = GraphQLGroup.make(ContractTeam, ContractPipelineCreate, ContractStageCreate, ContractPipelineDelete, ContractReleases, ContractReleaseDelete)
+export const ContractGraphQLGroup = GraphQLGroup.make(ContractPipeline, ContractReleases, ContractReleaseDelete)

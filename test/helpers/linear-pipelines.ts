@@ -1,20 +1,17 @@
 /**
- * The pipelines the contract tests use in the real Linear, in the Narazu team
- * (TESTING.md). People work in that workspace, so a run makes its own pair,
- * with unique names, and moves only those to the trash when it ends, by ID.
+ * The pipelines the contract tests use in the real Linear: two permanent ones
+ * in the Narazu team, only for these tests (TESTING.md). Each test starts and
+ * ends by moving every release in them to the trash. People work in that
+ * workspace, so a pipeline that isn't clearly the tests' own is refused.
  */
 import {
   Array,
   Config,
   ConfigProvider,
   Context,
-  DateTime,
   Effect,
   Layer,
   Number,
-  Option,
-  pipe,
-  Random,
   Schema,
   String,
 } from "effect";
@@ -41,8 +38,18 @@ export const LINEAR_TEST_API_KEY = "LINEAR_TEST_API_KEY";
 /** The key of the team the pipelines belong to, which has the issues the suite ships. */
 const TEAM = "NAR";
 
-const STAGES = { dev: "Dev", staging: "Staging" };
-const ROADBLOCKED_STAGE = "Roadblocked";
+/** The tests' pipelines: their slugs, and the names they must have. */
+export const CONTRACT_PIPELINES = {
+  main: { slug: "narazu-contract-tests-main", name: "Narazu contract tests main" },
+  hotfix: { slug: "narazu-contract-tests-hotfix", name: "Narazu contract tests hotfix" },
+};
+
+/** The configuration a repository would have for the tests' pipelines. */
+const configuration: LinearConfiguration = {
+  pipelines: { main: CONTRACT_PIPELINES.main.slug, hotfix: CONTRACT_PIPELINES.hotfix.slug },
+  stages: { dev: "Dev", staging: "Staging" },
+  roadblockedStage: "Roadblocked",
+};
 
 const ContractLinearGroup = ContractGraphQLGroup.middleware(LinearAuthorization);
 
@@ -73,19 +80,9 @@ export class LinearNotSetUp extends Schema.TaggedError<LinearNotSetUp>()("Linear
   }
 }
 
-/** Checks Linear has what the suite needs, and gives the ID of its team. */
-const checkLinear = Effect.gen(function* () {
+/** Fails if the key doesn't find the issues the suite ships. */
+const checkIssues = Effect.gen(function* () {
   const linear = yield* LinearClient;
-  const contract = yield* ContractLinearClient;
-  const { teams } = yield* contract
-    .ContractTeam({ key: TEAM })
-    .pipe(calling(`looking for the team ${TEAM}`));
-  const team = Array.head(teams.nodes);
-  if (Option.isNone(team)) {
-    return yield* new LinearNotSetUp({
-      problems: [`The key finds no team ${TEAM}.`],
-    });
-  }
   const missing = yield* Effect.filter(shippedIssues, (issue) =>
     Effect.gen(function* () {
       const number = yield* Effect.fromOption(
@@ -102,72 +99,37 @@ const checkLinear = Effect.gen(function* () {
       problems: Array.map(missing, (issue) => `The key finds no issue ${issue}.`),
     });
   }
-  return team.value.id;
 });
 
-/** A run's name, with when it started, so that leftovers are easy to spot and date. */
-const runName = Effect.gen(function* () {
-  const started = DateTime.formatIso(yield* DateTime.now);
-  const suffix = yield* Random.nextIntBetween(0x1000_0000, 0xffff_ffff);
-  return `Narazu contract tests ${started} ${suffix.toString(16)}`;
-});
-
-/** Makes a scheduled pipeline with the suite's stages. It's in the trash once the scope closes. */
-const makePipeline = Effect.fnUntraced(function* (name: string, teamId: string) {
+/** The ID of one of the tests' pipelines. Fails if it could be anyone else's. */
+const findPipeline = Effect.fnUntraced(function* ({ slug, name }: { slug: string; name: string }) {
   const contract = yield* ContractLinearClient;
-  const id = yield* Effect.acquireRelease(
-    Effect.gen(function* () {
-      const { releasePipelineCreate } = yield* contract
-        .ContractPipelineCreate({ name, team: teamId })
-        .pipe(calling(`creating the pipeline ${name}`));
-      yield* succeeded(`to create the pipeline ${name}`)(releasePipelineCreate.success);
-      return releasePipelineCreate.releasePipeline.id;
-    }),
-    (pipeline) =>
-      contract.ContractPipelineDelete({ id: pipeline }).pipe(
-        calling(`moving the pipeline ${name} to the trash`),
-        Effect.flatMap(({ releasePipelineDelete }) =>
-          succeeded(`to move the pipeline ${name} to the trash`)(releasePipelineDelete.success),
-        ),
-        Effect.orDie,
-      ),
-  );
-  yield* Effect.forEach([STAGES.dev, STAGES.staging, ROADBLOCKED_STAGE], (stage, index) =>
-    contract
-      .ContractStageCreate({
-        pipeline: id,
-        name: stage,
-        // After Linear's default stages.
-        position: 100 + index,
-      })
-      .pipe(
-        calling(`creating the stage ${stage}`),
-        Effect.flatMap(({ releaseStageCreate }) =>
-          succeeded(`to create the stage ${stage}`)(releaseStageCreate.success),
-        ),
-      ),
-  );
-  return id;
+  const { releasePipeline: pipeline } = yield* contract
+    .ContractPipeline({ slug })
+    .pipe(calling(`looking for the tests' pipeline ${slug}`));
+  const teams = Array.map(pipeline.teams.nodes, ({ key }) => key);
+  if (pipeline.name !== name || teams.length !== 1 || !Array.contains(teams, TEAM)) {
+    return yield* new LinearNotSetUp({
+      problems: [
+        `The pipeline ${slug} must be called "${name}" and belong only to the team ${TEAM}, since the tests empty it.`,
+      ],
+    });
+  }
+  return pipeline.id;
 });
 
-/** The run's pipelines, as the configuration of a Linear ledger. */
-export class LinearPipelines extends Context.Service<LinearPipelines, LinearConfiguration>()(
+/** The IDs of the tests' pipelines, checked to be theirs. */
+export class LinearPipelines extends Context.Service<LinearPipelines, ReadonlyArray<string>>()(
   "narazu/test/LinearPipelines",
 ) {
-  /** Makes the run's pipelines, and moves them to the trash when the layer closes. */
   static readonly layer = Layer.effect(
     LinearPipelines,
     Effect.gen(function* () {
-      const teamId = yield* checkLinear;
-      const name = yield* runName;
-      return {
-        pipelines: {
-          main: yield* makePipeline(`${name} main`, teamId),
-          hotfix: yield* makePipeline(`${name} hotfix`, teamId),
-        },
-        stages: STAGES,
-        roadblockedStage: ROADBLOCKED_STAGE,
-      };
+      yield* checkIssues;
+      return yield* Effect.forEach(
+        [CONTRACT_PIPELINES.main, CONTRACT_PIPELINES.hotfix],
+        findPipeline,
+      );
     }),
   );
 }
@@ -189,22 +151,18 @@ const emptyPipeline = Effect.fnUntraced(function* (pipeline: string) {
 });
 
 /**
- * The Linear ledger on the run's pipelines, for one test: when the test ends,
- * the releases it made move to the trash, so the next one starts empty.
+ * The Linear ledger on the tests' pipelines, empty, for one test. They're
+ * emptied before it, in case a run was killed, and after it.
  */
 export const linearPipelinesLedger = Layer.unwrap(
   Effect.gen(function* () {
-    const configuration = yield* LinearPipelines;
+    const pipelines = yield* LinearPipelines;
     const contract = yield* ContractLinearClient;
-    yield* Effect.addFinalizer(() =>
-      pipe(
-        [configuration.pipelines["main"], configuration.pipelines["hotfix"]],
-        Array.filter((pipeline) => pipeline !== undefined),
-        Effect.forEach(emptyPipeline),
-        Effect.provideService(ContractLinearClient, contract),
-        Effect.orDie,
-      ),
+    const empty = Effect.forEach(pipelines, emptyPipeline).pipe(
+      Effect.provideService(ContractLinearClient, contract),
     );
+    yield* empty;
+    yield* Effect.addFinalizer(() => Effect.orDie(empty));
     return linearLedger(configuration);
   }),
 );
