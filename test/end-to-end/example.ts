@@ -28,7 +28,11 @@ import {
   findPipeline,
   liveLinearClients,
 } from "../helpers/linear-pipelines.ts";
-import { makeTestRepository, type TestRepository } from "../helpers/repository.ts";
+import {
+  type GitAuthor,
+  makeTestRepositoryBy,
+  type TestRepository,
+} from "../helpers/repository.ts";
 
 /** The environment variable with a token that can push to narazu/example and run its workflows. */
 export const EXAMPLE_GITHUB_TOKEN = "EXAMPLE_GITHUB_TOKEN";
@@ -49,6 +53,15 @@ const EXAMPLE_FILES = "test/end-to-end/example";
 /** How long a workflow run may take, and how often it's checked. */
 const RUN_TIMEOUT = "10 minutes";
 const POLL = Schedule.spaced("5 seconds");
+
+/**
+ * The narazu GitHub App's bot, which the commits pushed to narazu/example are
+ * by. GitHub finds its account from the email, which starts with its user ID.
+ */
+const NARAZU_BOT: GitAuthor = {
+  name: "narazu-bot[bot]",
+  email: "375605829+narazu-bot[bot]@users.noreply.github.com",
+};
 
 /**
  * The commit of narazu/action under test: the workflow's own in CI, or
@@ -253,7 +266,7 @@ export const resetExample = Effect.gen(function* () {
     Effect.flatMap(findPipeline(pipeline), emptyPipeline),
   ).pipe(Effect.orDie);
 
-  const clone = yield* makeTestRepository;
+  const clone = yield* makeTestRepositoryBy(NARAZU_BOT);
   // The token goes in the clone's own configuration, not in a command, so a
   // failing command can't print it.
   yield* fileSystem
