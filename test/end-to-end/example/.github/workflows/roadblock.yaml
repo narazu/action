@@ -27,9 +27,8 @@ jobs:
     name: Raise or dismiss a roadblock
     runs-on: ubuntu-latest
     steps:
+      # Only for the configuration file: a roadblock needs no history.
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
       - uses: narazu/action/roadblock@main
         with:
           reason: ${{ inputs.reason }}
