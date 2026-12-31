@@ -5,17 +5,12 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directories:
-      - /
-      # The example's workflows, which the end-to-end tests push to
-      # narazu/example.
-      - /test/end-to-end/example
+    # Dependabot reads workflows only from the root's .github/workflows, so
+    # it doesn't update the example's (test/end-to-end/example/). A test
+    # (test/workflow-files.test.ts) fails until they use the same commits.
+    directory: /
     schedule:
       interval: weekly
-    # The example's narazu/action steps point at main, and the end-to-end
-    # tests pin them to the commit under test.
-    ignore:
-      - dependency-name: narazu/action*
     # One pull request for every update in a week.
     groups:
       actions:
