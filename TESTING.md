@@ -45,7 +45,7 @@ return ORDER[first] >= ORDER[second] ? first : second;
 
 The report lists marked changes as ignored, with their reasons, and leaves them out of the score.
 
-Changes to names that only label something, such as a span's name in `Effect.fn` or `Effect.withSpan`, a service's id or an error's tag, need no mark: `stryker.ignorers.mjs` skips them everywhere.
+Changes to names that only label something, such as a span's name in `Effect.fn` or `Effect.withSpan`, a service's id or an error's tag, need no mark: `stryker.ignorers.mjs` skips them everywhere. It skips the `concurrency` given to `Effect`'s functions too, which changes how fast the work goes, not what comes of it.
 
 ## Unit tests
 
@@ -78,10 +78,11 @@ The core, the actions and Git together, with fake backends.
 A fake is only as good as its likeness to the real thing. **One suite of tests, written against the `Ledger` interface, runs against the fake and against each real backend** (`test/helpers/ledger-contract.ts`). If the fake passes and the Linear backend fails, the fake is wrong and gets fixed.
 
 - **Linear, over a fake API** (`test/ledger.test.ts`): the suite runs against the Linear backend over `test/helpers/linear.ts`, which answers each GraphQL operation from memory. That checks the backend's own logic, but not that Linear answers the way the fake does.
-- **Linear itself** (`test/linear-contract.test.ts`): the same suite, in the Narazu team of our own Linear workspace, on [two pipelines kept for these tests](#running-them-against-linear). It runs when `LINEAR_TEST_API_KEY` is set, and is skipped otherwise.
+- **Linear itself** (`test/linear-contract.test.ts`): the same suite, and the issue tracker's lookups, in the Narazu team of our own Linear workspace, on [two pipelines kept for these tests](#running-them-against-linear). It runs when `LINEAR_TEST_API_KEY` is set, and is skipped otherwise.
 - **GitHub's tags** (`test/github-tags.test.ts`) run over a fake GitHub API (`test/helpers/github.ts`), which answers the Git operations Narazu calls from memory: what Narazu sends, tags already there, and GitHub's errors. They check why a request failed by the error's `reason`.
 - **GitHub Releases** (`test/github-publisher.test.ts`) run over the same fake GitHub API, which answers the release operations too, with any status a test asks for. Its release notes only link the changes since the previous tag, so the tests check which tag Narazu asks GitHub to start from, not GitHub's own notes. They check failures by the error's `reason` too.
 - **The Linear backend's own tests** (`test/linear-ledger.test.ts` and `test/linear-issue-tracker.test.ts`) use the same fake Linear API, for what the suite can't see: its checks of each pipeline when it starts, what it writes to Linear, releases people changed in Linear's UI, the issues it finds, and Linear's errors.
+- **What the clients send** (`test/linear-requests.test.ts` and `test/github-client.test.ts`): the real clients, over an HTTP client that answers from memory. They check how many requests a long history takes, and which requests are sent again after a failure.
 - **GitHub Releases:** a sandbox repository in the `narazu` organization.
 - Tests name what they create uniquely, and clean it up afterwards.
 

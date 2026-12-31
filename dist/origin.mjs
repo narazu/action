@@ -324,6 +324,35 @@ const constVoid = constUndefined;
 function pipe(a, ...args) {
 	return pipeArguments(a, args);
 }
+function flow(ab, bc, cd, de, ef, fg, gh, hi, ij) {
+	switch (arguments.length) {
+		case 1: return ab;
+		case 2: return function() {
+			return bc(ab.apply(this, arguments));
+		};
+		case 3: return function() {
+			return cd(bc(ab.apply(this, arguments)));
+		};
+		case 4: return function() {
+			return de(cd(bc(ab.apply(this, arguments))));
+		};
+		case 5: return function() {
+			return ef(de(cd(bc(ab.apply(this, arguments)))));
+		};
+		case 6: return function() {
+			return fg(ef(de(cd(bc(ab.apply(this, arguments))))));
+		};
+		case 7: return function() {
+			return gh(fg(ef(de(cd(bc(ab.apply(this, arguments)))))));
+		};
+		case 8: return function() {
+			return hi(gh(fg(ef(de(cd(bc(ab.apply(this, arguments))))))));
+		};
+		case 9: return function() {
+			return ij(hi(gh(fg(ef(de(cd(bc(ab.apply(this, arguments)))))))));
+		};
+	}
+}
 /**
 * Creates a memoized function whose input is an object, caching results by
 * object identity.
@@ -1168,6 +1197,52 @@ const isEqual = (u) => hasProperty$1(u, "~effect/Equal") && typeof u["~effect/Eq
 * @since 4.0.0
 */
 const asEquivalence = () => equals$1;
+/**
+* Marks an object permanently to use reference equality, without creating a proxy.
+*
+* **When to use**
+*
+* Use when you need reference equality without proxy allocation and accept
+* permanently marking the original object for reference-only equality.
+*
+* **Details**
+*
+* - Adds `obj` to an internal WeakSet. From that point on, {@link equals}
+*   treats it as reference-only.
+* - Returns the **same** object (not a copy or proxy), so
+*   `byReferenceUnsafe(x) === x`.
+* - Does **not** affect the object's prototype, properties, or behavior
+*   beyond equality checks.
+*
+* **Gotchas**
+*
+* The marking is irreversible for the lifetime of the object.
+*
+* **Example** (Marking an object for reference equality)
+*
+* ```ts import.meta.vitest
+* import { Equal } from "effect"
+*
+* const obj1 = { a: 1, b: 2 }
+* const obj2 = { a: 1, b: 2 }
+*
+* const marked = Equal.byReferenceUnsafe(obj1)
+*
+* Equal.equals(obj1, obj2) // => false
+* Equal.equals(obj1, obj1) // => true
+* marked === obj1 // => true
+* ```
+*
+* @see {@link byReference} — safer alternative that creates a proxy
+* @see {@link equals} — the comparison function affected by this opt-out
+* @stability stable
+* @category unsafe
+* @since 4.0.0
+*/
+const byReferenceUnsafe = (obj) => {
+	byReferenceInstances.add(obj);
+	return obj;
+};
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/record.js
 /**
 * Lists own enumerable string and symbol keys without reading property values.
@@ -1865,6 +1940,36 @@ function isError(input) {
 function isIterable(input) {
 	return hasProperty(input, Symbol.iterator) || isString$1(input);
 }
+/**
+* Creates a predicate that returns `true` if either predicate is `true`.
+*
+* **When to use**
+*
+* Use when you want to combine `Predicate`s with OR, accepting values that
+* satisfy at least one condition, including refinements that narrow to a union.
+*
+* **Details**
+*
+* Evaluation short-circuits on the first `true`. For refinements, the output
+* type is a union.
+*
+* **Example** (Checking either condition)
+*
+* ```ts import.meta.vitest
+* import { Predicate } from "effect"
+*
+* const isStringOrNumber = Predicate.or(Predicate.isString, Predicate.isNumber)
+*
+* isStringOrNumber("a") // => true
+* ```
+*
+* @see {@link and}
+* @see {@link xor}
+* @stability stable
+* @category combinators
+* @since 2.0.0
+*/
+const or = /*#__PURE__*/ dual(2, (self, that) => (a) => self(a) || that(a));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Redactable.js
 /**
 * Defines the symbol used to identify objects that implement the {@link Redactable}
@@ -2658,6 +2763,18 @@ const PipeInspectableProto = {
 	}
 };
 /** @internal */
+const StructuralProto = {
+	[symbol$1]() {
+		return structureKeys(this, ownEnumerableKeys(this));
+	},
+	[symbol](that) {
+		const selfKeys = ownEnumerableKeys(this);
+		if (selfKeys.length !== ownEnumerableKeys(that).length) return false;
+		for (const key of selfKeys) if (!Object.prototype.propertyIsEnumerable.call(that, key) || !equals$1(this[key], that[key])) return false;
+		return true;
+	}
+};
+/** @internal */
 const EffectProto = {
 	[EffectTypeId]: effectVariance,
 	...PipeInspectableProto,
@@ -2767,9 +2884,9 @@ const dedupeReasons = (self, that) => {
 	const buckets = /* @__PURE__ */ new Map();
 	const out = [];
 	for (const reason of self.concat(that)) {
-		const hash$2 = hash(reason);
-		const bucket = buckets.get(hash$2);
-		if (bucket === void 0) buckets.set(hash$2, [reason]);
+		const hash$6 = hash(reason);
+		const bucket = buckets.get(hash$6);
+		if (bucket === void 0) buckets.set(hash$6, [reason]);
 		else if (bucket.some((previous) => equals$1(previous, reason))) continue;
 		else bucket.push(reason);
 		out.push(reason);
@@ -3301,9 +3418,9 @@ function Array_(item) {
 /**
 * @since 2.0.0
 */
-const TypeId$39 = "~effect/Option";
+const TypeId$41 = "~effect/Option";
 const CommonProto$1 = {
-	[TypeId$39]: { _A: (_) => _ },
+	[TypeId$41]: { _A: (_) => _ },
 	...PipeInspectableProto,
 	[Symbol.iterator]() {
 		return new SingleShotGen(this);
@@ -3353,7 +3470,7 @@ const NoneProto = /*#__PURE__*/ Object.assign(/*#__PURE__*/ Object.create(Common
 	}
 });
 /** @internal */
-const isOption$1 = (input) => hasProperty(input, TypeId$39);
+const isOption$1 = (input) => hasProperty(input, TypeId$41);
 /** @internal */
 const isNone$1 = (fa) => fa._tag === "None";
 /** @internal */
@@ -3368,9 +3485,9 @@ SomeImpl.prototype = SomeProto;
 /** @internal */
 const some$2 = (value) => new SomeImpl(value);
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/result.js
-const TypeId$38 = "~effect/Result";
+const TypeId$40 = "~effect/Result";
 const CommonProto = {
-	[TypeId$38]: {
+	[TypeId$40]: {
 		/* v8 ignore next 2 */
 		_A: (_) => _,
 		_E: (_) => _
@@ -3421,7 +3538,7 @@ const FailureProto = /*#__PURE__*/ Object.assign(/*#__PURE__*/ Object.create(Com
 	}
 });
 /** @internal */
-const isResult$1 = (input) => hasProperty(input, TypeId$38);
+const isResult$1 = (input) => hasProperty(input, TypeId$40);
 /** @internal */
 const isFailure$2 = (result) => result._tag === "Failure";
 /** @internal */
@@ -3690,7 +3807,7 @@ const isGreaterThan$1 = (O) => dual(2, (self, that) => O(self, that) === 1);
 * @category predicates
 * @since 4.0.0
 */
-const isLessThanOrEqualTo$1 = (O) => dual(2, (self, that) => O(self, that) !== 1);
+const isLessThanOrEqualTo$2 = (O) => dual(2, (self, that) => O(self, that) !== 1);
 /**
 * Checks whether one value is greater than or equal to another according to the given order.
 *
@@ -4553,7 +4670,7 @@ const Service = function() {
 const ServiceProto = /*#__PURE__*/ Object.assign({ [ServiceTypeId]: ServiceTypeId }, /*#__PURE__*/ Prototype({
 	label: "Service",
 	evaluate(fiber) {
-		return exitSucceed(get$4(fiber.context, this));
+		return exitSucceed(get$5(fiber.context, this));
 	}
 }), {
 	toJSON() {
@@ -4569,14 +4686,14 @@ const ServiceProto = /*#__PURE__*/ Object.assign({ [ServiceTypeId]: ServiceTypeI
 		return make$34(this, self);
 	},
 	use(f) {
-		return withFiber$1((fiber) => f(get$4(fiber.context, this)));
+		return withFiber$1((fiber) => f(get$5(fiber.context, this)));
 	},
 	useSync(f) {
-		return withFiber$1((fiber) => exitSucceed(f(get$4(fiber.context, this))));
+		return withFiber$1((fiber) => exitSucceed(f(get$5(fiber.context, this))));
 	}
 });
 const ReferenceTypeId = "~effect/Context/Reference";
-const TypeId$37 = "~effect/Context";
+const TypeId$39 = "~effect/Context";
 const FlattenAfterBaseHits = 8;
 const makeFlat = (cacheRoot, base, maxDepth) => {
 	const self = Object.create(Proto$8);
@@ -4712,7 +4829,7 @@ const Proto$8 = {
 		return this.base;
 	},
 	...PipeInspectableProto,
-	[TypeId$37]: { _Services: identity },
+	[TypeId$39]: { _Services: identity },
 	toJSON() {
 		return {
 			_id: "Context",
@@ -4775,7 +4892,7 @@ const hasSameCache = (self, that) => self.cacheRoot === that.cacheRoot;
 * @category guards
 * @since 2.0.0
 */
-const isContext = (u) => hasProperty$1(u, TypeId$37);
+const isContext = (u) => hasProperty$1(u, TypeId$39);
 /**
 * Checks whether the provided argument is a `Reference`.
 *
@@ -4811,7 +4928,7 @@ const isReference = (u) => !!u[ReferenceTypeId];
 * @category constructors
 * @since 2.0.0
 */
-const empty$8 = () => emptyContext;
+const empty$9 = () => emptyContext;
 const emptyContext = /*#__PURE__*/ makeUnsafe$7(/*#__PURE__*/ new Map());
 /**
 * Creates a new `Context` with a single service associated to the key.
@@ -4995,12 +5112,19 @@ const getUnsafe$1 = /*#__PURE__*/ dual(2, (self, service) => {
 * @category getters
 * @since 2.0.0
 */
-const get$4 = getUnsafe$1;
+const get$5 = getUnsafe$1;
 const defaultValueCacheKey = "~effect/Context/defaultValue";
 const getDefaultValue = (ref) => {
 	if (defaultValueCacheKey in ref) return ref[defaultValueCacheKey];
 	return ref[defaultValueCacheKey] = ref.defaultValue();
 };
+/**
+* Shares the runtime default with reference lookups without changing
+* `ref.defaultValue()`.
+*
+* @internal
+*/
+const shareDefaultValue = (ref, shared) => Object.defineProperty(ref, defaultValueCacheKey, { get: shared });
 /**
 * Reads a reference, falling back to its cached default.
 *
@@ -5227,7 +5351,7 @@ const mergeAll$2 = (...ctxs) => {
 */
 const Reference = Service;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Duration.js
-const TypeId$36 = "~effect/Duration";
+const TypeId$38 = "~effect/Duration";
 const bigint0$3 = /*#__PURE__*/ BigInt(0);
 const bigint1$2 = /*#__PURE__*/ BigInt(1);
 const bigint2 = /*#__PURE__*/ BigInt(2);
@@ -5326,7 +5450,7 @@ const fromInputUnsafe$1 = (input) => {
 		}
 		case "object": {
 			if (input === null) break;
-			if (TypeId$36 in input) return input;
+			if (TypeId$38 in input) return input;
 			if (Array.isArray(input)) {
 				if (input.length !== 2 || !input.every(isNumber)) return invalid$3(input);
 				if (Number.isNaN(input[0]) || Number.isNaN(input[1])) return zero$1;
@@ -5379,7 +5503,7 @@ const zeroDurationValue = {
 const infinityDurationValue = { _tag: "Infinity" };
 const negativeInfinityDurationValue = { _tag: "NegativeInfinity" };
 const DurationProto = {
-	[TypeId$36]: TypeId$36,
+	[TypeId$38]: TypeId$38,
 	[symbol$1]() {
 		switch (this.value._tag) {
 			case "Millis": return hash(roundMillisToNanos(this.value.millis));
@@ -5463,7 +5587,7 @@ const make$33 = (input) => {
 * @category guards
 * @since 2.0.0
 */
-const isDuration = (u) => hasProperty(u, TypeId$36);
+const isDuration = (u) => hasProperty(u, TypeId$38);
 /**
 * Checks whether a Duration is finite (not infinite).
 *
@@ -5601,6 +5725,22 @@ const millis = (millis) => make$33(millis);
 * @since 2.0.0
 */
 const seconds = (seconds) => make$33(seconds * 1e3);
+/**
+* Creates a Duration from minutes.
+*
+* **Example** (Creating durations from minutes)
+*
+* ```ts import.meta.vitest
+* import { Duration } from "effect"
+*
+* Duration.toMillis(Duration.minutes(5)) // => 300_000
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const minutes = (minutes) => make$33(minutes * 6e4);
 /**
 * Converts a Duration to milliseconds.
 *
@@ -5808,6 +5948,25 @@ const min = /*#__PURE__*/ min$1(Order$2);
 * @since 2.0.0
 */
 const max$1 = /*#__PURE__*/ max$2(Order$2);
+/**
+* Checks whether the first Duration is less than or equal to the second.
+*
+* **Example** (Comparing durations with less than or equal)
+*
+* ```ts import.meta.vitest
+* import { Duration } from "effect"
+*
+* Duration.isLessThanOrEqualTo(
+*   Duration.seconds(5),
+*   Duration.seconds(5)
+* ) // => true
+* ```
+*
+* @stability stable
+* @category predicates
+* @since 4.0.0
+*/
+const isLessThanOrEqualTo$1 = /*#__PURE__*/ isLessThanOrEqualTo$2(Order$2);
 /**
 * Checks whether two Durations are equal.
 *
@@ -6435,7 +6594,7 @@ const findFirst$1 = /*#__PURE__*/ dual(2, (self, f) => {
 * @category constructors
 * @since 2.0.0
 */
-const empty$7 = () => ({});
+const empty$8 = () => ({});
 /**
 * Builds a record from an iterable of key-value pairs.
 *
@@ -6511,7 +6670,7 @@ const toEntries = /*#__PURE__*/ collect((key, value) => [key, value]);
 * @category predicates
 * @since 2.0.0
 */
-const has = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key));
+const has$1 = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key));
 /**
 * Retrieves a value at a particular key from a record safely, returning it wrapped in an `Option`.
 *
@@ -6530,7 +6689,7 @@ const has = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key));
 * @category getters
 * @since 2.0.0
 */
-const get$3 = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key) ? some$1(self[key]) : none$1());
+const get$4 = /*#__PURE__*/ dual(2, (self, key) => Object.hasOwn(self, key) ? some$1(self[key]) : none$1());
 /**
 * Maps a record into another record by applying a transformation function to each of its values.
 *
@@ -6597,7 +6756,7 @@ const mapKeys = /*#__PURE__*/ dual(2, (self, f) => {
 * @since 2.0.0
 */
 const filter$2 = /*#__PURE__*/ dual(2, (self, predicate) => {
-	const out = empty$7();
+	const out = empty$8();
 	for (const key of keys(self)) {
 		const value = self[key];
 		if (predicate(value, key)) assignProperty(out, key, value);
@@ -6621,7 +6780,7 @@ const filter$2 = /*#__PURE__*/ dual(2, (self, predicate) => {
 * @since 2.0.0
 */
 const getSomes$1 = (self) => {
-	const out = empty$7();
+	const out = empty$8();
 	for (const key of keys(self)) {
 		const option = self[key];
 		if (isSome(option)) assignProperty(out, key, option.value);
@@ -6673,7 +6832,7 @@ const keys = (self) => Object.keys(self);
 * @since 2.0.0
 */
 const isSubrecordBy = (equivalence) => dual(2, (self, that) => {
-	for (const key of keys(self)) if (!has(that, key) || !equivalence(self[key], that[key])) return false;
+	for (const key of keys(self)) if (!has$1(that, key) || !equivalence(self[key], that[key])) return false;
 	return true;
 });
 /**
@@ -7050,7 +7209,7 @@ function isOutOfBounds(i, as) {
 * @category getters
 * @since 2.0.0
 */
-const get$2 = /*#__PURE__*/ dual(2, (self, index) => {
+const get$3 = /*#__PURE__*/ dual(2, (self, index) => {
 	const i = Math.floor(index);
 	return isOutOfBounds(i, self) ? none$1() : some$1(self[i]);
 });
@@ -7141,7 +7300,7 @@ const unappend = (self) => [initNonEmpty(self), lastNonEmpty(self)];
 * @category getters
 * @since 2.0.0
 */
-const head = /*#__PURE__*/ get$2(0);
+const head = /*#__PURE__*/ get$3(0);
 /**
 * Returns the first element of a `NonEmptyReadonlyArray` directly (no `Option`
 * wrapper).
@@ -7239,6 +7398,38 @@ const lastNonEmpty = (self) => self[self.length - 1];
 */
 const initNonEmpty = (self) => self.slice(0, -1);
 const clampCount = (n, length) => Math.min(normalize$2(n), length);
+/**
+* Keeps the first `n` elements, creating a new array.
+*
+* **When to use**
+*
+* Use to keep up to the first `n` elements from an iterable as a new array.
+*
+* **Details**
+*
+* `n` is rounded down and clamped to `[0, length]`. `NaN` is treated as `0`.
+* Returns an empty array when `n <= 0`.
+*
+* **Example** (Taking from the start)
+*
+* ```ts import.meta.vitest
+* import { Array } from "effect"
+*
+* Array.take([1, 2, 3, 4, 5], 3) // => [1, 2, 3]
+* ```
+*
+* @see {@link takeRight} for keeping elements from the end
+* @see {@link takeWhile} for keeping an initial prefix while a predicate holds
+* @see {@link drop} for removing elements from the start
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const take$2 = /*#__PURE__*/ dual(2, (self, n) => {
+	const input = fromIterable$1(self);
+	return input.slice(0, clampCount(n, input.length));
+});
 /**
 * Removes the first `n` elements, creating a new array.
 *
@@ -7476,10 +7667,10 @@ const containsWith = (isEquivalent) => dual(2, (self, a) => {
 */
 const contains = /*#__PURE__*/ containsWith(/*#__PURE__*/ asEquivalence());
 const hashBucketsAdd = (buckets, value) => {
-	const hash$1 = hash(value);
-	const bucket = buckets.get(hash$1);
+	const hash$5 = hash(value);
+	const bucket = buckets.get(hash$5);
 	if (bucket === void 0) {
-		buckets.set(hash$1, [value]);
+		buckets.set(hash$5, [value]);
 		return true;
 	}
 	for (const previous of bucket) if (equals$1(previous, value)) return false;
@@ -7538,7 +7729,7 @@ const union$2 = /*#__PURE__*/ dual(2, (self, that) => {
 * @category constructors
 * @since 2.0.0
 */
-const empty$6 = () => [];
+const empty$7 = () => [];
 /**
 * Wraps a single value in a `NonEmptyArray`.
 *
@@ -7557,7 +7748,7 @@ const empty$6 = () => [];
 * @category constructors
 * @since 2.0.0
 */
-const of = (a) => [a];
+const of$1 = (a) => [a];
 /**
 * Transforms each element using a function, returning a new array.
 *
@@ -7937,6 +8128,18 @@ const toOption$1 = (self) => (input) => {
 	return isFailure$1(result) ? none$1() : some$1(result.success);
 };
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Scheduler.js
+/**
+* Controls how runnable Effect fiber tasks are dispatched.
+*
+* A scheduler decides how tasks are queued, when queued tasks run, and when a
+* fiber should pause so other work can continue. This module includes the
+* scheduler service reference, the default `MixedScheduler`, dispatcher types
+* for queued tasks, and references for tuning or disabling automatic scheduler
+* yields.
+*
+* @stability stable
+* @since 2.0.0
+*/
 let defaultScheduler;
 /**
 * The scheduler of fibers whose context provides none. `Scheduler` resolves to
@@ -7945,6 +8148,24 @@ let defaultScheduler;
 * @internal
 */
 const getDefaultScheduler = () => defaultScheduler ??= new MixedScheduler();
+/**
+* Context reference for the scheduler used by the Effect runtime.
+*
+* **When to use**
+*
+* Use when you need to replace scheduling behavior globally in tests or runtime
+* setup, such as forcing deterministic task dispatch.
+*
+* **Details**
+*
+* The default value creates a `MixedScheduler`. Provide this service to
+* customize execution mode, task dispatching, or yield behavior.
+*
+* @stability stable
+* @category services
+* @since 2.0.0
+*/
+const Scheduler = /*#__PURE__*/ shareDefaultValue(/*#__PURE__*/ Reference(SchedulerKey, { defaultValue: () => new MixedScheduler() }), getDefaultScheduler);
 const setMicrotask = (f) => {
 	let cancelled = false;
 	Promise.resolve().then(() => {
@@ -9021,7 +9242,7 @@ var FiberImpl = class {
 			for (let i = 0; i < observers.length; i++) observers[i](exit);
 		}
 		this._children = void 0;
-		this.context = empty$8();
+		this.context = empty$9();
 		const cache = this.cache;
 		if (cache.span !== void 0 || cache.stackFrame !== void 0) this.cache = {
 			...cache,
@@ -9244,7 +9465,7 @@ const fiberInterruptAs = /*#__PURE__*/ dual((args) => hasProperty$1(args[0], Fib
 /** @internal */
 const fiberInterruptAll = (fibers) => withFiber$1((parent) => {
 	const annotations = fiberStackAnnotations(parent);
-	let fiberArr = empty$6();
+	let fiberArr = empty$7();
 	for (const fiber of fibers) {
 		fiber.interruptUnsafe(parent.id, annotations);
 		fiberArr.push(fiber);
@@ -9743,7 +9964,7 @@ const zip$1 = /*#__PURE__*/ dual((args) => isEffect$1(args[1]), (self, that, opt
 /** @internal */
 const zipWith$1 = /*#__PURE__*/ dual((args) => isEffect$1(args[1]), (self, that, f, options) => options?.concurrent ? map$5(all$2([self, that], { concurrency: 2 }), ([a, a2]) => f(a, a2)) : flatMap$2(self, (a) => map$5(that, (a2) => f(a, a2))));
 /** @internal */
-const forever$1 = /*#__PURE__*/ dual((args) => isEffect$1(args[0]), (self, options) => whileLoop$1({
+const forever$2 = /*#__PURE__*/ dual((args) => isEffect$1(args[0]), (self, options) => whileLoop$1({
 	while: constTrue,
 	body: constant(options?.disableYield ? self : flatMap$2(self, (_) => yieldNow$1)),
 	step: constVoid
@@ -10501,7 +10722,7 @@ const fiberRunIn = /*#__PURE__*/ dual(2, (self, scope) => {
 	return self;
 });
 /** @internal */
-const runFork$1 = (effect, options) => runFiber(options?.scheduler ? makeUnsafe$7(/* @__PURE__ */ new Map([[SchedulerKey, options.scheduler]])) : empty$8(), effect, options);
+const runFork$1 = (effect, options) => runFiber(options?.scheduler ? makeUnsafe$7(/* @__PURE__ */ new Map([[SchedulerKey, options.scheduler]])) : empty$9(), effect, options);
 /** @internal */
 const runPromiseExitWith = (context) => {
 	const runFork = runForkWith$1(context);
@@ -10521,7 +10742,7 @@ const runPromiseWith = (context) => {
 	});
 };
 /** @internal */
-const runPromise$1 = /*#__PURE__*/ runPromiseWith(/*#__PURE__*/ empty$8());
+const runPromise$1 = /*#__PURE__*/ runPromiseWith(/*#__PURE__*/ empty$9());
 /** @internal */
 const runSyncExitWith = (context) => {
 	const runFork = runForkWith$1(context);
@@ -10534,7 +10755,7 @@ const runSyncExitWith = (context) => {
 	};
 };
 /** @internal */
-const runSyncExit$1 = /*#__PURE__*/ runSyncExitWith(/*#__PURE__*/ empty$8());
+const runSyncExit$1 = /*#__PURE__*/ runSyncExitWith(/*#__PURE__*/ empty$9());
 /** @internal */
 const runSyncWith = (context) => {
 	const runSyncExit = runSyncExitWith(context);
@@ -10545,7 +10766,7 @@ const runSyncWith = (context) => {
 	};
 };
 /** @internal */
-const runSync$2 = /*#__PURE__*/ runSyncWith(/*#__PURE__*/ empty$8());
+const runSync$2 = /*#__PURE__*/ runSyncWith(/*#__PURE__*/ empty$9());
 const succeedTrue = /*#__PURE__*/ succeed$6(true);
 const succeedFalse = /*#__PURE__*/ succeed$6(false);
 const LatchTypeId = "~effect/Latch";
@@ -10642,17 +10863,17 @@ const noopSpan = (options) => Object.assign(Object.create(NoopSpanProto), option
 /** @internal */
 const filterDisablePropagation = (span) => {
 	if (!span) return none$1();
-	return get$4(span.annotations, DisablePropagation) ? span._tag === "Span" ? filterDisablePropagation(getOrUndefined$1(span.parent)) : none$1() : some$1(span);
+	return get$5(span.annotations, DisablePropagation) ? span._tag === "Span" ? filterDisablePropagation(getOrUndefined$1(span.parent)) : none$1() : some$1(span);
 };
 /** @internal */
 const makeSpanUnsafe = (fiber, name, options) => {
-	const disablePropagation = !fiber.cache.tracerEnabled || options?.annotations && get$4(options.annotations, DisablePropagation);
+	const disablePropagation = !fiber.cache.tracerEnabled || options?.annotations && get$5(options.annotations, DisablePropagation);
 	const parent = options?.parent !== void 0 ? some$1(options.parent) : options?.root ? none$1() : filterDisablePropagation(fiber.cache.span);
 	let span;
 	if (disablePropagation) span = noopSpan({
 		name,
 		parent,
-		annotations: add(options?.annotations ?? empty$8(), DisablePropagation, true)
+		annotations: add(options?.annotations ?? empty$9(), DisablePropagation, true)
 	});
 	else {
 		const tracer = fiber.cache.tracer ?? nativeTracer;
@@ -10665,7 +10886,7 @@ const makeSpanUnsafe = (fiber, name, options) => {
 		span = tracer.span({
 			name,
 			parent,
-			annotations: options?.annotations ?? empty$8(),
+			annotations: options?.annotations ?? empty$9(),
 			links,
 			startTime: timingEnabled ? clock.currentTimeNanosUnsafe() : bigint0$2,
 			kind: options?.kind ?? "internal",
@@ -10804,11 +11025,15 @@ const wallTimeNanos = /*#__PURE__*/ function() {
 	};
 }();
 /** @internal */
-const clockWith$1 = (f) => withFiber$1((fiber) => f(fiber.getRef(ClockRef)));
+const clockWith$2 = (f) => withFiber$1((fiber) => f(fiber.getRef(ClockRef)));
 /** @internal */
-const sleep$1 = (duration) => clockWith$1((clock) => clock.sleep(fromInputUnsafe$1(duration)));
+const sleep$1 = (duration) => clockWith$2((clock) => clock.sleep(fromInputUnsafe$1(duration)));
 /** @internal */
-const currentTimeMillis$1 = /*#__PURE__*/ clockWith$1((clock) => clock.currentTimeMillis);
+const currentTimeMillis$1 = /*#__PURE__*/ clockWith$2((clock) => clock.currentTimeMillis);
+/** @internal */
+const TimeoutErrorTypeId = "~effect/Cause/TimeoutError";
+/** @internal */
+const isTimeoutError$1 = (u) => hasProperty$1(u, TimeoutErrorTypeId);
 /** @internal */
 const IllegalArgumentErrorTypeId = "~effect/Cause/IllegalArgumentError";
 /** @internal */
@@ -11642,7 +11867,7 @@ const forkUnsafe = scopeForkUnsafe;
 */
 const close = scopeClose;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Layer.js
-const TypeId$34 = "~effect/Layer";
+const TypeId$36 = "~effect/Layer";
 const MemoMapTypeId = "~effect/Layer/MemoMap";
 const makeMemoMapEntry = (memoMap, layer) => {
 	const entry = {
@@ -11664,7 +11889,7 @@ const memoMapObserve = (entry, scope) => {
 	return true;
 };
 const LayerProto = {
-	[TypeId$34]: {
+	[TypeId$36]: {
 		_ROut: identity,
 		_E: identity,
 		_RIn: identity
@@ -12904,6 +13129,23 @@ const Done = Done$1;
 */
 const done = done$2;
 /**
+* Checks whether an arbitrary value is a `TimeoutError`.
+*
+* **Example** (Checking the runtime type)
+*
+* ```ts import.meta.vitest
+* import { Cause } from "effect"
+*
+* Cause.isTimeoutError(new Cause.TimeoutError()) // => true
+* Cause.isTimeoutError("nope") // => false
+* ```
+*
+* @stability stable
+* @category guards
+* @since 4.0.0
+*/
+const isTimeoutError = isTimeoutError$1;
+/**
 * Constructs an `IllegalArgumentError` with an optional message.
 *
 * **Example** (Creating an IllegalArgumentError)
@@ -13042,7 +13284,7 @@ const Clock = ClockRef;
 * @category accessors
 * @since 2.0.0
 */
-const clockWith = clockWith$1;
+const clockWith$1 = clockWith$2;
 /**
 * Returns an Effect that succeeds with the current Unix time in milliseconds.
 *
@@ -13085,11 +13327,11 @@ const clockWith = clockWith$1;
 const currentTimeMillis = currentTimeMillis$1;
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/dateTime.js
 /** @internal */
-const TypeId$33 = "~effect/DateTime";
+const TypeId$35 = "~effect/DateTime";
 /** @internal */
 const TimeZoneTypeId = "~effect/DateTime/TimeZone";
 const Proto$7 = {
-	[TypeId$33]: TypeId$33,
+	[TypeId$35]: TypeId$35,
 	pipe() {
 		return pipeArguments(this, arguments);
 	},
@@ -13170,7 +13412,7 @@ Object.defineProperties(ProtoZoned, {
 	partsAdjusted: cacheAccessor("partsAdjusted", zonedSlots)
 });
 /** @internal */
-const isDateTime$1 = (u) => hasProperty(u, TypeId$33);
+const isDateTime$1 = (u) => hasProperty(u, TypeId$35);
 /** @internal */
 const isUtc$1 = (self) => self._tag === "Utc";
 const makeUtc = (epochMillis) => {
@@ -13567,7 +13809,7 @@ const padStart = (a, b, c) => typeof a === "string" ? a.padStart(b, c) : (self) 
 * @category transforming
 * @since 2.0.0
 */
-const repeat = /*#__PURE__*/ dual(2, (self, count) => self.repeat(normalize$2(count)));
+const repeat$2 = /*#__PURE__*/ dual(2, (self, count) => self.repeat(normalize$2(count)));
 /**
 * Replaces all occurrences of a substring or pattern in a string.
 *
@@ -13773,7 +14015,7 @@ const matchEffect$1 = /*#__PURE__*/ dual(2, (self, options) => matchCauseEffect$
 	}
 }));
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Schedule.js
-const TypeId$32 = "~effect/Schedule";
+const TypeId$34 = "~effect/Schedule";
 /**
 * Context reference containing metadata for the currently running schedule step.
 *
@@ -13799,7 +14041,7 @@ const CurrentMetadata = /*#__PURE__*/ Reference("effect/Schedule/CurrentMetadata
 	elapsedSincePrevious: 0
 }) });
 const ScheduleProto = {
-	[TypeId$32]: {
+	[TypeId$34]: {
 		_Out: identity,
 		_In: identity,
 		_Env: identity
@@ -13808,6 +14050,28 @@ const ScheduleProto = {
 		return pipeArguments(this, arguments);
 	}
 };
+/**
+* Type guard that checks if a value is a Schedule.
+*
+* **Example** (Checking for schedules)
+*
+* ```ts import.meta.vitest
+* import { Schedule } from "effect"
+*
+* const schedule = Schedule.exponential("100 millis")
+* const notSchedule = { foo: "bar" }
+*
+* Schedule.isSchedule(schedule) // => true
+* Schedule.isSchedule(notSchedule) // => false
+* Schedule.isSchedule(null) // => false
+* Schedule.isSchedule(undefined) // => false
+* ```
+*
+* @stability stable
+* @category guards
+* @since 2.0.0
+*/
+const isSchedule = (u) => hasProperty(u, TypeId$34);
 /**
 * Creates a Schedule from a step function that returns a Pull.
 *
@@ -13950,7 +14214,7 @@ const toStep = (schedule) => catchCause$1(schedule.step, (cause) => succeed$6(()
 * @category destructors
 * @since 4.0.0
 */
-const toStepWithMetadata = (schedule) => clockWith$1((clock) => map$5(toStep(schedule), (step) => {
+const toStepWithMetadata = (schedule) => clockWith$2((clock) => map$5(toStep(schedule), (step) => {
 	const metaFn = metadataFn();
 	return (input) => suspend$3(() => {
 		const now = clock.currentTimeMillisUnsafe();
@@ -14025,6 +14289,107 @@ const modifyDelay = /*#__PURE__*/ dual(2, (self, f) => fromStep(map$5(toStep(sel
 	}), (replacement) => [output, fromInputUnsafe$1(replacement)]));
 })));
 /**
+* Returns a new `Schedule` that outputs the inputs of the specified schedule.
+*
+* **Example** (Passing inputs through as outputs)
+*
+* ```ts import.meta.vitest
+* import { Effect, Schedule } from "effect"
+*
+* const inputSchedule = Schedule.passthrough(
+*   Schedule.exponential("100 millis").pipe(Schedule.upTo({ times: 3 }))
+* )
+* const program = Effect.gen(function*() {
+*   const step = yield* Schedule.toStep(inputSchedule)
+*   const [output] = yield* step(0, "input")
+*   return output
+* })
+*
+* await Effect.runPromise(program) // => "input"
+* ```
+*
+* @stability stable
+* @category mapping
+* @since 2.0.0
+*/
+const passthrough$2 = (self) => fromStep(map$5(toStep(self), (step) => (now, input) => matchEffect$1(step(now, input), {
+	onSuccess: (result) => succeed$6([input, result[1]]),
+	onFailure: failCause$5,
+	onDone: () => done(input)
+})));
+/**
+* Returns a schedule that recurs continuously, each repetition spaced the
+* specified duration from the last run.
+*
+* **When to use**
+*
+* Use when each delay should start after the previous action completes.
+*
+* **Example** (Repeating with fixed spacing)
+*
+* ```ts import.meta.vitest
+* import { Duration, Effect, Schedule } from "effect"
+*
+* const program = Effect.gen(function*() {
+*   const step = yield* Schedule.toStep(Schedule.spaced("2 seconds"))
+*   return yield* step(0, undefined)
+* })
+*
+* await Effect.runPromise(program) // => [0, Duration.seconds(2)]
+* ```
+*
+* @see {@link fixed} for recurrence aligned to a regular cadence
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const spaced = (duration) => {
+	const decoded = fromInputUnsafe$1(duration);
+	return fromStepWithMetadata(succeed$6((meta) => succeed$6([meta.attempt - 1, decoded])));
+};
+const while_ = /*#__PURE__*/ dual(2, (self, predicate) => fromStep(map$5(toStep(self), (step) => {
+	const meta = metadataFn();
+	return (now, input) => flatMap$2(step(now, input), (result) => {
+		const [output, duration] = result;
+		const eff = predicate({
+			...meta(now, input),
+			output,
+			duration
+		});
+		return flatMap$2(isEffect$1(eff) ? eff : succeed$6(eff), (check) => check ? succeed$6(result) : done(output));
+	});
+})));
+/**
+* Returns a new `Schedule` that will recur forever.
+*
+* **Details**
+*
+* The output of the schedule is the current count of its repetitions thus far
+* (i.e. `0, 1, 2, ...`).
+*
+* **Example** (Repeating forever)
+*
+* ```ts import.meta.vitest
+* import { Effect, Schedule } from "effect"
+* import { TestClock } from "effect/testing"
+*
+* const executions: Array<number> = []
+* const schedule = Schedule.forever.pipe(Schedule.upTo({ times: 2 }))
+* const program = Effect.sync(() => executions.push(executions.length + 1)).pipe(
+*   Effect.repeat(schedule),
+*   Effect.as(executions)
+* )
+*
+* await Effect.runPromise(Effect.provide(program, TestClock.layer())) // => [1, 2, 3]
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const forever$1 = /*#__PURE__*/ spaced(zero$1);
+/**
 * Sets the input type of the provided schedule without altering its behavior.
 *
 * **When to use**
@@ -14056,6 +14421,514 @@ const setInputType = () => (self) => self;
 const provideLayer = (self, layer, options) => scopedWith$1((scope) => flatMap$2(options?.local ? buildWithMemoMap(layer, makeMemoMapUnsafe(), scope) : buildWithScope(layer, scope), (context) => provideContext$3(self, context)));
 /** @internal */
 const provide$1 = /*#__PURE__*/ dual((args) => isEffect$1(args[0]), (self, source, options) => isContext(source) ? provideContext$3(self, source) : provideLayer(self, Array.isArray(source) ? mergeAll$1(...source) : source, options));
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/schedule.js
+/** @internal */
+const repeatOrElse = /*#__PURE__*/ dual(3, (self, schedule, orElse) => flatMap$2(toStepWithMetadata(schedule), (step) => {
+	let meta = CurrentMetadata.defaultValue();
+	const loop = (input) => matchEffect$1(step(input), {
+		onSuccess(meta_) {
+			meta = meta_;
+			return flatMap$2(provideService$2(self, CurrentMetadata, meta), loop);
+		},
+		onFailure: failCause$5,
+		onDone: succeed$6
+	});
+	return catchCauseFilter(flatMap$2(provideService$2(self, CurrentMetadata, meta), loop), findRecoverableError, (error) => orElse(error, meta.attempt === 0 ? none$1() : some$1(meta)));
+}));
+/** @internal */
+const retryOrElse = /*#__PURE__*/ dual(3, (self, policy, orElse) => flatMap$2(toStepWithMetadata(policy), (step) => {
+	let meta = CurrentMetadata.defaultValue();
+	let lastError;
+	const loop = catchCauseFilter(suspend$3(() => provideService$2(self, CurrentMetadata, meta)), findRecoverableError, (error) => {
+		lastError = error;
+		return flatMap$2(step(error), (meta_) => {
+			meta = meta_;
+			return loop;
+		});
+	});
+	return catchDone(loop, (out) => internalCall(() => orElse(lastError, out)));
+}));
+/** @internal */
+const repeat$1 = /*#__PURE__*/ dual(2, (self, options) => {
+	const schedule = typeof options === "function" ? options(identity) : isSchedule(options) ? options : buildFromOptions(options);
+	return repeatOrElse(self, schedule, fail$7);
+});
+/** @internal */
+const retry$3 = /*#__PURE__*/ dual(2, (self, options) => {
+	const schedule = typeof options === "function" ? options(identity) : isSchedule(options) ? options : buildFromOptions(options);
+	return retryOrElse(self, schedule, fail$7);
+});
+const passthroughForever = /*#__PURE__*/ passthrough$2(forever$1);
+/** @internal */
+const buildFromOptions = (options) => {
+	let schedule = options.schedule ? passthrough$2(options.schedule) : passthroughForever;
+	if (options.while) schedule = while_(schedule, ({ input }) => {
+		const applied = options.while(input);
+		return isEffect$1(applied) ? applied : succeed$6(applied);
+	});
+	if (options.until) schedule = while_(schedule, ({ input }) => {
+		const applied = options.until(input);
+		return isEffect$1(applied) ? map$5(applied, (b) => !b) : succeed$6(!applied);
+	});
+	if (options.times !== void 0) schedule = while_(schedule, ({ attempt }) => succeed$6(attempt <= options.times));
+	return schedule;
+};
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/MutableHashMap.js
+const TypeId$33 = "~effect/MutableHashMap";
+const MutableHashMapProto = {
+	[TypeId$33]: TypeId$33,
+	[Symbol.iterator]() {
+		return this.backing[Symbol.iterator]();
+	},
+	toString() {
+		return `MutableHashMap(${format$2(Array.from(this))})`;
+	},
+	toJSON() {
+		return {
+			_id: "MutableHashMap",
+			values: toJson(Array.from(this))
+		};
+	},
+	[NodeInspectSymbol]() {
+		return this.toJSON();
+	},
+	pipe() {
+		return pipeArguments(this, arguments);
+	}
+};
+/**
+* Creates an empty MutableHashMap.
+*
+* **When to use**
+*
+* Use to create a fresh mutable map before adding entries over time.
+*
+* **Details**
+*
+* Each call returns a new empty map instance.
+*
+* **Example** (Creating an empty map)
+*
+* ```ts import.meta.vitest
+* import { MutableHashMap } from "effect"
+*
+* const map = MutableHashMap.empty<string, number>()
+*
+* // Add some entries
+* MutableHashMap.set(map, "key1", 42)
+* MutableHashMap.set(map, "key2", 100)
+*
+* MutableHashMap.size(map) // => 2
+* ```
+*
+* @see {@link make} for creating a map from explicit entries
+* @see {@link fromIterable} for creating a map from an iterable of entries
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const empty$6 = () => {
+	const self = Object.create(MutableHashMapProto);
+	self.backing = /* @__PURE__ */ new Map();
+	self.buckets = /* @__PURE__ */ new Map();
+	return self;
+};
+/**
+* Looks up a key in the `MutableHashMap` safely.
+*
+* **When to use**
+*
+* Use to safely read a `MutableHashMap` value for a key as an `Option`.
+*
+* **Details**
+*
+* Returns `Some(value)` when an equal key is present and `None` when the key is
+* absent.
+*
+* **Example** (Getting a value)
+*
+* ```ts import.meta.vitest
+* import { MutableHashMap, Option } from "effect"
+*
+* const map = MutableHashMap.make(["key1", 42], ["key2", 100])
+*
+* MutableHashMap.get(map, "key1") // => Option.some(42)
+* MutableHashMap.get(map, "key3") // => Option.none()
+*
+* // Pipe-able version
+* MutableHashMap.get("key1")(map) // => Option.some(42)
+* ```
+*
+* @see {@link has} for checking only whether a key is present
+* @see {@link set} for inserting or replacing a value by key
+*
+* @stability stable
+* @category getters
+* @since 2.0.0
+*/
+const get$2 = /*#__PURE__*/ dual(2, (self, key) => {
+	if (self.backing.has(key)) return some$1(self.backing.get(key));
+	else if (isSimpleKey(key)) return none$1();
+	const hash$2 = hash(key);
+	const bucket = self.buckets.get(hash$2);
+	if (bucket === void 0) return none$1();
+	return getFromBucket(self, bucket, key);
+});
+const isSimpleKey = (u) => typeof u !== "object" && typeof u !== "function";
+const getFromBucket = (self, bucket, key) => {
+	for (let i = 0, len = bucket.length; i < len; i++) if (equals$1(key, bucket[i])) {
+		const refKey = bucket[i];
+		return some$1(self.backing.get(refKey));
+	}
+	return none$1();
+};
+/**
+* Checks whether the MutableHashMap contains the specified key.
+*
+* **When to use**
+*
+* Use to test whether a key is present in a `MutableHashMap` without reading
+* its value.
+*
+* **Example** (Checking for a key)
+*
+* ```ts import.meta.vitest
+* import { MutableHashMap } from "effect"
+*
+* const map = MutableHashMap.make(["key1", 42], ["key2", 100])
+*
+* MutableHashMap.has(map, "key1") // => true
+* MutableHashMap.has(map, "key3") // => false
+*
+* // Pipe-able version
+* MutableHashMap.has("key1")(map) // => true
+* ```
+*
+* @see {@link get} for reading the value as an `Option`
+*
+* @stability stable
+* @category predicates
+* @since 2.0.0
+*/
+const has = /*#__PURE__*/ dual(2, (self, key) => isSome(get$2(self, key)));
+/**
+* Sets a key-value pair in the MutableHashMap, mutating the map in place.
+* If the key already exists, its value is updated.
+*
+* **When to use**
+*
+* Use to insert a new `MutableHashMap` entry or replace an existing entry in
+* place.
+*
+* **Example** (Setting key-value pairs)
+*
+* ```ts import.meta.vitest
+* import { MutableHashMap, Option } from "effect"
+*
+* const map = MutableHashMap.empty<string, number>()
+*
+* // Add new entries
+* MutableHashMap.set(map, "key1", 42)
+* MutableHashMap.set(map, "key2", 100)
+*
+* MutableHashMap.get(map, "key1") // => Option.some(42)
+* MutableHashMap.size(map) // => 2
+*
+* // Update existing entry
+* MutableHashMap.set(map, "key1", 999)
+* MutableHashMap.get(map, "key1") // => Option.some(999)
+*
+* // Pipe-able version
+* MutableHashMap.set("key3", 300)(map)
+* MutableHashMap.size(map) // => 3
+* ```
+*
+* @see {@link modify} for updating an existing value with a function
+* @see {@link modifyAt} for setting or removing based on the current optional value
+* @see {@link remove} for deleting an entry by key
+*
+* @stability stable
+* @category mutations
+* @since 2.0.0
+*/
+const set$1 = /*#__PURE__*/ dual(3, (self, key, value) => {
+	if (self.backing.has(key) || isSimpleKey(key)) {
+		self.backing.set(key, value);
+		return self;
+	}
+	const hash$4 = hash(key);
+	const bucket = self.buckets.get(hash$4);
+	if (bucket === void 0) {
+		self.buckets.set(hash$4, [key]);
+		self.backing.set(key, value);
+		return self;
+	}
+	let refKey = getRefKey(bucket, key);
+	if (refKey === void 0) {
+		bucket.push(key);
+		refKey = key;
+	}
+	self.backing.set(refKey, value);
+	return self;
+});
+const getRefKey = (bucket, key) => {
+	for (let i = 0, len = bucket.length; i < len; i++) if (equals$1(key, bucket[i])) return bucket[i];
+};
+/**
+* Removes the specified key from the MutableHashMap, mutating the map in place.
+* If the key doesn't exist, the map remains unchanged.
+*
+* **When to use**
+*
+* Use to delete one key from a mutable hash map in place.
+*
+* **Example** (Removing a key)
+*
+* ```ts import.meta.vitest
+* import { MutableHashMap } from "effect"
+*
+* const map = MutableHashMap.make(
+*   ["key1", 42],
+*   ["key2", 100],
+*   ["key3", 200]
+* )
+*
+* MutableHashMap.size(map) // => 3
+*
+* // Remove existing key
+* MutableHashMap.remove(map, "key2")
+* MutableHashMap.size(map) // => 2
+* MutableHashMap.has(map, "key2") // => false
+*
+* // Remove non-existent key (no effect)
+* MutableHashMap.remove(map, "nonexistent")
+* MutableHashMap.size(map) // => 2
+*
+* // Pipe-able version
+* MutableHashMap.remove("key1")(map)
+* MutableHashMap.size(map) // => 1
+* ```
+*
+* @see {@link clear} for removing all entries
+* @see {@link modifyAt} for conditionally removing based on the current value
+*
+* @stability stable
+* @category mutations
+* @since 2.0.0
+*/
+const remove$2 = /*#__PURE__*/ dual(2, (self, key_) => {
+	if (isSimpleKey(key_)) {
+		self.backing.delete(key_);
+		return self;
+	}
+	const hash$1 = hash(key_);
+	const bucket = self.buckets.get(hash$1);
+	if (bucket === void 0) return self;
+	for (let i = 0, len = bucket.length; i < len; i++) {
+		const bkey = bucket[i];
+		if (bkey === key_ || equals$1(key_, bkey)) {
+			self.backing.delete(bkey);
+			bucket.splice(i, 1);
+			break;
+		}
+	}
+	if (bucket.length === 0) self.buckets.delete(hash$1);
+	return self;
+});
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Request.js
+const TypeId$32 = "~effect/Request";
+const requestVariance = /*#__PURE__*/ byReferenceUnsafe({
+	/* c8 ignore next */
+	_E: (_) => _,
+	/* c8 ignore next */
+	_A: (_) => _,
+	/* c8 ignore next */
+	_R: (_) => _
+});
+/**
+* Prototype used by Effect's request constructors.
+*
+* **Details**
+*
+* This low-level value provides the structural request marker for values
+* created by `Request.of`, `Request.tagged`, `Request.Class`, and
+* `Request.TaggedClass`. Most users should use those constructors instead of
+* interacting with the prototype directly.
+* Request equality and hashing use own enumerable string and symbol fields.
+* Non-enumerable and inherited fields are ignored.
+*
+* @stability stable
+* @category prototypes
+* @since 4.0.0
+*/
+const RequestPrototype = {
+	...StructuralProto,
+	[TypeId$32]: requestVariance
+};
+/**
+* Creates a constructor function for a specific Request type.
+*
+* **Details**
+*
+* Copies own enumerable string and symbol properties from the constructor input.
+* Request equality and hashing also use own enumerable string and symbol fields.
+* Non-enumerable and inherited properties are ignored.
+*
+* **Example** (Creating untagged request constructors)
+*
+* ```ts import.meta.vitest
+* import { Request } from "effect"
+*
+* declare const UserProfile: unique symbol
+* declare const ProfileError: unique symbol
+* type UserProfile = typeof UserProfile
+* type ProfileError = typeof ProfileError
+*
+* interface GetUserProfile extends Request.Request<UserProfile, ProfileError> {
+*   readonly id: string
+*   readonly includeSettings: boolean
+* }
+*
+* const GetUserProfile = Request.of<GetUserProfile>()
+*
+* const request = GetUserProfile({
+*   id: "user-123",
+*   includeSettings: true
+* })
+*
+* request.id // => "user-123"
+* request.includeSettings // => true
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const of = () => (args) => Object.setPrototypeOf({ ...args }, RequestPrototype);
+/**
+* Creates a `Request.Entry` from its component fields.
+*
+* **Details**
+*
+* This is a low-level helper for request runtime and resolver infrastructure;
+* most application code receives entries from a `RequestResolver` instead of
+* constructing them directly.
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const makeEntry = (options) => options;
+// node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/internal/request.js
+/** @internal */
+const request$1 = /*#__PURE__*/ dual(2, (self, resolver) => {
+	const withResolver = (resolver) => callback$2((resume) => {
+		const entry = addEntry(resolver, self, resume, getCurrentFiber());
+		return maybeRemoveEntry(resolver, entry);
+	});
+	return isEffect$1(resolver) ? flatMap$2(resolver, withResolver) : withResolver(resolver);
+});
+/**
+* Pending batches of resolvers whose `batchKey` is in this set match keys with
+* `Equal` instead of by reference.
+*
+* @internal
+*/
+const equalBatchKeys = /*#__PURE__*/ new WeakSet();
+const makeBatchMap = (resolver) => {
+	if (!equalBatchKeys.has(resolver.batchKey)) return /* @__PURE__ */ new Map();
+	const map = empty$6();
+	return {
+		get: (key) => getOrUndefined$1(get$2(map, key)),
+		has: (key) => has(map, key),
+		set: (key, batch) => set$1(map, key, batch),
+		delete: (key) => remove$2(map, key)
+	};
+};
+const pendingBatches = /*#__PURE__*/ new WeakMap();
+const makeBatch = (key, context, resolver, map) => {
+	const batch = {
+		key,
+		context,
+		resolver,
+		map,
+		entrySet: /* @__PURE__ */ new Set(),
+		entries: /* @__PURE__ */ new Set(),
+		delayEffect: flatMap$2(withFiber$1((delayFiber) => {
+			batch.fiber = delayFiber;
+			return batch.resolver.delay;
+		}), (_) => runBatch(batch)),
+		run: onExit$2(suspend$3(() => batch.resolver.runAll(Array.from(batch.entries), batch.key)), (exit) => {
+			for (const entry of batch.entrySet) entry.completeUnsafe(exit._tag === "Success" ? exitDie(new Error("Effect.request: RequestResolver did not complete request", { cause: entry.request })) : exit);
+			batch.entries.clear();
+			return void_$2;
+		})
+	};
+	return batch;
+};
+const addEntry = (resolver, request, resume, fiber) => {
+	let batchMap = pendingBatches.get(resolver);
+	if (!batchMap) {
+		batchMap = makeBatchMap(resolver);
+		pendingBatches.set(resolver, batchMap);
+	}
+	let batch;
+	let completed = false;
+	const entry = makeEntry({
+		request,
+		context: fiber.context,
+		uninterruptible: false,
+		completeUnsafe(effect) {
+			if (completed) return;
+			completed = true;
+			if (batch && !batch.entrySet.delete(entry)) return;
+			resume(effect);
+		}
+	});
+	if (resolver.preCheck !== void 0 && !resolver.preCheck(entry)) return entry;
+	const key = resolver.batchKey(entry);
+	batch = batchMap.get(key);
+	const isNewBatch = batch === void 0;
+	if (!batch) {
+		batch = makeBatch(key, fiber.context, resolver, batchMap);
+		batchMap.set(key, batch);
+	}
+	batch.entrySet.add(entry);
+	batch.entries.add(entry);
+	if (isNewBatch) {
+		const delayFiber = runForkWith$1(fiber.context)(batch.delayEffect, { scheduler: fiber.cache.scheduler });
+		if (completed || batchMap.get(key) !== batch) return entry;
+		batch.fiber = delayFiber;
+	}
+	if (batch.resolver.collectWhile(batch.entries)) return entry;
+	batch.fiber.interruptUnsafe(fiber.id);
+	runForkWith$1(batch.context)(runBatch(batch), { scheduler: get$5(batch.context, Scheduler) });
+	return entry;
+};
+const removeEntryUnsafe = (resolver, entry) => {
+	if (entry.uninterruptible) return;
+	const batchMap = pendingBatches.get(resolver);
+	if (!batchMap) return;
+	const key = resolver.batchKey(entry);
+	const batch = batchMap.get(key);
+	if (!batch) return;
+	if (!batch.entries.delete(entry)) return;
+	batch.entrySet.delete(entry);
+	let fiber;
+	if (batch.entries.size === 0) {
+		batchMap.delete(key);
+		fiber = batch.fiber;
+	}
+	entry.completeUnsafe(exitInterrupt$1());
+	fiber?.interruptUnsafe();
+};
+const maybeRemoveEntry = (resolver, entry) => sync$1(() => removeEntryUnsafe(resolver, entry));
+function runBatch(batch) {
+	if (!batch.map.has(batch.key)) return void_$2;
+	batch.map.delete(batch.key);
+	return batch.run;
+}
 // node_modules/.pnpm/effect@4.2.1/node_modules/effect/dist/Effect.js
 /**
 * Checks whether a value is an `Effect`.
@@ -15945,6 +16818,63 @@ const tapError$2 = tapError$3;
 */
 const tapCause = tapCause$1;
 /**
+* Retries typed failures from an effect according to a retry policy.
+*
+* **When to use**
+*
+* Use when you need to rerun an effect after transient typed failures, such as
+* network issues or temporary resource unavailability.
+*
+* **Details**
+*
+* The policy can be a `Schedule`, a schedule builder, or a `Retry.Options`
+* object using `schedule`, `times`, `while`, or `until`. If a retry eventually
+* succeeds, the returned effect succeeds with that value. If the policy stops
+* while the effect is still failing, the last failure is propagated.
+*
+* Scheduled delays use the context's `Clock`.
+*
+* **Gotchas**
+*
+* The source effect is always evaluated once before any retry policy is
+* applied. For example, `Schedule.recurs(3)` allows up to three retries after
+* the initial attempt.
+*
+* Defects take precedence over typed errors. A failure whose cause contains a
+* defect is not retried and is propagated with every typed error converted to a
+* defect. A typed error alongside an interruption is retried.
+*
+* **Example** (Retrying with a schedule)
+*
+* ```ts import.meta.vitest
+* import { Data, Effect, Schedule } from "effect"
+*
+* class AttemptError extends Data.TaggedError("AttemptError")<{ readonly attempt: number }> {}
+*
+* let attempt = 0
+* const task = Effect.callback<string, AttemptError>((resume) => {
+*   attempt++
+*   if (attempt <= 2) {
+*     resume(Effect.fail(new AttemptError({ attempt })))
+*   } else {
+*     resume(Effect.succeed("Success!"))
+*   }
+* })
+*
+* const policy = Schedule.recurs(5)
+* const program = Effect.retry(task, policy)
+*
+* await Effect.runPromise(program) // => "Success!"
+* ```
+*
+* @see {@link retryOrElse} for a version that allows you to run a fallback.
+* @see {@link repeat} if your retry condition is based on successful outcomes rather than errors.
+* @stability stable
+* @category error handling
+* @since 2.0.0
+*/
+const retry$2 = retry$3;
+/**
 * Discards both the success and failure values of an effect.
 *
 * **When to use**
@@ -17267,7 +18197,91 @@ const uninterruptibleMask = uninterruptibleMask$1;
 * @category repetition
 * @since 2.0.0
 */
-const forever = forever$1;
+const forever = forever$2;
+/**
+* Repeats an effect based on a specified schedule or until the first failure.
+*
+* **When to use**
+*
+* Use to rerun an effect after successful executions.
+*
+* **Details**
+*
+* This function executes an effect repeatedly according to the given schedule.
+* Each repetition occurs after the initial execution of the effect, meaning
+* that the schedule determines the number of additional repetitions. For
+* example, using `Schedule.once` will result in the effect being executed twice
+* (once initially and once as part of the repetition).
+*
+* If the effect succeeds, it is repeated according to the schedule. If it
+* fails, the repetition stops immediately, and the failure is returned.
+*
+* Delays between repetitions use the context's `Clock`.
+*
+* You can combine schedules for more advanced repetition logic, such as adding
+* delays, limiting recursions, or dynamically adjusting based on the outcome of
+* each execution.
+*
+* **Gotchas**
+*
+* The source effect is always evaluated once before the schedule is stepped.
+* The schedule controls additional repetitions, not the initial execution.
+*
+* If the effect or policy fails with a cause that contains a defect, the
+* failure is propagated with every typed error converted to a defect.
+* An interruption alongside a typed error does not block the typed error path.
+*
+* **Example** (Repeating successful effects with a schedule)
+*
+* ```ts import.meta.vitest
+* // Success Example
+* import { Effect, Schedule } from "effect"
+* const output: Array<unknown> = []
+*
+* const action = Effect.sync(() => { output.push("success") })
+* const policy = Schedule.recurs(2)
+* const program = Effect.repeat(action, policy)
+*
+* void output.push(Effect.runSync(program))
+* output // => ["success", "success", "success", 2]
+* ```
+*
+* **Example** (Stopping repetition on failure)
+*
+* ```ts import.meta.vitest
+* // Failure Example
+* import { Effect, Schedule } from "effect"
+* const output: Array<unknown> = []
+*
+* let count = 0
+*
+* // Define a callback effect that simulates an action with possible failures
+* const action = Effect.callback<string, string>((resume) => {
+*   if (count > 1) {
+*     void output.push("failure")
+*     resume(Effect.fail("Uh oh!"))
+*   } else {
+*     count++
+*     void output.push("success")
+*     resume(Effect.succeed("yay!"))
+*   }
+* })
+*
+* const policy = Schedule.recurs(2)
+* const program = Effect.repeat(action, policy)
+*
+* void output.push((await Effect.runPromiseExit(program))._tag)
+* output // => ["success", "success", "failure", "Failure"]
+* ```
+*
+* @see {@link retry} for failure-based repetition
+* @see {@link repeatOrElse} for fallback handling when repetition fails
+*
+* @stability stable
+* @category repetition
+* @since 2.0.0
+*/
+const repeat = repeat$1;
 /**
 * Create a new span for tracing, and automatically close it when the effect
 * completes.
@@ -17337,6 +18351,49 @@ const withSpan = withSpan$1;
 * @since 2.0.0
 */
 const withParentSpan = withParentSpan$1;
+/**
+* Executes a request using the provided resolver.
+*
+* **When to use**
+*
+* Use when you need resolver-driven batching for a typed `Request`.
+*
+* **Example** (Executing a request through a resolver)
+*
+* ```ts import.meta.vitest
+* import { Effect, Exit, Request, RequestResolver } from "effect"
+* const output: Array<unknown> = []
+*
+* interface GetUser extends Request.Request<string> {
+*   readonly _tag: "GetUser"
+*   readonly id: number
+* }
+* const GetUser = Request.tagged<GetUser>("GetUser")
+*
+* const resolver = RequestResolver.make<GetUser>(
+*   Effect.fnUntraced(function*(entries) {
+*     for (const entry of entries) {
+*       yield* Request.complete(entry, Exit.succeed(`user-${entry.request.id}`))
+*     }
+*   })
+* )
+*
+* const program = Effect.gen(function*() {
+*   const name = yield* Effect.request(GetUser({ id: 1 }), resolver)
+*   yield* Effect.sync(() => { output.push(name) })
+* })
+*
+* await Effect.runPromise(program)
+* output // => ["user-1"]
+* ```
+*
+* @see {@link requestUnsafe} for the low-level entry point when you already have a `Context` and need to enqueue outside an `Effect`
+*
+* @stability stable
+* @category running
+* @since 2.0.0
+*/
+const request = request$1;
 /**
 * Forks this effect into a child fiber and returns its handle.
 *
@@ -17960,6 +19017,29 @@ const fnUntraced = fnUntraced$1;
 * @since 3.11.0
 */
 const fn = fn$1;
+/**
+* Retrieves the `Clock` service from the context and provides it to the
+* specified effectful function.
+*
+* **Example** (Accessing the Clock service)
+*
+* ```ts import.meta.vitest
+* import { Effect } from "effect"
+*
+* const program = Effect.clockWith((clock) =>
+*   clock.currentTimeMillis.pipe(
+*     Effect.map(() => "Clock is available")
+*   )
+* )
+*
+* Effect.runSync(program) // => "Clock is available"
+* ```
+*
+* @stability stable
+* @category accessors
+* @since 2.0.0
+*/
+const clockWith = clockWith$2;
 /**
 * Logs one or more messages at the ERROR level.
 *
@@ -22281,7 +23361,7 @@ const readableStreamToPullUnsafe = (options) => {
 			onFailure: (cause) => exit.current ?? failCause$2(cause),
 			onSuccess: ({ done: done$15, value }) => {
 				if (exit.current) return exit.current;
-				return done$15 ? done() : succeed$3(of(value));
+				return done$15 ? done() : succeed$3(of$1(value));
 			}
 		});
 	});
@@ -23030,7 +24110,7 @@ const decodeText$1 = (encoding, options) => fromTransform$1((upstream, _scope) =
 	let pull = upstream.pipe(map$3(map$6((bytes) => decoder.decode(bytes, streamOptions))), catchDone((leftover) => {
 		pull = done(leftover);
 		const last = decoder.decode();
-		return last.length > 0 ? succeed$3(of(last)) : pull;
+		return last.length > 0 ? succeed$3(of$1(last)) : pull;
 	}));
 	return suspend$2(() => pull);
 }));
@@ -23704,7 +24784,7 @@ var RcRefImpl = class {
 /** @internal */
 const make$22 = (options) => withFiber((fiber) => {
 	const context = fiber.context;
-	const scope = get$4(context, Scope);
+	const scope = get$5(context, Scope);
 	const ref = new RcRefImpl(options.acquire, context, scope, options.idleTimeToLive !== void 0 ? fromInputUnsafe$1(options.idleTimeToLive) : void 0);
 	return as(addFinalizerExit(scope, () => {
 		const state = ref.state;
@@ -24175,7 +25255,7 @@ const empty$3 = /*#__PURE__*/ fromChannel(empty$4);
 * @category constructors
 * @since 2.0.0
 */
-const succeed$1 = (value) => fromChannel(succeed$2(of(value)));
+const succeed$1 = (value) => fromChannel(succeed$2(of$1(value)));
 /**
 * Creates a lazily constructed stream.
 *
@@ -24313,6 +25393,52 @@ const fromQueue = (queue) => fromChannel(fromQueueArray(queue));
 */
 const fromReadableStream = (options) => fromChannel(fromReadableStream$1(options));
 /**
+* Creates a stream by repeatedly evaluating an effectful page function.
+*
+* **When to use**
+*
+* Use to consume paginated APIs where each step returns a batch of values
+* together with an optional next state.
+*
+* **Details**
+*
+* This is similar to {@link unfold}, but each step can emit zero or more values
+* and independently decide whether another state should be requested.
+*
+* **Example** (Paginating stream state)
+*
+* ```ts import.meta.vitest
+* import { Effect, Option, Stream } from "effect"
+*
+* const stream = Stream.paginate(0, (n: number) =>
+*   Effect.succeed(
+*     [
+*       [n],
+*       n < 3 ? Option.some(n + 1) : Option.none<number>()
+*     ] as const
+*   ))
+*
+* await Effect.runPromise(Stream.runCollect(stream)) // => [0, 1, 2, 3]
+* ```
+*
+* @stability stable
+* @category constructors
+* @since 2.0.0
+*/
+const paginate = (s, f) => fromPull(sync(() => {
+	let state = s;
+	let done$3 = false;
+	return suspend$2(function loop() {
+		if (done$3) return done();
+		return flatMap$1(f(state), ([a, s]) => {
+			if (isNone(s)) done$3 = true;
+			else state = s.value;
+			if (!isReadonlyArrayNonEmpty(a)) return loop();
+			return succeed$3(a);
+		});
+	});
+}));
+/**
 * Creates a stream produced from an `Effect`.
 *
 * **Details**
@@ -24399,7 +25525,7 @@ const map$1 = /*#__PURE__*/ dual(2, (self, f) => suspend(() => {
 * @category mapping
 * @since 2.0.0
 */
-const mapEffect = /*#__PURE__*/ dual((args) => isStream(args[0]), (self, f, options) => self.channel.pipe(flattenArray, mapEffect$1(f, options), map$2(of), fromChannel));
+const mapEffect = /*#__PURE__*/ dual((args) => isStream(args[0]), (self, f, options) => self.channel.pipe(flattenArray, mapEffect$1(f, options), map$2(of$1), fromChannel));
 /**
 * Runs the provided stream in the background while this stream runs, interrupting it
 * when this stream completes and failing if the background stream fails or defects.
@@ -24791,18 +25917,18 @@ const takeWhile = /*#__PURE__*/ dual(2, (self, predicate) => transformPull(self,
 * @since 2.0.0
 */
 const mapAccum = /*#__PURE__*/ dual((args) => isStream(args[0]), (self, initial, f, options) => fromChannel(mapAccum$1(self.channel, initial, (state, arr) => {
-	const acc = empty$6();
+	const acc = empty$7();
 	for (let index = 0; index < arr.length; index++) {
 		const [newState, values] = f(state, arr[index]);
 		state = newState;
 		for (let i = 0; i < values.length; i++) acc.push(values[i]);
 	}
-	return [state, isArrayNonEmpty(acc) ? of(acc) : emptyArr];
+	return [state, isArrayNonEmpty(acc) ? of$1(acc) : emptyArr];
 }, options?.onHalt ? { onHalt(state) {
 	const arr = options.onHalt(state);
-	return isReadonlyArrayNonEmpty(arr) ? of(arr) : emptyArr;
+	return isReadonlyArrayNonEmpty(arr) ? of$1(arr) : emptyArr;
 } } : void 0)));
-const emptyArr = /*#__PURE__*/ empty$6();
+const emptyArr = /*#__PURE__*/ empty$7();
 /**
 * Applies a sink transducer to the stream and emits each sink result.
 *
@@ -24842,7 +25968,7 @@ const transduce = /*#__PURE__*/ dual(2, (self, sink) => transformPull(self, (ups
 	}));
 	const pull = map$3(suspend$2(() => sink.transform(upstreamWithLeftover, scope)), ([value, leftover_]) => {
 		leftover = leftover_;
-		return of(value);
+		return of$1(value);
 	});
 	return suspend$2(() => done$8 ? done$8 : pull);
 })));
@@ -25392,7 +26518,7 @@ const make$20 = (impl) => FileSystem.of({
 			onNone: () => done(),
 			onSome: (buf) => {
 				totalBytesRead += BigInt(buf.length);
-				return succeed$3(of(buf));
+				return succeed$3(of$1(buf));
 			}
 		}))));
 	}, unwrap$3),
@@ -28584,7 +29710,7 @@ const Objects = class extends ASTNodeImpl {
 					}
 				}
 				else if (parseIndexes) {
-					const keyPairs = empty$6();
+					const keyPairs = empty$7();
 					for (let i = 0; i < indexCount; i++) {
 						const index = indexes[i];
 						const keys = indexKeys?.[i] ?? (index.is.parameter === string ? Object.keys(record) : getIndexSignatureKeys(record, index.is.parameter, options));
@@ -30792,7 +31918,7 @@ const readableToPullUnsafe = (options) => {
 			latch.closeUnsafe();
 			return flatMap$1(latch.await, loop);
 		}
-		const chunk = of(item);
+		const chunk = of$1(item);
 		while (chunk.length < chunkSize) {
 			item = options.readable.read(options.readSize);
 			if (item === null) break;
@@ -31721,7 +32847,7 @@ const isHeaders = (u) => hasProperty(u, TypeId$9);
 const Proto$3 = /*#__PURE__*/ Object.defineProperties(/*#__PURE__*/ Object.create(null), {
 	[TypeId$9]: { value: TypeId$9 },
 	[symbolRedactable]: { value(context) {
-		return redact$1(this, get$4(context, CurrentRedactedNames$1));
+		return redact$1(this, get$5(context, CurrentRedactedNames$1));
 	} },
 	toJSON: { value() {
 		return redact$2(this);
@@ -32123,7 +33249,7 @@ const Proto$2 = {
 	[symbolRedactable](context) {
 		return {
 			_id: "UrlParams",
-			params: Object.fromEntries(redact(this, get$4(context, CurrentRedactedNames)))
+			params: Object.fromEntries(redact(this, get$5(context, CurrentRedactedNames)))
 		};
 	},
 	toJSON() {
@@ -32348,7 +33474,7 @@ const decodeQueryKey = (key) => {
 		return key;
 	}
 };
-const currentRedactedNames = () => get$4(globalThis["~effect/Fiber/currentFiber"]?.context ?? empty$8(), CurrentRedactedNames);
+const currentRedactedNames = () => get$5(globalThis["~effect/Fiber/currentFiber"]?.context ?? empty$9(), CurrentRedactedNames);
 /**
 * Query parameter names or patterns to redact in inspection, spans and errors.
 *
@@ -35079,7 +36205,7 @@ function makeIsGreaterThanOrEqualTo(options) {
 function makeIsBetween(deriveOptions) {
 	const greaterThanOrEqualTo = isGreaterThanOrEqualTo$1(deriveOptions.order);
 	const greaterThan = isGreaterThan$1(deriveOptions.order);
-	const lessThanOrEqualTo = isLessThanOrEqualTo$1(deriveOptions.order);
+	const lessThanOrEqualTo = isLessThanOrEqualTo$2(deriveOptions.order);
 	const lessThan = isLessThan$1(deriveOptions.order);
 	const formatter = deriveOptions.formatter ?? format$2;
 	return (options, annotations) => {
@@ -38627,7 +39753,7 @@ function addCommit(progress, commit) {
 	else if (isNone(parsed.type)) add("none", "no type");
 	else {
 		const type = parsed.type.value;
-		add(getOrElse(get$3(progress.rules, type), () => "none"), `type ${type}`);
+		add(getOrElse(get$4(progress.rules, type), () => "none"), `type ${type}`);
 	}
 	return progress;
 }
@@ -40624,7 +41750,7 @@ function matchOrigin(origins, branch) {
 		branch,
 		origins: namesOf(matches)
 	}) }));
-	return succeed$7(get$2(matches, 0));
+	return succeed$7(get$3(matches, 0));
 }
 /** The origin with the given name, as an `origin` input names it. */
 function originByName(origins, name) {
@@ -40656,6 +41782,6 @@ const requireOrigin = fnUntraced(function* (configuration, reference, pullReques
 	if (isNone(origin)) return yield* new OriginError({ reason: new BranchWithoutOrigin({ branch: branch.value }) });
 	return origin.value.name;
 });
-export { TaggedError as $, Number$4 as $a, initNonEmpty as $i, die$2 as $n, toStep as $r, stringOrRedacted as $t, ArraySchema as A, seconds as Aa, TracerEnabled as Ai, toReadableStreamEffect as An, service as Ar, empty as At, Literals as B, flatMap$5 as Ba, dedupeWith as Bi, all$1 as Bn, uninterruptibleMask as Br, fromRecordUnsafe as Bt, startBump as C, succeed$7 as Ca, succeed$4 as Ci, retry as Cn, provide as Cr, tag as Ct, String$1 as D, max$1 as Da, doneUnsafe as Di, succeed$1 as Dn, runSync$1 as Dr, omit as Dt, layer as E, isZero$1 as Ea, _await as Ei, runHead as En, result$1 as Er, format as Et, DurationFromMillis as F, getOrUndefined as Fa, TaggedError$1 as Fi, unbounded as Fn, sync as Fr, stripSearchAndHash as Ft, NumberFromString as G, getOrUndefined$1 as Ga, findFirst as Gi, cached as Gn, withParentSpan as Gr, remove$1 as Gt, Null as H, fromUndefinedOr as Ha, empty$6 as Hi, as as Hn, useSpan as Hr, isRedactedName$1 as Ht, Error$1 as I, getUnsafe$1 as Ia, append$1 as Ii, makeUnsafe$3 as In, tapError$2 as Ir, unwrap as It, Record as J, liftPredicate as Ja, fromIterable$1 as Ji, catchTag as Jn, zipWith as Jr, setAll$1 as Jt, Option as K, isNone as Ka, flatMap$3 as Ki, callback$1 as Kn, withSpan as Kr, retryAfterDelay as Kt, Finite as L, merge$4 as La, appendAll$1 as Li, interrupt as Ln, timeoutOrElse as Lr, CurrentRedactedNames$1 as Lt, DateTimeUtc as M, Service as Ma, DisablePropagation as Mi, endUnsafe as Mn, succeed$3 as Mr, redactUrl as Mt, DateTimeUtcFromString as N, empty$8 as Na, Error$2 as Ni, failCauseUnsafe as Nn, succeedNone as Nr, setAll as Nt, option as O, millis as Oa, makeUnsafe$6 as Oi, suspend as On, scope as Or, CurrentRedactedNames as Ot, Defect as P, get$4 as Pa, TaggedClass as Pi, offerUnsafe as Pn, suspend$2 as Pr, fromBody as Pt, StructWithRest as Q, some$1 as Qa, headNonEmpty as Qi, delay as Qn, setInputType as Qr, value as Qt, Int as R, exists as Ra, contains as Ri, join$1 as Rn, tryPromise as Rr, empty$1 as Rt, finishBump as S, match$6 as Sa, provideMerge as Si, provideContext as Sn, orElseSucceed as Sr, refine as St, runMain as T, fromInputUnsafe$1 as Ta, provide$3 as Ti, runFold as Tn, provideService$1 as Tr, withDecodingDefaultKey as Tt, NullOr as U, getOrElse as Ua, filter$1 as Ui, asSome as Un, void_ as Ur, merge as Ut, NonEmptyArray as V, fromNullishOr as Va, drop as Vi, andThen as Vn, updateContext$1 as Vr, isHeaders as Vt, Number$1 as W, getOrThrow$1 as Wa, filterMap as Wi, asVoid as Wn, withFiber as Wr, parseRetryAfter as Wt, String$2 as X, match$8 as Xa, getSomes as Xi, context as Xn, fromStep as Xr, make$14 as Xt, SemVerFromString as Y, map$9 as Ya, get$2 as Yi, catch_ as Yn, exponential as Yr, fromSetCookie as Yt, Struct as Z, none$1 as Za, head as Zi, contextWith as Zn, modifyDelay as Zr, make$15 as Zt, baseVersion as _, failVoid as _a, isFailReason as _i, mapAccum as _n, identity as _o, mapError$2 as _r, isMinCodePoints as _t, actionConfiguration as a, reverse as aa, replace as ai, decodeText as an, NodeInspectSymbol as ao, fnUntraced as ar, decodeEffect as at, tagFor as b, isSuccess$1 as ba, mergeAll$1 as bi, mkArrayBuffer as bn, onError as br, optional as bt, describeIssue as c, unappend as ca, toUpperCase as ci, ensuring as cn, redact$2 as co, forkIn as cr, decodeTo as ct, reportFailure as d, fromEntries as da, Clock as di, flattenIterable as dn, isTagged as do, fromResult as dr, encodeResult as dt, isReadonlyArrayNonEmpty as ea, isNonEmpty$1 as ei, ChildProcessSpawner as en, mapInput as eo, ensuring$2 as er, TaggedStruct as et, repository as f, get$3 as fa, clockWith as fi, fromEffectDrain as fn, constFalse as fo, gen as fr, fromJsonString as ft, applyBump as g, fail$8 as ga, hasInterrupts as gi, map$1 as gn, dual as go, map$3 as gr, isMaxCodePoints as gt, workspace as h, toEntries as ha, findError as hi, interruptWhen as hn, constant as ho, isEffect as hr, isInt as ht, requireOrigin as i, reduce as ia, repeat as ii, concat as in, Class$1 as io, fn as ir, declare as it, Boolean$1 as j, Reference as ja, TracerTimingEnabled as ji, unwrap$3 as jn, sleep as jr, fromInput as jt, withDefault as k, min as ka, fail$6 as ki, takeWhile as kn, scoped as kr, appendAll as kt, Runner as l, union$2 as la, trim$2 as li, fail$1 as ln, hasProperty as lo, forkScoped as lr, decodeUnknownEffect as lt, workflowRun as m, map$7 as ma, fail$4 as mi, fromReadableStream as mn, constVoid as mo, interrupt$1 as mr, isGreaterThanOrEqualTo as mt, matchOrigin as n, lastNonEmpty as na, matchAll as ni, transform$2 as nn, setStackTraceLimit as no, failCause$2 as nr, Union as nt, ledgerConfiguration as o, some as oa, slice as oi, die as on, format$2 as oo, forEach$1 as or, decodeOption as ot, runLinks as p, getSomes$1 as pa, done as pi, fromQueue as pn, constTrue as po, ignore as pr, is as pt, OptionFromOptionalKey as q, isSome as qa, flatten$3 as qi, catchIf as qn, zip as qr, set as qt, originByName as r, map$6 as ra, padEnd as ri, now as rn, BaseProto as ro, flatMap$1 as rr, Unknown as rt, YamlDocument as s, sort as sa, split as si, empty$3 as sn, currentFiberTypeId as so, forever as sr, decodeResult as st, branchOf as t, join$2 as ta, match$3 as ti, transform$1 as tn, getStackTraceLimit as to, fail$3 as tr, UndefinedOr as tt, input as u, zipWith$2 as ua, trimEnd as ui, filter as un, isNotUndefined as uo, fromOption as ur, encodeEffect as ut, highestBy as v, getOrThrow as va, effect as vi, mapEffect as vn, pipeArguments as vo, matchCauseEffect as vr, isSchema as vt, valueTags as w, try_$2 as wa, addFinalizer$1 as wi, runCollect as wn, provideContext$2 as wr, toCodecJson as wt, addCommit as x, mapError$4 as xa, provide$2 as xi, mkString as xn, onInterrupt as xr, optionalKey as xt, promotedVersion as y, isFailure$1 as ya, merge$3 as yi, mapError as yn, never$1 as yr, makeFilter as yt, Json as z, firstSomeOf as za, dedupe as zi, acquireRelease as zn, try_ as zr, fromInput$1 as zt };
+export { TaggedError as $, zero$1 as $a, append$1 as $i, contextWith as $n, yieldNow as $r, stringOrRedacted as $t, ArraySchema as A, get$4 as Aa, findError as Ai, takeWhile as An, format$2 as Ao, request as Ar, empty as At, Literals as B, mapError$4 as Ba, addFinalizer$1 as Bi, acquireRelease as Bn, constant as Bo, suspend$2 as Br, fromRecordUnsafe as Bt, startBump as C, some as Ca, toUpperCase as Ci, provideContext as Cn, Number$4 as Co, onError as Cr, tag as Ct, String$1 as D, union$2 as Da, clockWith$1 as Di, runHead as Dn, BaseProto as Do, provideContext$2 as Dr, omit as Dt, layer as E, unappend as Ea, Clock as Ei, runFold as En, setStackTraceLimit as Eo, provide as Er, format as Et, DurationFromMillis as F, fail$8 as Fa, merge$3 as Fi, offerUnsafe as Fn, isTagged as Fo, scoped as Fr, stripSearchAndHash as Ft, NumberFromString as G, fromInputUnsafe$1 as Ga, fail$6 as Gi, asVoid as Gn, try_ as Gr, remove$1 as Gt, Null as H, succeed$7 as Ha, _await as Hi, andThen as Hn, flow as Ho, tapError$2 as Hr, isRedactedName$1 as Ht, Error$1 as I, failVoid as Ia, mergeAll$1 as Ii, unbounded as In, or as Io, service as Ir, unwrap as It, Record as J, max$1 as Ja, DisablePropagation as Ji, catchIf as Jn, useSpan as Jr, setAll$1 as Jt, Option as K, isLessThanOrEqualTo$1 as Ka, TracerEnabled as Ki, cached as Kn, uninterruptibleMask as Kr, retryAfterDelay as Kt, Finite as L, getOrThrow as La, provide$2 as Li, makeUnsafe$3 as Ln, constFalse as Lo, sleep as Lr, CurrentRedactedNames$1 as Lt, DateTimeUtc as M, map$7 as Ma, isFailReason as Mi, unwrap$3 as Mn, redact$2 as Mo, retry$2 as Mr, redactUrl as Mt, DateTimeUtcFromString as N, toEntries as Na, isTimeoutError as Ni, endUnsafe as Nn, hasProperty as No, runSync$1 as Nr, setAll as Nt, option as O, zipWith$2 as Oa, done as Oi, succeed$1 as On, Class$1 as Oo, provideService$1 as Or, CurrentRedactedNames as Ot, Defect as P, all$3 as Pa, effect as Pi, failCauseUnsafe as Pn, isNotUndefined as Po, scope as Pr, fromBody as Pt, StructWithRest as Q, seconds as Qa, TaggedError$1 as Qi, context as Qn, withSpan as Qr, value as Qt, Int as R, isFailure$1 as Ra, provideMerge as Ri, interrupt as Rn, constTrue as Ro, succeed$3 as Rr, empty$1 as Rt, finishBump as S, reverse as Sa, split as Si, paginate as Sn, some$1 as So, never$1 as Sr, refine as St, runMain as T, take$2 as Ta, trimEnd as Ti, runCollect as Tn, getStackTraceLimit as To, orElseSucceed as Tr, withDecodingDefaultKey as Tt, NullOr as U, try_$2 as Ua, doneUnsafe as Ui, as as Un, identity as Uo, timeoutOrElse as Ur, merge as Ut, NonEmptyArray as V, match$6 as Va, provide$3 as Vi, all$1 as Vn, dual as Vo, sync as Vr, isHeaders as Vt, Number$1 as W, normalizeNonEmpty as Wa, makeUnsafe$6 as Wi, asSome as Wn, pipeArguments as Wo, tryPromise as Wr, parseRetryAfter as Wt, String$2 as X, min as Xa, Error$2 as Xi, catch_ as Xn, withFiber as Xr, make$14 as Xt, SemVerFromString as Y, millis as Ya, ParentSpan as Yi, catchTag as Yn, void_ as Yr, fromSetCookie as Yt, Struct as Z, minutes as Za, TaggedClass as Zi, clockWith as Zn, withParentSpan as Zr, make$15 as Zt, baseVersion as _, isReadonlyArrayNonEmpty as _a, matchAll as _i, mapAccum as _n, isSome as _o, interrupt$1 as _r, isMinCodePoints as _t, actionConfiguration as a, empty$7 as aa, get$2 as ai, decodeText as an, getOrUndefined as ao, failCause$2 as ar, decodeEffect as at, tagFor as b, map$6 as ba, replace as bi, mkArrayBuffer as bn, match$8 as bo, mapError$2 as br, optional as bt, describeIssue as c, findFirst as ca, forever$1 as ci, ensuring as cn, exists as co, fnUntraced as cr, decodeTo as ct, reportFailure as d, fromIterable$1 as da, modifyDelay as di, flattenIterable as dn, fromNullishOr as do, forkIn as dr, encodeResult as dt, appendAll$1 as ea, zip as ei, ChildProcessSpawner as en, Reference as eo, delay as er, TaggedStruct as et, repository as f, get$3 as fa, setInputType as fi, fromEffectDrain as fn, fromUndefinedOr as fo, forkScoped as fr, fromJsonString as ft, applyBump as g, initNonEmpty as ga, match$3 as gi, map$1 as gn, isNone as go, ignore as gr, isMaxCodePoints as gt, workspace as h, headNonEmpty as ha, isNonEmpty$1 as hi, interruptWhen as hn, getOrUndefined$1 as ho, gen as hr, isInt as ht, requireOrigin as i, drop as ia, empty$6 as ii, concat as in, get$5 as io, fail$3 as ir, declare as it, Boolean$1 as j, getSomes$1 as ja, hasInterrupts as ji, toReadableStreamEffect as jn, currentFiberTypeId as jo, result$1 as jr, fromInput as jt, withDefault as k, fromEntries as ka, fail$4 as ki, suspend as kn, NodeInspectSymbol as ko, repeat as kr, appendAll as kt, Runner as l, flatMap$3 as la, fromStep as li, fail$1 as ln, firstSomeOf as lo, forEach$1 as lr, decodeUnknownEffect as lt, workflowRun as m, head as ma, while_ as mi, fromReadableStream as mn, getOrThrow$1 as mo, fromResult as mr, isGreaterThanOrEqualTo as mt, matchOrigin as n, dedupe as na, equalBatchKeys as ni, transform$2 as nn, add as no, ensuring$2 as nr, Union as nt, ledgerConfiguration as o, filter$1 as oa, set$1 as oi, die as on, getUnsafe$1 as oo, flatMap$1 as or, decodeOption as ot, runLinks as p, getSomes as pa, toStep as pi, fromQueue as pn, getOrElse as po, fromOption as pr, is as pt, OptionFromOptionalKey as q, isZero$1 as qa, TracerTimingEnabled as qi, callback$1 as qn, updateContext$1 as qr, set as qt, originByName as r, dedupeWith as ra, of as ri, now as rn, empty$9 as ro, exit as rr, Unknown as rt, YamlDocument as s, filterMap as sa, exponential as si, empty$3 as sn, merge$4 as so, fn as sr, decodeResult as st, branchOf as t, contains as ta, zipWith as ti, transform$1 as tn, Service as to, die$2 as tr, UndefinedOr as tt, input as u, flatten$3 as ua, isSchedule as ui, filter as un, flatMap$5 as uo, forever as ur, encodeEffect as ut, highestBy as v, join$2 as va, padEnd as vi, mapEffect as vn, liftPredicate as vo, isEffect as vr, isSchema as vt, valueTags as w, sort as wa, trim$2 as wi, retry as wn, mapInput as wo, onInterrupt as wr, toCodecJson as wt, addCommit as x, reduce as xa, slice as xi, mkString as xn, none$1 as xo, matchCauseEffect as xr, optionalKey as xt, promotedVersion as y, lastNonEmpty as ya, repeat$2 as yi, mapError as yn, map$9 as yo, map$3 as yr, makeFilter as yt, Json as z, isSuccess$1 as za, succeed$4 as zi, join$1 as zn, constVoid as zo, succeedNone as zr, fromInput$1 as zt };
 
 //# sourceMappingURL=origin.mjs.map

@@ -1,8 +1,25 @@
-import { Config, Context, Effect, Layer, Redacted } from "effect";
+import { Config, Context, Effect, Layer, Redacted, Schedule } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { input } from "../runner.ts";
 import { GITHUB_API_VERSION } from "./api-version.ts";
 import { type GitHubClient as Operations, make } from "./client.openapi.ts";
+
+/** Waits a second, then twice as long each time. If GitHub asks for over a minute, the action fails. */
+const retrySchedule = Schedule.exponential("1 second").pipe(
+  Schedule.while(HttpClient.retryAfterAtMost("1 minute")),
+);
+
+/**
+ * Sends a read again when GitHub is briefly unreachable, or limits how many
+ * requests it takes. A write isn't sent again, since it may have worked:
+ * running `narazu/action/promote` again picks up after it.
+ */
+const retryingReads = (client: HttpClient.HttpClient) => {
+  const retrying = HttpClient.retryTransient(client, { schedule: retrySchedule, times: 4 });
+  return HttpClient.make((request) =>
+    request.method === "GET" ? retrying.execute(request) : client.execute(request),
+  );
+};
 
 /**
  * GitHub's REST API, with one method per operation Narazu calls. The client
@@ -22,7 +39,7 @@ export class GitHubClient extends Context.Service<GitHubClient, Operations>()(
       const apiUrl = yield* Config.String("GITHUB_API_URL").pipe(
         Config.withDefault("https://api.github.com"),
       );
-      const client = HttpClient.mapRequest(yield* HttpClient.HttpClient, (request) =>
+      const client = HttpClient.mapRequest(retryingReads(yield* HttpClient.HttpClient), (request) =>
         request.pipe(
           HttpClientRequest.prependUrl(apiUrl),
           HttpClientRequest.bearerToken(token),

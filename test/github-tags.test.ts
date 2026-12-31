@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Array, ConfigProvider, Effect, Layer, Option, Record, Ref, String } from "effect";
 import { githubTags } from "../src/github/tags.ts";
 import { Tags } from "../src/tags.ts";
+import { withoutWaiting } from "./helpers/clock.ts";
 import { type FakeGitHubState, makeFakeGitHub, withTag } from "./helpers/github.ts";
 
 const ENVIRONMENT = {
@@ -47,7 +48,7 @@ const createIn = (
 /** The error the creation fails with. */
 const failureOf = (setUp: (state: FakeGitHubState) => FakeGitHubState) =>
   Effect.gen(function* () {
-    const { outcome } = yield* createIn(setUp);
+    const { outcome } = yield* withoutWaiting(createIn(setUp));
     if (outcome._tag === "Success") return yield* Effect.die("expected creating the tag to fail");
     if (outcome.failure._tag !== "TagError") return yield* Effect.die(outcome.failure);
     return outcome.failure;

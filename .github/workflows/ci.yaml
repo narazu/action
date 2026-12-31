@@ -37,6 +37,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          # Narazu reads commits and tags, not old versions of files.
+          filter: blob:none
       - id: version
         uses: ./version
       - name: Show the outputs

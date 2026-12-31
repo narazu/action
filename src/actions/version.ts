@@ -1,4 +1,4 @@
-import { Config, Effect, Match, Option, SemVer, String } from "effect";
+import { Array, Config, Effect, Match, Option, SemVer, String } from "effect";
 import { actionConfiguration, type Configuration } from "../configuration.ts";
 import type { Bump } from "../core/bump.ts";
 import { tagFor } from "../core/version.ts";
@@ -19,6 +19,9 @@ export interface VersionResult {
   readonly origin: Option.Option<string>;
   readonly promoted: boolean;
 }
+
+/** How many commits the log lists, newest first. A long history has too many to read. */
+const LISTED_COMMITS = 100;
 
 /** The `origin` input: the origin to report, if it's given. */
 const originName = Config.option(input("origin"));
@@ -60,10 +63,13 @@ const reportProjected = Effect.fnUntraced(function* (
   yield* runner.info(
     `${contributions.length} commit(s) since ${Option.getOrElse(since, () => "the start of history")}:`,
   );
-  for (const contribution of contributions) {
+  for (const contribution of Array.take(contributions, LISTED_COMMITS)) {
     yield* runner.info(
       `  ${String.slice(contribution.sha, 0, 7)} ${String.padEnd(contribution.bump, 5)} (${contribution.reason})`,
     );
+  }
+  if (contributions.length > LISTED_COMMITS) {
+    yield* runner.info(`  and ${contributions.length - LISTED_COMMITS} more`);
   }
 
   return yield* report({

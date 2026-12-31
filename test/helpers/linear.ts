@@ -1,6 +1,15 @@
 import { Array, DateTime, Effect, Layer, Number, Option, Ref } from "effect";
 import { GraphQLClientError } from "effect/graphql";
 import { LinearClient } from "../../src/backends/linear/client.ts";
+import type {
+  DocumentCreate,
+  DocumentUpdate,
+  LinkCreate,
+} from "../../src/backends/linear/operations/attachments.graphql.ts";
+import type {
+  ReleaseOpen,
+  ReleaseUpdate,
+} from "../../src/backends/linear/operations/releases.graphql.ts";
 import { linearIssueTracker } from "../../src/backends/linear/issue-tracker.ts";
 import { linearLedger } from "../../src/backends/linear/ledger.ts";
 import type { LinearConfiguration } from "../../src/configuration.ts";
@@ -103,6 +112,19 @@ export const initialLinearState: FakeLinearState = {
   failing: [],
 };
 
+/** How many links or issues Linear answers with at once, as Narazu asks. */
+const PAGE_SIZE = 250;
+
+/** A page of `items`, after the cursor of the last one the previous page had. */
+const pageOf = <Item>(items: ReadonlyArray<Item>, after?: string | null) => {
+  const start = after === undefined || after === null ? 0 : globalThis.Number(after);
+  const end = start + PAGE_SIZE;
+  return {
+    nodes: Array.take(Array.drop(items, start), PAGE_SIZE),
+    pageInfo: { hasNextPage: end < items.length, endCursor: globalThis.String(end) },
+  };
+};
+
 /** A GraphQL error answer, as Linear gives it, with its `extensions.code`. */
 export const responseError = (message: string, code: string) =>
   new GraphQLClientError.ResponseError({ errors: [{ message, extensions: { code } }] });
@@ -164,8 +186,8 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
         updatedAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
         stage: { id: stage.id, type: stage.type },
         documents: { nodes: release.documents },
-        links: { nodes: Array.map(release.links, (link) => ({ url: link.url })) },
-        issues: { nodes: Array.map(release.issues, (identifier) => ({ identifier })) },
+        links: pageOf(Array.map(release.links, (link) => ({ url: link.url }))),
+        issues: pageOf(Array.map(release.issues, (identifier) => ({ identifier }))),
       }));
 
     const releasesWhere = (keep: (release: FakeRelease, stage: FakeStage) => boolean) =>
@@ -192,6 +214,88 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
           Effect.fromOption(Array.findFirst(current.releases, (release) => release.id === id)),
           () => notFound(operationName, `Release ${id}`),
         ),
+      );
+
+    /** Does what a mutation's field does, unless the test has Linear refuse it, and says whether it did. */
+    const unlessRefused = <E>(name: string, change: Effect.Effect<void, E>) =>
+      Effect.tap(success(name), (succeeded) => (succeeded ? change : Effect.void));
+
+    const createRelease = (input: ReleaseOpen.Variables["release"]) =>
+      unlessRefused(
+        "ReleaseCreate",
+        Ref.update(state, (current) => ({
+          ...current,
+          releases: Array.append(current.releases, {
+            id: input.id ?? "",
+            pipelineId: input.pipelineId,
+            name: input.name,
+            version: input.version ?? null,
+            commitSha: input.commitSha ?? null,
+            stageId: input.stageId ?? "",
+            documents: [],
+            links: [],
+            issues: [],
+          }),
+        })),
+      );
+
+    const updateRelease = (
+      operationName: string,
+      id: string,
+      input: ReleaseUpdate.Variables["input"],
+    ) =>
+      Effect.andThen(
+        findRelease(operationName, id),
+        unlessRefused(
+          "ReleaseUpdate",
+          changeRelease(id, (release) => ({
+            ...release,
+            name: input.name ?? release.name,
+            version: input.version ?? release.version,
+            commitSha: input.commitSha ?? release.commitSha,
+            stageId: input.stageId ?? release.stageId,
+          })),
+        ),
+      );
+
+    const createDocument = (input: DocumentCreate.Variables["input"]) =>
+      Effect.flatMap(newId("document"), (id) =>
+        unlessRefused(
+          "DocumentCreate",
+          changeRelease(input.releaseId ?? "", (release) => ({
+            ...release,
+            documents: Array.append(release.documents, {
+              id,
+              title: input.title,
+              content: input.content ?? "",
+            }),
+          })),
+        ),
+      );
+
+    const updateDocument = (id: string, input: DocumentUpdate.Variables["input"]) =>
+      unlessRefused(
+        "DocumentUpdate",
+        Ref.update(state, (current) => ({
+          ...current,
+          releases: Array.map(current.releases, (release) => ({
+            ...release,
+            documents: Array.map(release.documents, (document) =>
+              document.id === id
+                ? { ...document, content: input.content ?? document.content }
+                : document,
+            ),
+          })),
+        })),
+      );
+
+    const createLink = (input: LinkCreate.Variables["input"]) =>
+      unlessRefused(
+        "LinkCreate",
+        changeRelease(input.releaseId ?? "", (release) => ({
+          ...release,
+          links: Array.append(release.links, { url: input.url, label: input.label }),
+        })),
       );
 
     const client = LinearClient.layerTest({
@@ -229,6 +333,32 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
         }),
       ),
 
+      ReleaseLinks: operation(
+        "ReleaseLinks",
+        ({ id, after }: { readonly id: string; readonly after?: string | null | undefined }) =>
+          Effect.map(findRelease("ReleaseLinks", id), (release) => ({
+            release: {
+              links: pageOf(
+                Array.map(release.links, (link) => ({ url: link.url })),
+                after,
+              ),
+            },
+          })),
+      ),
+
+      ReleaseIssues: operation(
+        "ReleaseIssues",
+        ({ id, after }: { readonly id: string; readonly after?: string | null | undefined }) =>
+          Effect.map(findRelease("ReleaseIssues", id), (release) => ({
+            release: {
+              issues: pageOf(
+                Array.map(release.issues, (identifier) => ({ identifier })),
+                after,
+              ),
+            },
+          })),
+      ),
+
       OpenReleases: operation("OpenReleases", ({ pipeline: id }: { readonly pipeline: string }) =>
         releasesWhere((release, stage) => release.pipelineId === id && stage.type === "started"),
       ),
@@ -244,83 +374,44 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
           ),
       ),
 
-      ReleaseCreate: operation("ReleaseCreate", ({ input }) =>
+      // The mutations' fields run in order, and each can be refused by itself.
+      ReleaseOpen: operation("ReleaseOpen", ({ release, document, link }) =>
         Effect.gen(function* () {
-          const id = yield* newId("release");
-          const succeeded = yield* success("ReleaseCreate");
-          if (succeeded) {
-            yield* Ref.update(state, (current) => ({
-              ...current,
-              releases: Array.append(current.releases, {
-                id,
-                pipelineId: input.pipelineId,
-                name: input.name,
-                version: input.version ?? null,
-                commitSha: input.commitSha ?? null,
-                stageId: input.stageId ?? "",
-                documents: [],
-                links: [],
-                issues: [],
-              }),
-            }));
-          }
-          return { releaseCreate: { success: succeeded, release: { id } } };
+          const created = yield* createRelease(release);
+          const written = yield* createDocument(document);
+          const linked = yield* createLink(link);
+          return {
+            releaseCreate: { success: created },
+            documentCreate: { success: written },
+            entityExternalLinkCreate: { success: linked },
+          };
         }),
+      ),
+
+      ReleaseAndStateUpdate: operation(
+        "ReleaseAndStateUpdate",
+        ({ releaseId, release, documentId, document }) =>
+          Effect.gen(function* () {
+            const updated = yield* updateRelease("ReleaseAndStateUpdate", releaseId, release);
+            const written = yield* updateDocument(documentId, document);
+            return { releaseUpdate: { success: updated }, documentUpdate: { success: written } };
+          }),
       ),
 
       ReleaseUpdate: operation("ReleaseUpdate", ({ id, input }) =>
-        Effect.gen(function* () {
-          yield* findRelease("ReleaseUpdate", id);
-          const succeeded = yield* success("ReleaseUpdate");
-          if (succeeded) {
-            yield* changeRelease(id, (release) => ({
-              ...release,
-              name: input.name ?? release.name,
-              version: input.version ?? release.version,
-              commitSha: input.commitSha ?? release.commitSha,
-              stageId: input.stageId ?? release.stageId,
-            }));
-          }
-          return { releaseUpdate: { success: succeeded } };
-        }),
+        Effect.map(updateRelease("ReleaseUpdate", id, input), (updated) => ({
+          releaseUpdate: { success: updated },
+        })),
       ),
 
       DocumentCreate: operation("DocumentCreate", ({ input }) =>
-        Effect.gen(function* () {
-          const id = yield* newId("document");
-          const succeeded = yield* success("DocumentCreate");
-          if (succeeded) {
-            yield* changeRelease(input.releaseId ?? "", (release) => ({
-              ...release,
-              documents: Array.append(release.documents, {
-                id,
-                title: input.title,
-                content: input.content ?? "",
-              }),
-            }));
-          }
-          return { documentCreate: { success: succeeded } };
-        }),
+        Effect.map(createDocument(input), (written) => ({ documentCreate: { success: written } })),
       ),
 
       DocumentUpdate: operation("DocumentUpdate", ({ id, input }) =>
-        Effect.gen(function* () {
-          const succeeded = yield* success("DocumentUpdate");
-          if (succeeded) {
-            yield* Ref.update(state, (current) => ({
-              ...current,
-              releases: Array.map(current.releases, (release) => ({
-                ...release,
-                documents: Array.map(release.documents, (document) =>
-                  document.id === id
-                    ? { ...document, content: input.content ?? document.content }
-                    : document,
-                ),
-              })),
-            }));
-          }
-          return { documentUpdate: { success: succeeded } };
-        }),
+        Effect.map(updateDocument(id, input), (written) => ({
+          documentUpdate: { success: written },
+        })),
       ),
 
       IssueByNumber: operation(
@@ -366,16 +457,9 @@ export const makeFakeLinear = (initial: FakeLinearState = initialLinearState) =>
       ),
 
       LinkCreate: operation("LinkCreate", ({ input }) =>
-        Effect.gen(function* () {
-          const succeeded = yield* success("LinkCreate");
-          if (succeeded) {
-            yield* changeRelease(input.releaseId ?? "", (release) => ({
-              ...release,
-              links: Array.append(release.links, { url: input.url, label: input.label }),
-            }));
-          }
-          return { entityExternalLinkCreate: { success: succeeded } };
-        }),
+        Effect.map(createLink(input), (linked) => ({
+          entityExternalLinkCreate: { success: linked },
+        })),
       ),
     });
 

@@ -64,7 +64,7 @@ export const AttachmentsForUrl = GraphQL.query("AttachmentsForUrl", {
       { name: "url", body: "String!" }
     ],
     selections: [
-      { name: "attachmentsForURL", body: ["(url:$", "url", " first:250){nodes{issue{identifier}}}"] }
+      { name: "attachmentsForURL", body: ["(url:$", "url", " first:100){nodes{issue{identifier}}}"] }
     ],
     fragments: []
   },
