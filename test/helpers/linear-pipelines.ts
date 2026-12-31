@@ -102,7 +102,13 @@ const checkIssues = Effect.gen(function* () {
 });
 
 /** The ID of one of the tests' pipelines. Fails if it could be anyone else's. */
-const findPipeline = Effect.fnUntraced(function* ({ slug, name }: { slug: string; name: string }) {
+export const findPipeline = Effect.fnUntraced(function* ({
+  slug,
+  name,
+}: {
+  slug: string;
+  name: string;
+}) {
   const contract = yield* ContractLinearClient;
   const { releasePipeline: pipeline } = yield* contract
     .ContractPipeline({ slug })
@@ -135,7 +141,7 @@ export class LinearPipelines extends Context.Service<LinearPipelines, ReadonlyAr
 }
 
 /** Moves every release in the pipeline to the trash. */
-const emptyPipeline = Effect.fnUntraced(function* (pipeline: string) {
+export const emptyPipeline = Effect.fnUntraced(function* (pipeline: string) {
   const contract = yield* ContractLinearClient;
   const { releases } = yield* contract
     .ContractReleases({ pipeline })

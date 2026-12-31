@@ -1,0 +1,40 @@
+name: Deploy to dev
+
+# Every push to an origin's branch deploys it to dev, and records the
+# deployment with Narazu. The first deployment from an origin opens a release
+# in Linear, and the next ones update it, until it's promoted.
+on:
+  push:
+    branches: [main, "hotfix/*"]
+
+permissions:
+  contents: read
+
+# One deployment of a branch at a time, so Narazu records them in order.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    runs-on: ubuntu-latest
+    steps:
+      # Narazu works the version out from the commits since the last
+      # promoted release, so it needs the whole history and the tags.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          # Narazu reads commits and tags, not old versions of files.
+          filter: blob:none
+      - id: version
+        uses: narazu/action/version@main
+      # A stand-in for your real deployment.
+      - name: Deploy
+        run: echo "Deploying ${VERSION} to dev"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - uses: narazu/action/deploy@main
+        with:
+          environment: dev
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}

@@ -47,6 +47,7 @@ pnpm pipeline  # typecheck, lint (with Effect's rules), check formatting, test a
 pnpm format    # format everything with Oxfmt
 pnpm build     # bundle the actions into dist/ with tsdown
 pnpm test:mutation  # check that the tests catch bugs, with Stryker (a few minutes)
+pnpm test:end-to-end  # run Narazu in narazu/example, against the real GitHub and Linear (TESTING.md)
 pnpm generate      # regenerate the GraphQL operations Narazu sends to Linear, and the GitHub client
 pnpm linear:api    # download Linear's latest schema, and regenerate
 pnpm github:api    # download GitHub's API description, and regenerate

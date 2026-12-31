@@ -84,7 +84,15 @@ export class Git extends Context.Service<
           new GitError({ command, reason: new GitCouldNotRun({ cause }) });
         return Effect.gen(function* () {
           const handle = yield* spawner.spawn(
-            ChildProcess.make("git", gitArguments, { cwd: directory }),
+            ChildProcess.make("git", gitArguments, {
+              cwd: directory,
+              // In a partial clone, Git downloads any object it's asked for and
+              // doesn't have. GitHub still serves commits that a force-push
+              // removed, so `hasCommit` would find them. Git older than 2.45
+              // ignores this.
+              env: { GIT_NO_LAZY_FETCH: "1" },
+              extendEnv: true,
+            }),
           );
           // Read the error output alongside, so a full pipe can't block git.
           const errorOutput = yield* handle.stderr.pipe(

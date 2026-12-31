@@ -1,0 +1,20 @@
+name: Release
+
+# Runs on each tag Narazu creates when it promotes a release. It runs only
+# because the Promote workflow creates the tag with a GitHub App's token: a
+# tag created with GITHUB_TOKEN doesn't start workflows.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Publish
+    runs-on: ubuntu-latest
+    steps:
+      # A stand-in for publishing the release, such as to a package registry.
+      - name: Publish
+        run: echo "Publishing ${GITHUB_REF_NAME}"

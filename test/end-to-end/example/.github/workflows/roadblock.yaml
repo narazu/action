@@ -1,0 +1,38 @@
+name: Roadblock
+
+# Raises a roadblock on a branch's release, or dismisses one. A roadblocked
+# release can't be promoted. A deployment that ships one of the roadblock's
+# issues resolves it, or any deployment if it names none.
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Raise a roadblock with this reason. Leave empty to dismiss one.
+        required: false
+      issues:
+        description: The issues a fix has to ship, such as NAR-12, NAR-13. With a reason only.
+        required: false
+      dismiss:
+        description: The number of the roadblock to dismiss, counted from 1.
+        required: false
+      note:
+        description: Why the roadblock is dismissed. With dismiss only.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  roadblock:
+    name: Raise or dismiss a roadblock
+    runs-on: ubuntu-latest
+    steps:
+      # Only for the configuration file: a roadblock needs no history.
+      - uses: actions/checkout@v5
+      - uses: narazu/action/roadblock@main
+        with:
+          reason: ${{ inputs.reason }}
+          issues: ${{ inputs.issues }}
+          dismiss: ${{ inputs.dismiss }}
+          note: ${{ inputs.note }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}

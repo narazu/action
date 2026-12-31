@@ -8,6 +8,7 @@
     "**/*.graphql.ts",
     "src/backends/linear/schema.graphql",
     "**/*.openapi.ts",
-    "src/github/openapi.json"
+    "src/github/openapi.json",
+    "test/helpers/github/openapi.json"
   ]
 }

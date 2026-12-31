@@ -1,0 +1,57 @@
+name: End-to-end tests
+
+# Runs Narazu in narazu/example, the way a user does, and checks the results
+# in Linear and GitHub (TESTING.md). The example runs this commit of Narazu:
+# each scenario resets it, and pins its workflows to it.
+#
+# Run it by hand, on any branch: before a release, or to try a change against
+# the real services. It takes a while, so it isn't a check on pull requests.
+# Only people who can push to this repository can run it, so it has no check
+# for forks: to test a fork's pull request, read it, push it to a branch here,
+# and run this on that branch.
+#
+# The token comes from the narazu GitHub App, installed on narazu/example. The
+# repository keeps the app's client ID in the variable NARAZU_APP_CLIENT_ID,
+# and its private key in the secret NARAZU_APP_PRIVATE_KEY. The Linear key is
+# the contract tests' LINEAR_TEST_API_KEY.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, since every run resets the same example. A run that's
+# going isn't cancelled.
+concurrency:
+  group: end-to-end
+  cancel-in-progress: false
+
+jobs:
+  end-to-end:
+    name: Run the end-to-end tests against narazu/example
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.NARAZU_APP_CLIENT_ID }}
+          private-key: ${{ secrets.NARAZU_APP_PRIVATE_KEY }}
+          owner: narazu
+          repositories: example
+          # Pushing the example's workflows, running them and reading their
+          # logs, and deleting its tags and releases.
+          permission-contents: write
+          permission-actions: write
+          permission-workflows: write
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:end-to-end
+        env:
+          EXAMPLE_GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+          LINEAR_TEST_API_KEY: ${{ secrets.LINEAR_TEST_API_KEY }}

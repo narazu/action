@@ -1,5 +1,6 @@
-# What the contract tests do in Linear, beside the ledger's own operations:
-# find their pipelines, and move the releases in them to the trash.
+# What the contract and end-to-end tests do in Linear, beside the ledger's own
+# operations: find their pipelines, read and move the releases in them to the
+# trash.
 
 # A pipeline, by its slug, with what tells it's the tests' own.
 query ContractPipeline($slug: String!) {
@@ -27,5 +28,24 @@ query ContractReleases($pipeline: ID!) {
 mutation ContractReleaseDelete($id: String!) {
   releaseDelete(id: $id) {
     success
+  }
+}
+
+# The releases in a pipeline, with what the end-to-end tests check: their
+# version, stage and issues.
+query ContractReleaseDetails($pipeline: ID!) {
+  releases(filter: { pipeline: { id: { eq: $pipeline } } }, first: 20) {
+    nodes {
+      id
+      version
+      stage {
+        name
+      }
+      issues(first: 20) {
+        nodes {
+          identifier
+        }
+      }
+    }
   }
 }

@@ -45,7 +45,11 @@ var Git = class Git extends Service()("narazu/Git") {
 				reason: new GitCouldNotRun({ cause })
 			});
 			return gen(function* () {
-				const handle = yield* spawner.spawn(make("git", gitArguments, { cwd: directory }));
+				const handle = yield* spawner.spawn(make("git", gitArguments, {
+					cwd: directory,
+					env: { GIT_NO_LAZY_FETCH: "1" },
+					extendEnv: true
+				}));
 				const errorOutput = yield* handle.stderr.pipe(decodeText(), mkString, forkScoped);
 				const checkExitCode = gen(function* () {
 					const exitCode = yield* handle.exitCode;

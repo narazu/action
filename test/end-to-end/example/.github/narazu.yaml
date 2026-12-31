@@ -1,0 +1,33 @@
+# Narazu's configuration file, which every narazu/action step reads.
+
+# Each origin is a branch, or a pattern of branches, that releases come from.
+# An origin has at most one unpromoted release, its tip.
+origins:
+  main:
+    branch: main
+  hotfix:
+    branch: hotfix/*
+
+# The places the workflows deploy to. Production isn't one: promoting a
+# release is what takes it to production.
+environments: [dev, staging]
+
+# Linear keeps each release and its stage, and finds the issues a deployment
+# ships. GitHub Releases shows each promoted release.
+ledger: linear
+issues: linear
+
+backends:
+  linear:
+    # One release pipeline for each origin, by its slug.
+    pipelines:
+      main: example-main
+      hotfix: example-hotfix
+    # The pipeline stage that shows each environment.
+    environments:
+      dev:
+        stage: Dev
+      staging:
+        stage: Staging
+    roadblocked: Roadblocked
+  github:
