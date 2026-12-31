@@ -771,6 +771,33 @@ describe("The Linear ledger's errors", () => {
     ),
   );
 
+  it.effect.each(["ReleaseUpdate", "DocumentUpdate"])(
+    "catches up when an update that Linear refused %s of runs again",
+    (refused) =>
+      withLinear((ledger, state) =>
+        Effect.gen(function* () {
+          const tip = yield* ledger.open(release("main"));
+          const deployed = {
+            ...tip.release,
+            deployments: Array.append(
+              tip.release.deployments,
+              deployment("dev", sha("b"), "2026-12-16T17:00:00Z"),
+            ),
+          };
+          yield* Ref.update(state, (current) => ({ ...current, refusing: [refused] }));
+          yield* refusal(ledger.update({ ...tip, release: deployed }));
+
+          yield* Ref.update(state, (current) => ({ ...current, refusing: [] }));
+          yield* ledger.update({ ...tip, release: deployed });
+          expect(yield* ledger.tip("main")).toEqual(Option.some({ ...tip, release: deployed }));
+          expect(yield* onlyRelease(state)).toMatchObject({
+            stageId: "web-dev",
+            commitSha: sha("b"),
+          });
+        }),
+      ),
+  );
+
   it.effect("updates the release's state even when Linear can't add an issue to it", () =>
     withLinear((ledger, state) =>
       Effect.gen(function* () {
