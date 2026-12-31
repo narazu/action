@@ -82,6 +82,12 @@ export interface TestRepository {
   write(path: string, content: string): Effect.Effect<void>;
   /** A shallow clone of this repository, as `actions/checkout` makes by default. */
   readonly shallowClone: Effect.Effect<TestRepository>;
+  /**
+   * A clone without old versions of files, as `actions/checkout` makes with
+   * `filter: blob:none`. As with GitHub, Git can download from this repository
+   * any object the clone lacks, even one that no branch has.
+   */
+  readonly partialClone: Effect.Effect<TestRepository>;
 }
 
 /** The services a {@link TestRepository} uses, from `NodeServices.layer`. */
@@ -167,6 +173,23 @@ const repositoryIn = (author: GitAuthor, directory: string) =>
             "clone",
             "--quiet",
             "--depth=1",
+            `file://${directory}`,
+            clone,
+          ]),
+        );
+        return yield* repositoryIn(author, clone);
+      }).pipe(withServices),
+      partialClone: Effect.gen(function* () {
+        const clone = yield* fileSystem
+          .makeTempDirectoryScoped({ prefix: "narazu-clone-" })
+          .pipe(Effect.orDie);
+        yield* git("config", "uploadpack.allowFilter", "true");
+        yield* git("config", "uploadpack.allowAnySHA1InWant", "true");
+        yield* withServices(
+          runGit(author, directory, [
+            "clone",
+            "--quiet",
+            "--filter=blob:none",
             `file://${directory}`,
             clone,
           ]),

@@ -162,6 +162,18 @@ describe("Git.hasCommit", () => {
       expect(yield* hasCommit(repository, "--all")).toBe(false);
     }),
   );
+
+  it.effect("doesn't download a commit that was rewritten away into a partial clone", () =>
+    Effect.gen(function* () {
+      const repository = yield* makeTestRepository;
+      const kept = yield* repository.commit("feat: a");
+      const rewritten = yield* repository.commit("fix: b");
+      yield* repository.git("reset", "--quiet", "--hard", kept);
+      const clone = yield* repository.partialClone;
+      expect(yield* hasCommit(clone, kept)).toBe(true);
+      expect(yield* hasCommit(clone, rewritten)).toBe(false);
+    }),
+  );
 });
 
 describe("Git", () => {
