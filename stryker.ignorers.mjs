@@ -53,4 +53,47 @@ const effectNames = {
   },
 };
 
-export const strykerPlugins = [{ kind: "Ignore", name: "effect-names", value: effectNames }];
+/** Whether `node` is `concurrency: ...` in an object. */
+function isConcurrency(node) {
+  return (
+    node.type === "ObjectProperty" &&
+    !node.computed &&
+    node.key.type === "Identifier" &&
+    node.key.name === "concurrency"
+  );
+}
+
+/** Whether `node` is a call of one of `Effect`'s functions, such as `Effect.forEach(...)`. */
+function isEffectCall(node) {
+  return (
+    node?.type === "CallExpression" &&
+    node.callee.type === "MemberExpression" &&
+    node.callee.object.type === "Identifier" &&
+    node.callee.object.name === "Effect"
+  );
+}
+
+/**
+ * Skips the `concurrency` that's given to one of `Effect`'s functions. It
+ * changes how fast the work goes and how many requests share a batch, not
+ * what comes of it. Options given next to it, such as `mode`, are still
+ * mutated.
+ */
+const effectConcurrency = {
+  shouldIgnore(path) {
+    const reason = "concurrency changes how fast the work goes, not what comes of it";
+    // Options with nothing else are skipped whole, so they aren't emptied.
+    if (path.isObjectExpression()) {
+      const { properties } = path.node;
+      return isEffectCall(path.parent) && properties.length === 1 && isConcurrency(properties[0])
+        ? reason
+        : undefined;
+    }
+    return isConcurrency(path.node) && isEffectCall(path.parentPath?.parent) ? reason : undefined;
+  },
+};
+
+export const strykerPlugins = [
+  { kind: "Ignore", name: "effect-names", value: effectNames },
+  { kind: "Ignore", name: "effect-concurrency", value: effectConcurrency },
+];

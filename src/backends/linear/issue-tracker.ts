@@ -98,13 +98,11 @@ export const linearIssueTracker = Layer.effect(
             sameIdentifier,
           );
           const named = Array.getSomes(
-            // Stryker disable next-line ObjectLiteral: concurrency changes how fast the lookups go, not what they find
             yield* Effect.forEach(candidates, issueNamed, {
               concurrency: ISSUES_PER_REQUEST * CONCURRENT_REQUESTS,
             }),
           );
           const linked = Array.flatten(
-            // Stryker disable next-line ObjectLiteral: concurrency changes how fast the lookups go, not what they find
             yield* Effect.forEach(changes.pullRequests, linkedTo, {
               concurrency: PULL_REQUESTS_PER_REQUEST * CONCURRENT_REQUESTS,
             }),

@@ -102,7 +102,6 @@ export const linearLedger = (configuration: LinearConfiguration) =>
               checkPipeline(linear, configuration, origin, name),
               (pipeline) => [origin, pipeline] as const,
             ),
-          // Stryker disable next-line ObjectLiteral,StringLiteral: concurrency changes how fast the checks go, not what they find
           { concurrency: "unbounded" },
         ),
       );
@@ -192,7 +191,6 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 ),
               ),
             ),
-          // Stryker disable next-line ObjectLiteral: concurrency changes how many requests it takes, not what they add
           { concurrency: ADDED_PER_REQUEST },
         );
 
@@ -211,7 +209,6 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 succeeded(`to add the issue ${issue} to the release`)(issueToReleaseCreate.success),
               ),
             ),
-          // Stryker disable next-line ObjectLiteral: concurrency changes how many requests it takes, not what they add
           { concurrency: ADDED_PER_REQUEST },
         );
 
@@ -367,7 +364,6 @@ export const linearLedger = (configuration: LinearConfiguration) =>
                 Effect.flatMap(linksOf(current), (links) => addRunLinks(id, links, release)),
                 Effect.flatMap(issuesOf(current), (issues) => addIssues(id, issues, release)),
               ],
-              // Stryker disable next-line StringLiteral: concurrency changes how fast the updates go, not what they do
               { concurrency: "unbounded", mode: "result" },
             );
             yield* Effect.fromResult(Result.all(outcomes));

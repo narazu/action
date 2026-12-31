@@ -3,8 +3,9 @@ export default {
   // Stryker looks for plugins next to its own package, and pnpm keeps them
   // apart, so the runner is named here.
   plugins: ["@stryker-mutator/vitest-runner", "./stryker.ignorers.mjs"],
-  // Names of spans, services and errors, which can't change what Narazu does.
-  ignorers: ["effect-names"],
+  // Names of spans, services and errors, and how much runs at once, which can't
+  // change what Narazu does.
+  ignorers: ["effect-names", "effect-concurrency"],
   // The entrypoints only wire the services together, graphqlgen writes the
   // *.graphql.ts files, and openapigen the *.openapi.ts ones.
   mutate: ["src/**/*.ts", "!src/entries/**", "!src/**/*.graphql.ts", "!src/**/*.openapi.ts"],

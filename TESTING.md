@@ -45,7 +45,7 @@ return ORDER[first] >= ORDER[second] ? first : second;
 
 The report lists marked changes as ignored, with their reasons, and leaves them out of the score.
 
-Changes to names that only label something, such as a span's name in `Effect.fn` or `Effect.withSpan`, a service's id or an error's tag, need no mark: `stryker.ignorers.mjs` skips them everywhere.
+Changes to names that only label something, such as a span's name in `Effect.fn` or `Effect.withSpan`, a service's id or an error's tag, need no mark: `stryker.ignorers.mjs` skips them everywhere. It skips the `concurrency` given to `Effect`'s functions too, which changes how fast the work goes, not what comes of it.
 
 ## Unit tests
 
